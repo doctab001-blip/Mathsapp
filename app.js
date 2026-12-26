@@ -151,7 +151,7 @@
   const BOARD = '#/leaderboard', route = () => { const want = S.view === 'board' ? BOARD : ''; if (Accounts.on && location.hash !== want && (want || location.hash === BOARD)) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
   const follow = () => {
     if (!Accounts.on) return;
-    if (location.hash === BOARD) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
+    if (location.hash === BOARD && Accounts.hasBoard) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
     else if (S.view === 'board') go('home');
     // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
     const open = { '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];

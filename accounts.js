@@ -20,6 +20,8 @@
   const zoneHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
   let cloud = null, user = null, account = null, kids = [], kid = null, notices = [], hooks = null, last = null, email = '';
+  // Apple may ask for a higher age rating because of the leaderboard, so config.js can hide it there.
+  const hasBoard = !(config.iphoneLeaderboard === false && window.Capacitor?.getPlatform?.() === 'ios');
   const board = { all: false, week: true, timer: 0, turn: 0 };
 
   // What went wrong, in words a parent can use.
@@ -49,7 +51,7 @@
   // ---- Signing in ----
   const signIn = (mode = 'up') => {
     const up = mode === 'up';
-    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? 'This part is for a parent or guardian. It saves your child’s stars, and lets them join the leaderboard if you wish.' : 'Sign in with the parent’s email.'}</p>
+    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? `This part is for a parent or guardian. It saves your child’s stars${hasBoard ? ', and lets them join the leaderboard if you wish' : ' on every device'}.` : 'Sign in with the parent’s email.'}</p>
       <form data-form="${mode}"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label>
       <label>Password<input name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" minlength="8" required></label>
       ${up ? '<label class="check"><input name="adult" type="checkbox" required><span>I am the child’s parent or guardian, and I agree to the <button type="button" class="link" data-acc="privacy">privacy policy</button>.</span></label>' : ''}
@@ -68,10 +70,10 @@
       <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
       <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
       ${first ? `<label>Time zone<select name="zone">${zones(zoneHere())}</select><small>So the streak changes at your own midnight.</small></label>` : ''}
-      <label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'}. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. They never see the nickname.</span></label>
+      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'}. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. They never see the nickname.</span></label>`}
       ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} already earned on this device.</span></label>` : ''}
       <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
-      ${k ? '<div class="row small"><button class="link" data-acc="rename">Pick another made-up name</button><button class="link danger" data-acc="remove">Remove this child</button></div>' : ''}`);
+      ${k ? `<div class="row small">${hasBoard ? '<button class="link" data-acc="rename">Pick another made-up name</button>' : ''}<button class="link danger" data-acc="remove">Remove this child</button></div>` : ''}`);
   };
   const switcher = () => open('Who is playing?', `<div class="kids">${kids.map((k) => `<button class="card" data-acc="kid" data-id="${k.id}" aria-pressed="${k === kid}">${face(k.mascot_id)}<b>${esc(k.display_name)}</b><small>Year ${k.year_group}</small></button>`).join('')}</div><div class="row small"><button class="link" data-acc="add">Add a child</button>${kid ? `<button class="link" data-acc="edit" data-id="${kid.id}">Edit ${esc(kid.display_name)}</button>` : ''}</div>`);
   const swap = (k) => { const i = kids.findIndex((x) => x.id === k.id); if (i < 0) kids.push(k); else kids[i] = k; if (!kid || kid.id === k.id) kid = k; };
@@ -136,11 +138,11 @@
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
 
   // ---- The bar on the home and topic screens ----
-  const invite = () => `<div class="invite"><span>Save your stars &amp; join the leaderboard!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
+  const invite = () => `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
   const unread = () => notices.filter((n) => !n.opened_at).length;
   const strip = () => {
     if (!on) return '';
-    const cup = `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span>Leaderboard</span></button>`;
+    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span>Leaderboard</span></button>`;
     if (!user) return `<div class="accbar">${invite()}${cup}</div>`;
     const n = unread();
     return `<div class="accbar">${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span>${ICON.down}</button>` : '<button class="chip" data-acc="add">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button></div>`;
@@ -213,11 +215,11 @@
   // The part of "For grown-ups" that belongs to the account.
   const settings = async () => {
     const el = $('#grownaccount'); if (!on || !el) return;
-    if (!user) { el.innerHTML = '<h3>Parent account</h3><p>An account saves progress on every device. It also adds a leaderboard and reminders. The game works without one.</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>'; return; }
+    if (!user) { el.innerHTML = `<h3>Parent account</h3><p>An account saves progress on every device. It also adds ${hasBoard ? 'a leaderboard and ' : ''}reminders. The game works without one.</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
     if (!account) { el.innerHTML = '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'; return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> ${more}</span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
-    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group} · ${k.on_leaderboard ? `${esc(k.board_name)} on the leaderboard` : 'Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
+    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group}${!hasBoard ? '' : k.on_leaderboard ? ` · ${esc(k.board_name)} on the leaderboard` : ' · Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
       <h3>Reminders</h3><p>No child gets more than two a day.</p>
       ${tick('daily_reminder', 'Daily reminder', 'if your child has not played yet.')}${tick('streak_save', 'Streak alert', 'two hours before quiet time, for streaks of 2 days or more.')}${tick('weekly_summary', 'Weekly summary', 'by email on Sunday evening.')}
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
@@ -250,7 +252,7 @@
     async sendcode(f) { email = f.email.value.trim(); await cloud.sendCode(email); typeCode(); },
     async code(f) { await cloud.checkCode(email, f.code.value.replace(/\s/g, '')); },
     async kid(f) {
-      const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, on_leaderboard: f.board.checked }, first = !kids.length, bring = f.bring?.checked;
+      const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, ...(f.board && { on_leaderboard: f.board.checked }) }, first = !kids.length, bring = f.bring?.checked;
       if (first && f.zone) account = await cloud.saveAccount({ timezone: f.zone.value });
       const k = id ? await cloud.saveKid(id, want) : await cloud.addKid(want);
       swap(k);
@@ -305,6 +307,6 @@
     on, start, strip, finished, settings, board: boardView, loadBoard,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
-    boardYear, get signedIn() { return !!user; },
+    boardYear, hasBoard, get signedIn() { return !!user; },
   };
 })();

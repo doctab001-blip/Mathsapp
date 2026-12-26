@@ -1,0 +1,25 @@
+# mathsride.com serves only the files listed here. Add new app files to this list, or they will be missing from the site.
+/*
+!/vercel.json
+!/index.html
+!/style.css
+!/accounts.css
+!/app.js
+!/accounts.js
+!/cloud.js
+!/config.js
+!/icons.js
+!/pictures.js
+!/progress.js
+!/sound.js
+!/sw.js
+!/manifest.webmanifest
+!/fonts
+!/icons
+!/mascots
+!/questions
+!/vendor
+!/store
+/store/*
+!/store/privacy.html
+!/store/support.html

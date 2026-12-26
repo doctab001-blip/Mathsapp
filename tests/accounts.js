@@ -95,6 +95,20 @@ const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { m
     await page.locator('[data-acc=code]').click(); await page.locator('[data-form=sendcode] .btn').click(); await page.locator('[data-form=code]').waitFor(); await page.fill('[name=code]', await code(parent, 1)); await page.locator('[data-form=code] .btn').click(); await page.locator('.who').waitFor(); step('signing out and back in with a code works');
     const other = await browser.newPage({ viewport: { width: 390, height: 844 } }); await other.goto(url); await other.locator('.invite [data-acc=up]').click(); await other.locator('#accounts [data-acc=in]').click(); await other.fill('[name=email]', parent); await other.fill('[name=password]', 'correct horse 9'); await other.locator('[data-form=in] .btn').click(); await other.locator('.who').waitFor(); await other.waitForFunction(() => Maths.YEARS.reduce((n, y) => n + Progress.yearStars(y), 0) > 0); await other.close(); step('the stars appear on a second device');
 
+    // With iphoneLeaderboard set to false, the iPhone app never mentions the leaderboard, and saving a child leaves their choice alone. Android is not changed.
+    for (const phone of ['ios', 'android']) {
+      const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(), shown = phone !== 'ios', before = sql(`select string_agg(on_leaderboard::text, ',' order by k.id) from learner_profiles k join auth.users u on u.id = k.parent_id where u.email = '${parent}'`); p.setDefaultTimeout(8000);
+      assert(before.includes('true'));
+      await p.addInitScript((name) => { let c; window.Capacitor = { getPlatform: () => name }; Object.defineProperty(window, 'MathsConfig', { get: () => c, set: (v) => { c = { ...v, iphoneLeaderboard: false }; } }); }, phone);
+      const says = async (where) => assert.equal(/leaderboard/i.test(await p.locator('body').innerText()), shown, `${phone}: ${where}`);
+      await p.goto(url); await p.locator('.invite').waitFor(); await says('home'); await p.locator('.hometop [data-grown]').click(); await p.locator('#grownaccount [data-acc=in]').waitFor(); await says('grown-ups'); await p.locator('#grownclose').click();
+      await p.locator('.invite [data-acc=up]').click(); await says('sign-up'); await p.locator('#accounts [data-acc=in]').click(); await p.fill('[name=email]', parent); await p.fill('[name=password]', 'correct horse 9'); await p.locator('[data-form=in] .btn').click(); await p.locator('.who').waitFor(); await says('signed in');
+      await p.locator('.hometop [data-grown]').click(); await p.locator('.mykids').waitFor(); await says('settings'); await p.locator('.mykids [data-acc=edit]').first().click(); await p.locator('[data-form=kid]').waitFor(); await says('edit a child'); assert.equal(await p.locator('[data-acc=rename]').count(), shown ? 1 : 0);
+      await p.locator('[data-form=kid] .btn').click(); await p.locator('[data-form=kid]').waitFor({ state: 'hidden' }); assert.equal(sql(`select string_agg(on_leaderboard::text, ',' order by k.id) from learner_profiles k join auth.users u on u.id = k.parent_id where u.email = '${parent}'`), before);
+      await p.goto(url + '#/leaderboard'); await p.reload(); await p.locator('.who, .lb').first().waitFor(); assert.equal(await p.locator('.lb').count(), shown ? 1 : 0, `${phone}: opening the address`); await p.close();
+    }
+    step('the leaderboard can be hidden in the iPhone app only');
+
     await page.locator('.hometop [data-grown]').click(); await page.locator('[data-acc=goodbye]').click(); await page.fill('[name=word]', 'DELETE'); await look('delete'); await page.locator('[data-form=delete] .btn').click(); await page.locator('.invite').waitFor(); assert.equal(sql(`select count(*) from auth.users where email = '${parent}'`), '0'); step('a parent can delete everything');
     // The browser itself logs each refused request, so the wrong code and password we typed show up here.
     const real = errors.filter((e) => !/status of 40[03]/.test(e)); assert.deepEqual(real, []);

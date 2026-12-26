@@ -1,7 +1,7 @@
 // The addresses the app uses for accounts. These three values are public, so they are safe here.
 // While supabaseUrl is empty, accounts are off and the game works as it did before: no sign-up, nothing sent.
 // Fill it in by hand, or run: node supabase/make-config.js (it reads .env).
-window.MathsConfig = { supabaseUrl: '', supabaseKey: '', vapidPublicKey: '' };
+window.MathsConfig = { supabaseUrl: 'https://tyiugvpbfswcweojxqhj.supabase.co', supabaseKey: 'sb_publishable_S4NgAVhSvWESVtPavXd2ig_tAcHTHhA', vapidPublicKey: 'BDmerWs1ScaW-iZEcmWIm_1AEatLQLKfK8GTg2q-eabCkqmTFF0XK8pCzjDWA2H3XWwyrlxO-GxVE-9BCsjLyJQ' };
 // Set this to false to hide the leaderboard in the iPhone and iPad app only. The website and the Android app keep it.
 window.MathsConfig.iphoneLeaderboard = true;
 // true means a grown-up must sign up before a child can start a quiz. Each kind of app has its own switch.

@@ -5,7 +5,7 @@
   const LEVEL = [['Easy', 'Warm-up', UI.seed, '#E8F7EE', '#A9DFC2'], ['Medium', 'Explorer', UI.rocket, '#EAF3FD', '#AFCFF2'], ['Hard', 'Champion', UI.star, '#FFF6DE', '#F3D183']];
   const LENGTH = [['quick', 'Quick (10)'], ['full', 'Full Mastery (Auto)'], ['extended', 'Extended (+5)']];
   const PRAISE = ['Spot on!', 'Well done!', 'You got it!', 'Brilliant!', 'That’s right!', 'Super work!'];
-  // Face, lower edge and number colour of each hopscotch stone.
+  // Face, lower edge and number colour of each stepping stone.
   const STONE = [['#CFE3F9', '#8DB4DE', '#2F6399'], ['#FBD9BF', '#E5A273', '#A85213'], ['#D3EFDC', '#8FCBA4', '#2A7A4B'], ['#FBEBB4', '#E3C05A', '#8A6400'], ['#DAD0F5', '#A995DE', '#5B41A6'], ['#CDEDEA', '#84C8C1', '#1C716A'], ['#F9D3DC', '#DE95A8', '#A63C5A']];
   const TINT = ['#EAF3FD', '#FFF1E5', '#E9F7EE', '#FFF8E0', '#F2EDFD', '#E7F6F5', '#FDEEF2'];
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -27,11 +27,11 @@
   const streak = () => { const d = Progress.streak(); return `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span></span>`; };
   const avatar = '<button class="avatar" data-grown aria-label="For grown-ups">' + P.frog() + '</button>';
   const muteButton = (cls = '') => `<button class="chip ${cls}" data-mute aria-pressed="${Progress.muted}">${cls ? '' : `<span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>`}${Progress.muted ? UI.mute : UI.sound}</button>`;
-  const brand = `<span class="brand">${P.logo()}<span>Hopscotch<br>Maths</span></span>`;
+  const brand = `<span class="brand">${P.logo()}<span>Stepping Stone<br>Maths</span></span>`;
   const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar}</div></div>`;
 
   const home = () => `<div class="wrap"><div class="top"><div class="l"></div><span></span><div class="r">${streak()}${avatar}</div></div>
-    <header class="hero"><div class="pic1">${P.logo()}</div><h1 tabindex="-1">Hopscotch Maths</h1><p>Pick your year and hop in</p></header>
+    <header class="hero"><div class="pic1">${P.logo()}</div><h1 tabindex="-1">Stepping Stone Maths</h1><p>Pick your year and hop in</p></header>
     <nav class="years" aria-label="School years">${YEARS.map((y, i) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[i % 7][0]}" data-year="${y.year}"><span class="block">${stone(i, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; }).join('')}</nav>
     <footer class="below"><button class="chip" data-grown>For grown-ups</button>${muteButton()}</footer></div>`;
 

@@ -1,6 +1,6 @@
 {
   "appId": "com.frogstones.maths",
-  "appName": "Hopscotch Maths",
+  "appName": "Stepping Stone Maths",
   "webDir": "www",
   "backgroundColor": "#F8FCFB",
   "plugins": { "SystemBars": { "style": "LIGHT" } }

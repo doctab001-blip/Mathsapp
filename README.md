@@ -1,4 +1,4 @@
-# Hopscotch Maths
+# Stepping Stone Maths
 A maths practice game for Years 1 to 9, following England's national curriculum. Each year has 10 topics, and each topic has three levels: Easy, Medium and Hard. There is no sign-up, and progress is kept only in the browser.
 
 Open `index.html` in a browser. There is no build step.

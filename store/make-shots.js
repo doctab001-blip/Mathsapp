@@ -2,8 +2,10 @@
 // Needs Playwright. Run: node store/make-shots.js [output folder]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(__dirname, 'shots');
 const url = 'file://' + path.join(root, 'index.html'), NAME = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'))).appName;
-// Name, screen in points, pixels per point. Google Play takes only 9:16.
-const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 432, 768, 2.5], ['android-tablet', 720, 1280, 2]];
+// Name, screen in points, pixels per point, and the scenes to take (all of them when left out).
+// Google Play takes 9:16 for phones and tablets. For foldables it wants 1:1 and 4:3 unfolded, and 10:16 folded.
+const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 432, 768, 2.5], ['android-tablet', 720, 1280, 2],
+  ['foldable-open-square', 840, 840, 2, [1, 2, 3]], ['foldable-open-wide', 1024, 768, 2, [1, 2, 8]], ['foldable-closed', 440, 704, 2.5, [1, 4]]];
 const SCENES = [
   { say: 'A buddy for every stage' },
   { say: '10 topics for every year', year: 4 },
@@ -11,13 +13,16 @@ const SCENES = [
   { say: 'Hints, one step at a time', year: 4, topic: 'y4-area', level: 1, skill: 'Add Rectangle A and B', skip: 5, hint: true },
   { say: 'Algebra and graphs too', year: 8, topic: 'y8-graphs', level: 0, skip: 6, visual: 'plane' },
   { say: 'Easy, Medium and Hard', year: 7, topic: 'y7-ratio' },
+  { say: 'Clocks, coins and shapes', year: 3, topic: 'y3-time', level: 0, skip: 2, visual: 'clock' },
+  { say: 'A cheer after every round', year: 5, topic: 'y5-frac', level: 0, all: true },
 ];
 (async () => {
   const browser = await chromium.launch(); fs.mkdirSync(OUT, { recursive: true });
-  await Promise.all(SIZES.map(async ([name, w, h, k]) => {
+  await Promise.all(SIZES.map(async ([name, w, h, k, only]) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: k, reducedMotion: 'reduce' }), frame = await context.newPage();
     await frame.goto(url); await frame.evaluate(() => document.fonts.ready);
     for (const [i, s] of SCENES.entries()) {
+      if (only && !only.includes(i + 1)) continue;
       const top = Math.round(h * 0.13), side = Math.round(w * 0.055), page = await browser.newPage({ viewport: { width: w - 2 * side, height: h - top }, deviceScaleFactor: k, reducedMotion: 'reduce' });
       await page.route('**/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.MathsConfig = {};' })); // Accounts off: no sign-up prompt in the pictures, and the live accounts are never touched.
       await page.addInitScript(() => { window.claude = { hot: { snapshot: (f) => { window.state = f; }, data: null } }; });
@@ -32,8 +37,8 @@ const SCENES = [
           const wanted = (q) => q.visual?.rows !== 1 && (!s.skill || q.skill === s.skill) && (!s.visual || q.visual?.t === s.visual);
           for (let tries = 0; tries < 50; tries++) { $(`[data-level="${s.level}"]`).click(); if (state().qs.some(wanted)) break; $('[data-topics]').click(); $(`[data-topic="${s.topic}"]`).click(); }
           const S = state(), at = S.qs.findIndex(wanted), put = () => { const q = S.qs[S.i]; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(q.answer)].click(); else { for (const c of q.answer.replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } };
-          [S.qs[at], S.qs[s.skip]] = [S.qs[s.skip], S.qs[at]];
-          for (let j = 0; j < s.skip; j++) { put(); $('[data-next]').click(); }
+          if (!s.all) [S.qs[at], S.qs[s.skip]] = [S.qs[s.skip], S.qs[at]];
+          for (let j = 0; j < (s.all ? S.qs.length : s.skip); j++) { put(); $('[data-next]').click(); }
           if (s.right) put();
           if (s.hint) $('[data-hint]').click();
         }
@@ -42,7 +47,7 @@ const SCENES = [
       }, s);
       await page.waitForTimeout(300);
       const shot = (await page.screenshot()).toString('base64'); await page.close();
-      await frame.evaluate(({ say, shot, top, side, tint, size }) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:${tint}"><div style="height:${top}px;display:grid;place-items:center;text-align:center;font:600 ${size}px/1.1 Fredoka;color:#1D3461">${say}</div><img src="data:image/png;base64,${shot}" style="display:block;width:calc(100% - ${2 * side}px);margin:0 ${side}px;border-radius:${side * 1.3}px ${side * 1.3}px 0 0;box-shadow:0 10px 40px #1d346133"></div>`; return document.querySelector('img').decode(); }, { say: s.say, shot, top, side, tint: ['#FFD98A', '#BFE3DB', '#CFE3F9', '#F9D3DC', '#DAD0F5', '#D3EFDC'][i], size: Math.round(Math.min(w * 0.076, h * 0.045)) });
+      await frame.evaluate(({ say, shot, top, side, tint, size }) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:${tint}"><div style="height:${top}px;display:grid;place-items:center;text-align:center;font:600 ${size}px/1.1 Fredoka;color:#1D3461">${say}</div><img src="data:image/png;base64,${shot}" style="display:block;width:calc(100% - ${2 * side}px);margin:0 ${side}px;border-radius:${side * 1.3}px ${side * 1.3}px 0 0;box-shadow:0 10px 40px #1d346133"></div>`; return document.querySelector('img').decode(); }, { say: s.say, shot, top, side, tint: ['#FFD98A', '#BFE3DB', '#CFE3F9', '#F9D3DC', '#DAD0F5', '#D3EFDC', '#CFE3F9', '#FFD98A'][i], size: Math.round(Math.min(w * 0.076, h * 0.045)) });
       await frame.screenshot({ path: path.join(OUT, `${name}-${i + 1}.png`) });
     }
   }));

@@ -46,7 +46,7 @@ const SCENES = [
     }
   }));
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 } }); await page.goto(url);
-  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:26px"><div style="display:flex;align-items:flex-end">${['frog', 'fox', 'owl'].map((b) => `<img src="mascots/${b}.webp" style="height:${b === 'frog' ? 300 : 250}px;margin:0 -8px">`).join('')}</div><div style="font:600 62px/1.05 Fredoka;color:#1D3461;width:300px">${name}<p style="font:700 32px/1.3 Nunito;margin-top:16px">Years 1 to 9</p></div></div>`; return Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]); }, NAME);
+  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:26px"><div style="display:flex;align-items:flex-end">${['frog', 'fox', 'owl'].map((b) => `<img src="mascots/${b}.webp" style="height:${b === 'frog' ? 250 : 208}px;margin:0 -8px">`).join('')}</div><div style="font:600 58px/1.05 Fredoka;color:#1D3461;white-space:nowrap">${name}<p style="font:700 28px/1.3 Nunito;margin-top:12px">Maths for Years 1 to 9</p></div></div>`; return Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]); }, NAME);
   await page.screenshot({ path: path.join(OUT, 'google-play-banner.png') });
   await browser.close();
 })();

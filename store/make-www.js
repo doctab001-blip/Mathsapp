@@ -10,4 +10,4 @@ fs.writeFileSync(path.join(out, 'index.html'), add(add(html, '<script src="quest
 
 // The privacy policy web page has the same words as the one inside the app.
 const policy = /<div id="policycloud"[^>]*>([\s\S]*?)<\/div>/.exec(html)[1];
-fs.writeFileSync(path.join(__dirname, 'privacy.html'), `<!DOCTYPE html>\n<html lang="en-GB"><head><meta charset="utf-8"><title>Privacy policy</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:18px/1.6 system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#1D3461}</style></head><body>\n<h1>Stepping Stone Maths: privacy policy</h1>${policy}</body></html>\n`);
+fs.writeFileSync(path.join(__dirname, 'privacy.html'), `<!DOCTYPE html>\n<html lang="en-GB"><head><meta charset="utf-8"><title>Privacy policy</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:18px/1.6 system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#1D3461}</style></head><body>\n<h1>MathsRide: privacy policy</h1>${policy}</body></html>\n`);

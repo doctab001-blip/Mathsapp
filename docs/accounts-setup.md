@@ -1,6 +1,6 @@
 # Setting up accounts, the leaderboard and reminders
 
-Until these steps are done, `config.js` is empty and the game works as before, with no sign-up. Parts 1 to 3 turn on accounts, the leaderboard and streaks. Parts 4 and 5 add reminders.
+Until these steps are done, `config.js` is empty and the game works as before, with no sign-up. Parts 1 to 3 turn on accounts, the leaderboard and streaks. Part 4 adds reminders and the emails that privacy rules need, so finish it before real families sign up. Part 5 checks that it all works.
 
 You need [Node.js](https://nodejs.org), a copy of this repository, a web address for the game, and free accounts at [Supabase](https://supabase.com) and [Resend](https://resend.com) (for email).
 
@@ -56,6 +56,8 @@ In the Supabase dashboard, under **Authentication**:
    select vault.create_secret('THE SAME REMINDER_SECRET', 'reminder_secret');
    ```
 
+The same job sends each new parent a record of their consent, and warns parents before an unused account is deleted. So `RESEND_API_KEY` and `EMAIL_FROM` must be filled in before real families sign up.
+
 The migration already set up the hourly job (`0 * * * *`). It does nothing until both secrets exist.
 
 **Good to know**
@@ -63,6 +65,8 @@ The migration already set up the hourly job (`0 * * * *`). It does nothing until
 - Each parent turns on browser notifications under For Grown-Ups. Until then, reminders come by email.
 - On an iPhone or iPad, web notifications work only after the parent adds the website to the Home Screen.
 - The App Store and Google Play versions cannot receive web push. Parents who use those get email. Real app notifications there need extra work.
+- Accounts unused for 12 months are deleted at night, at least 30 days after the warning email. If the warning could not be sent, nothing is deleted.
+- If a parent emails to ask for deletion, check that the request comes from the account's own address. Then delete the user in Supabase under **Authentication, Users**. Everything about the family goes with it.
 - Reminders stop by themselves after a child has been away for two weeks.
 
 ## 5. Check that it works

@@ -47,6 +47,12 @@ create table public.parent_accounts (
   timezone text not null default 'UTC',
   notification_prefs jsonb not null default '{"daily_reminder": true, "streak_save": true, "weekly_summary": true, "quiet_hours_start": "21:00", "quiet_hours_end": "07:00", "preferred_hour": 16}'
     check (private.good_prefs(notification_prefs)),
+  -- When the parent ticked "I am the parent or guardian, and I agree", and when we emailed them a record of it.
+  consent_at timestamptz,
+  consent_email_at timestamptz,
+  -- Accounts are deleted after 12 months without use, at least 30 days after a warning email.
+  last_seen_at timestamptz not null default now(),
+  closing_email_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -148,7 +154,7 @@ create index on public.push_subscriptions (parent_id);
 
 create function private.new_parent() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.parent_accounts (id, email, timezone) values (new.id, new.email, private.safe_timezone(new.raw_user_meta_data ->> 'timezone'))
+  insert into public.parent_accounts (id, email, timezone, consent_at) values (new.id, new.email, private.safe_timezone(new.raw_user_meta_data ->> 'timezone'), case when new.raw_user_meta_data ->> 'guardian' = 'true' then now() end)
   on conflict (id) do update set email = excluded.email;
   return new;
 end $$;
@@ -274,7 +280,7 @@ begin
     raise exception 'bad_round';
   end if;
 
-  select timezone into zone from public.parent_accounts where id = kid.parent_id;
+  update public.parent_accounts set last_seen_at = now(), closing_email_at = null where id = kid.parent_id returning timezone into zone;
   today := (now() at time zone zone)::date;
   streak := kid.current_streak; freezes := kid.streak_freezes;
 
@@ -371,6 +377,36 @@ begin
   delete from auth.users where id = auth.uid();
 end $$;
 
+-- ---------- Consent record and unused accounts ----------
+
+-- The app calls this each time a signed-in family opens it.
+create function public.seen() returns void language sql security definer set search_path = '' as
+$$ update public.parent_accounts set last_seen_at = now(), closing_email_at = null where id = auth.uid() $$;
+
+-- Emails about the account itself. They ignore the reminder switches, because parents must get them.
+-- The function marks each one only after it was sent, so a failed email is tried again the next hour.
+create function public.account_emails_due(p_now timestamptz default now()) returns table (id uuid, kind text, email text, closes_on date)
+language sql stable security definer set search_path = '' as $$
+  select p.id, k.kind, p.email, case when k.kind = 'closing' then greatest(p.last_seen_at + interval '12 months', p_now + interval '30 days')::date + 1 end
+  from public.parent_accounts p join auth.users u on u.id = p.id
+  cross join lateral (values ('consent', p.consent_at is not null and p.consent_email_at is null), ('closing', p.closing_email_at is null and p.last_seen_at < p_now - interval '11 months')) k (kind, due)
+  where k.due and p.email is not null and u.email_confirmed_at is not null order by p.created_at limit 500 $$;
+
+create function public.account_email_sent(p_id uuid, p_kind text) returns void language sql security definer set search_path = '' as $$
+  update public.parent_accounts set consent_email_at = case when p_kind = 'consent' then now() else consent_email_at end,
+    -- If the family came back while the email was on its way, the warning no longer applies.
+    closing_email_at = case when p_kind = 'closing' and last_seen_at < now() - interval '11 months' then now() else closing_email_at end where id = p_id $$;
+
+-- Runs every night. No warning email means no deletion. Sign-ups never confirmed go after 30 days.
+create function private.delete_unused_accounts(p_now timestamptz default now()) returns int language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  delete from auth.users u using public.parent_accounts p where p.id = u.id and (
+    (p.last_seen_at < p_now - interval '12 months' and p.closing_email_at < p_now - interval '30 days')
+    or (u.email_confirmed_at is null and u.last_sign_in_at is null and u.created_at < p_now - interval '30 days'));
+  get diagnostics n = row_count; return n;
+end $$;
+
 -- ---------- Reminders ----------
 
 create function private.nudge_text(p_mascot text, p_year int, p_on_board boolean, p_day date) returns text language sql immutable set search_path = '' as $$
@@ -441,6 +477,9 @@ grant execute on function private.good_prefs(jsonb), private.safe_timezone(text)
 revoke all on function public.submit_quiz_score(uuid, uuid, text, text, int, int), public.import_progress(uuid, jsonb, jsonb, int, date), public.save_push_subscription(text, text, text), public.delete_my_account(), public.claim_due_notifications(timestamptz, int) from public, anon, authenticated;
 grant execute on function public.submit_quiz_score(uuid, uuid, text, text, int, int), public.import_progress(uuid, jsonb, jsonb, int, date), public.save_push_subscription(text, text, text), public.delete_my_account() to authenticated;
 grant execute on function public.claim_due_notifications(timestamptz, int) to service_role;
+revoke all on function public.seen(), public.account_emails_due(timestamptz), public.account_email_sent(uuid, text) from public, anon, authenticated;
+grant execute on function public.seen() to authenticated;
+grant execute on function public.account_emails_due(timestamptz), public.account_email_sent(uuid, text) to service_role;
 
 -- ---------- Timed jobs ----------
 
@@ -464,6 +503,7 @@ end $$;
 revoke all on function private.reset_weekly_xp(), private.call_send_notifications() from public, anon, authenticated;
 
 select cron.schedule('maths-weekly-reset', '0 0 * * 1', 'select private.reset_weekly_xp()');
+select cron.schedule('maths-unused-accounts', '30 3 * * *', 'select private.delete_unused_accounts()');
 select cron.schedule('maths-hourly-reminders', '0 * * * *', 'select private.call_send_notifications()');
 
 -- ---------- The 90 topics ----------

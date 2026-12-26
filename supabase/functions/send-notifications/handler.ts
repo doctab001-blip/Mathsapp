@@ -15,6 +15,7 @@ type Notice = { id: string; type: string; title: string; body: string; email: st
 const env = (name: string) => Deno.env.get(name) ?? '';
 const secretKey = () => { try { return JSON.parse(env('SUPABASE_SECRET_KEYS')).default as string; } catch { return ''; } };
 const site = () => env('SITE_URL').replace(/\/+$/, '');
+const support = 'vitalcaredx@gmail.com';
 const LIMIT = 500;
 
 // Only real push services, so a made-up address cannot make this server call somewhere else.
@@ -47,7 +48,10 @@ const summary = (c: Child) => c.rounds === 0
   ? ['No rounds this week. A fresh week starts tomorrow.']
   : [`${count(c.rounds, 'round')} finished`, `${c.accuracy}% right first time`, `${c.xp} XP this week`, ...(c.streak ? [`${c.streak}-day streak`] : []), ...(c.rank ? [`Number ${c.rank} in Year ${c.year} on the leaderboard this week`] : [])];
 
-function letter(n: Notice) {
+type Mail = { subject: string; text: string; html: string };
+type AccountMail = { id: string; kind: 'consent' | 'closing'; email: string; closes_on: string | null };
+
+function letter(n: Notice): Mail {
   const off = `You can change or stop these emails in the app, under For Grown-Ups: ${site()}/#/grown-ups`;
   const parts = n.digest?.map((c) => ({ head: `${c.name}, Year ${c.year}`, lines: summary(c) })) ?? [{ head: '', lines: [n.body] }];
   return {
@@ -57,13 +61,33 @@ function letter(n: Notice) {
   };
 }
 
-async function mail(n: Notice) {
-  if (!env('RESEND_API_KEY') || !env('EMAIL_FROM') || !n.email) return false;
+// A record of the parent's consent, and the warning before an unused account is deleted.
+function accountLetter(m: AccountMail): Mail {
+  const remove = `Open the app, go to For Grown-Ups and choose Delete account. Or write to ${support} from this email address and we will do it for you.`;
+  const day = m.closes_on && new Date(m.closes_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const [subject, lines] = m.kind === 'consent'
+    ? ['You agreed to a Stepping Stone Maths account', [
+        'Thank you for making a Stepping Stone Maths account. You told us you are the child’s parent or guardian and agreed to our privacy policy. This email is your record of that.',
+        'We store your email address, a scrambled password, your time zone, and your reminder settings and messages. For each child we store a first name or nickname, school year, scores, stars, skills practised and days played.',
+        'We use this to save progress, show scores and streaks, and send the reminders you choose. A child is on the leaderboard only if you turn that on.',
+        `You can change your mind at any time. Deleting the account ends your consent and removes everything about you and your children. ${remove}`,
+        `If you did not make this account, please write to ${support} and we will delete it.`,
+      ]]
+    : ['Your Stepping Stone Maths account will be deleted', [
+        `Nobody has used your account for 11 months. To protect your family’s information, we will delete the account and your children’s progress on or after ${day}.`,
+        'To keep it, open the app while signed in before then. You don’t need to do anything else.',
+        `To delete it sooner: ${remove}`,
+      ]];
+  return { subject: subject as string, text: [...lines as string[], site()].join('\n\n'), html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(subject)}</h1>${(lines as string[]).map((l) => `<p>${safe(l)}</p>`).join('')}<p><a href="${safe(site())}">Open Stepping Stone Maths</a></p></div>` };
+}
+
+async function mail(to: string | null, key: string, content: Mail) {
+  if (!env('RESEND_API_KEY') || !env('EMAIL_FROM') || !to) return false;
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(10_000),
-      headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': n.id },
-      body: JSON.stringify({ from: env('EMAIL_FROM'), to: [n.email], ...letter(n) }),
+      headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify({ from: env('EMAIL_FROM'), to: [to], ...content }),
     });
     if (!res.ok) console.error('email failed', res.status); await res.body?.cancel();
     return res.ok;
@@ -81,7 +105,7 @@ export async function handler(req: Request): Promise<Response> {
     const results = await Promise.all((n.devices ?? []).map(async (d) => ({ d, result: await push(d, n) })));
     const gone = results.filter((r) => r.result === 'gone').map((r) => r.d.endpoint);
     if (gone.length) await db.from('push_subscriptions').delete().in('endpoint', gone);
-    const channel = results.some((r) => r.result === 'sent') ? 'web_push' : (await mail(n)) ? 'email' : 'in_app';
+    const channel = results.some((r) => r.result === 'sent') ? 'web_push' : (await mail(n.email, n.id, letter(n))) ? 'email' : 'in_app';
     total[channel]++;
     // Record how it really went. Every notice also shows under the bell in the app.
     const { error } = await db.from('notification_logs').update({ channel }).eq('id', n.id);
@@ -95,5 +119,14 @@ export async function handler(req: Request): Promise<Response> {
     for (let i = 0; i < due.length; i += 10) await Promise.all(due.slice(i, i + 10).map(deliver));
     if (due.length < LIMIT) break;
   }
-  return Response.json(total);
+
+  const account = await db.rpc('account_emails_due');
+  if (account.error) { console.error(account.error.message); return Response.json({ error: 'Could not read the account emails', ...total }, { status: 500 }); }
+  let sent = 0;
+  for (const m of account.data as AccountMail[]) {
+    if (!(await mail(m.email, `${m.kind}-${m.id}-${m.closes_on ?? ''}`, accountLetter(m)))) continue;
+    const { error } = await db.rpc('account_email_sent', { p_id: m.id, p_kind: m.kind });
+    if (error) console.error('account email not marked', error.message); else sent++;
+  }
+  return Response.json({ ...total, account: sent });
 }

@@ -16,7 +16,7 @@ let done = 0; const test = async (name, f) => { await f(); done++; console.log('
 
 const join = async (name, timezone = 'UTC') => {
   const c = client(), email = `${name}-${run}@example.com`;
-  ok(await c.auth.signUp({ email, password: 'correct horse 9', options: { data: { timezone } } })); users.push(email);
+  ok(await c.auth.signUp({ email, password: 'correct horse 9', options: { data: { timezone, guardian: true } } })); users.push(email);
   let code; for (let i = 0; i < 40 && !code; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (messages.length) code = /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).Text)[0]; else await new Promise((r) => setTimeout(r, 100)); }
   ok(await c.auth.verifyOtp({ email, token: code, type: 'email' }));
   return Object.assign(c, { me: ok(await c.auth.getUser()).user.id, email });
@@ -131,7 +131,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
   await test('the weekly reset clears only rows from an earlier week', async () => {
     const before = sql(`select sum(weekly_xp) from learner_profiles where week_start = private.week_of(now())`);
     sql('select private.reset_weekly_xp()'); assert.equal(sql(`select sum(weekly_xp) from learner_profiles`), before); assert.equal(sql('select private.reset_weekly_xp()'), '0');
-    assert.equal(sql(`select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname like 'maths-%'`), 'maths-hourly-reminders 0 * * * *, maths-weekly-reset 0 0 * * 1');
+    assert.equal(sql(`select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname like 'maths-%'`), 'maths-hourly-reminders 0 * * * *, maths-unused-accounts 30 3 * * *, maths-weekly-reset 0 0 * * 1');
   });
 
   // Reminders, at made-up moments. 2030-01-06 is a Sunday. Each check is undone afterwards.
@@ -163,6 +163,17 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
     let n = claim(state('2030-01-06', 3, 0, week), '2030-01-06T15:00Z').filter((x) => x.type === 'weekly_parent_digest'); assert.equal(n.length, 1);
     assert.deepEqual(n[0].digest[0], { name: 'Sam', year: 4, rounds: 3, accuracy: 80, xp: 240, rank: 1, streak: 3 }); assert.equal(claim(state('2030-01-06', 3, 0, week), '2030-01-05T15:00Z').length, 0);
     n = claim(state('2030-01-06', 3, 0, `${week}; update parent_accounts set timezone = 'America/Los_Angeles' where id = '${a.me}'`), '2030-01-07T02:00Z').filter((x) => x.type === 'weekly_parent_digest'); assert.equal(n[0].digest[0].rounds, 3);
+  });
+  await test('consent is recorded, and its email is due until it is marked as sent', async () => {
+    const due = () => sql(`select kind from account_emails_due() where id = '${a.me}'`); assert.equal(sql(`select consent_at is not null from parent_accounts where id = '${a.me}'`), 't'); assert.equal(due(), 'consent');
+    await refused(a.rpc('account_emails_due'), 'reading the email list'); await refused(a.rpc('account_email_sent', { p_id: a.me, p_kind: 'closing' }), 'marking an email');
+    await refused(a.from('parent_accounts').update({ last_seen_at: '2099-01-01' }).eq('id', a.me).select(), 'changing last seen'); sql(`select account_email_sent('${a.me}', 'consent')`); assert.equal(due(), '');
+  });
+  await test('an account goes after 12 unused months, but only 30 days after a warning', async () => {
+    const left = (seen, warned, mid = '') => sql(`begin; update parent_accounts set last_seen_at = now() - interval '${seen}', closing_email_at = ${warned ? `now() - interval '${warned}'` : 'null'} where id = '${a.me}'; ${mid}; do $$ begin perform private.delete_unused_accounts(); end $$; select count(*) from learner_profiles where id = '${sam.id}'; rollback`);
+    assert.equal(left('13 months', '31 days'), '0'); assert.equal(left('13 months', null), '1'); assert.equal(left('13 months', '29 days'), '1'); assert.equal(left('11 months 20 days', '31 days'), '1');
+    const due = (seen) => sql(`begin; update parent_accounts set last_seen_at = now() - interval '${seen}' where id = '${a.me}'; select kind || (closes_on > current_date + 29) from account_emails_due() where id = '${a.me}'; rollback`); assert.equal(due('11 months 2 days'), 'closingtrue'); assert.equal(due('10 months'), '');
+    sql(`update parent_accounts set last_seen_at = now() - interval '13 months', closing_email_at = now() - interval '29 days' where id = '${a.me}'`); ok(await a.rpc('seen')); assert.equal(sql(`select last_seen_at > now() - interval '1 minute' and closing_email_at is null from parent_accounts where id = '${a.me}'`), 't');
   });
   await test('unconfirmed email addresses never get reminders', async () => { assert.equal(claim(state('2030-01-02', 1, 0, `update auth.users set email_confirmed_at = null where id = '${a.me}'`), '2030-01-03T13:00Z').length, 0); });
 

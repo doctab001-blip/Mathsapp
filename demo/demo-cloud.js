@@ -14,7 +14,7 @@
   window.MathsConfig = { cloud: async () => ({
     watch(f) { tell = f; enter(); }, signUp: enter, signIn: enter, sendCode: async () => {}, checkCode: enter, signOut: leave,
     async deleteAccount() { kids = []; notices = []; await leave(); },
-    account: async () => copy(account), saveAccount: async (p) => copy(Object.assign(account, p)), kids: async () => copy(kids),
+    seen: async () => {}, account: async () => copy(account), saveAccount: async (p) => copy(Object.assign(account, p)), kids: async () => copy(kids),
     async addKid(k) { const x = child(k.display_name, k.year_group, { on_leaderboard: k.on_leaderboard }); kids.push(x); return copy(x); },
     async saveKid(k, p) { const x = Object.assign(find(k), p); x.mascot_id = mascot(x.year_group); return copy(x); }, async removeKid(k) { kids = kids.filter((x) => x.id !== k); },
     progress: async (k) => Object.entries(stars[k] || {}).map(([t, n]) => ({ topic_id: t.split('|')[0], difficulty: t.split('|')[1], stars: n, best_percent: [0, 40, 70, 95][n] })),

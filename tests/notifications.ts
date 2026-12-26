@@ -19,10 +19,11 @@ const open = (body: Buffer) => {
   return JSON.parse(Buffer.concat([d.update(data.subarray(0, -16)), d.final()]).toString().replace(/\x02\0*$/, ''));
 };
 
-let due: unknown[] = [], calls: { url: string; method: string; headers: Headers; body: Buffer }[] = [], mailUp = true;
+let due: unknown[] = [], account: unknown[] = [], calls: { url: string; method: string; headers: Headers; body: Buffer }[] = [], mailUp = true;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const req = new Request(input, init), url = req.url; calls.push({ url, method: req.method, headers: req.headers, body: Buffer.from(await req.arrayBuffer()) });
   if (url.includes('/rpc/claim_due')) { const d = due; due = []; return Response.json(d); }
+  if (url.includes('/rpc/account_emails_due')) return Response.json(account);
   if (url.includes('gone')) return new Response(null, { status: 410 });
   if (url.startsWith('https://api.resend.com')) return new Response('{}', { status: mailUp ? 200 : 500 });
   return new Response(null, { status: url.startsWith('https://fcm') ? 201 : 204 });
@@ -43,4 +44,9 @@ check(!calls.some((c) => /169\.254|evil/.test(c.url) && !c.url.includes('push_su
 mailUp = false; r = await send([nudge]); check(r.body.in_app === 1 && to('notification_logs').some((c) => c.body.toString().includes('in_app')), 'if email fails, the notice stays in the app');
 mailUp = true; await send([{ ...nudge, type: 'weekly_parent_digest', title: 'This week in maths', digest: [{ name: '<b>Sam', year: 4, rounds: 3, accuracy: 80, xp: 240, rank: 2, streak: 5 }, { name: 'Lily', year: 7, rounds: 0, accuracy: null, xp: 0, rank: null, streak: 0 }] }]);
 const m = JSON.parse(to('resend')[0].body.toString()); check(m.text.includes('3 rounds finished') && m.text.includes('80% right') && m.text.includes('Number 2 in Year 4') && m.text.includes('Lily, Year 7\nNo rounds') && !m.html.includes('<b>Sam'), 'the weekly email has rounds, accuracy, streak and place');
-console.log(m.text); Deno.exit(0);
+account = [{ id: 'p1', kind: 'consent', email: 'p@example.com', closes_on: null }, { id: 'p2', kind: 'closing', email: 'q@example.com', closes_on: '2028-03-04' }];
+r = await send([]); const mails = to('resend').map((c) => JSON.parse(c.body.toString()));
+check(r.body.account === 2 && /nickname, school year/.test(mails[0].text) && /ends your consent/.test(mails[0].text) && mails[0].text.includes('vitalcaredx@gmail.com'), 'the consent email says what is stored and how to withdraw');
+check(mails[1].text.includes('on or after 4 March 2028') && to('account_email_sent').length === 2, 'the warning email names the date, and sent emails are marked');
+mailUp = false; r = await send([]); check(r.body.account === 0 && to('account_email_sent').length === 0, 'a failed account email is not marked, so it is tried again');
+Deno.exit(0);

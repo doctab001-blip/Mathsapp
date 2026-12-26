@@ -281,7 +281,7 @@
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
     try {
       const [a, list] = await Promise.all([cloud.account(), cloud.kids()]); if (user !== who) return;
-      account = a; kids = list; remember();
+      account = a; kids = list; remember(); cloud.seen().catch(() => {});
       if (box.open) box.close();
       if (!kids.length) { kid = null; Progress.use(); hooks.render(); kidForm(); } else await choose(kids.find((k) => k.id === id) || kids[0]);
       await loadNotices();

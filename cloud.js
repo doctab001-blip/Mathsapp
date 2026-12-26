@@ -11,7 +11,7 @@
       // Calls back now and after each sign-in or sign-out, with { id, email } or null.
       watch: (tell) => db.auth.onAuthStateChange((event, session) => { if (event !== 'TOKEN_REFRESHED') setTimeout(() => tell(session && { id: session.user.id, email: session.user.email })); }),
       async signUp(email, password, timezone) {
-        const { user } = ok(await db.auth.signUp({ email, password, options: { data: { timezone }, emailRedirectTo: home() } }));
+        const { user } = ok(await db.auth.signUp({ email, password, options: { data: { timezone, guardian: true }, emailRedirectTo: home() } }));
         // Supabase does not say outright that the address is taken. It returns a user with no identities.
         if (user && user.identities && !user.identities.length) throw new Error('already registered');
       },
@@ -21,6 +21,8 @@
       signOut: async () => { await db.auth.signOut({ scope: 'local' }); },
       deleteAccount: async () => { ok(await db.rpc('delete_my_account')); await db.auth.signOut({ scope: 'local' }); },
 
+      // Tells the server the family still uses the account, so it is not deleted as unused.
+      seen: async () => { ok(await db.rpc('seen')); },
       account: async () => ok(await db.from('parent_accounts').select('timezone,notification_prefs').single()),
       saveAccount: async (patch) => ok(await db.from('parent_accounts').update(patch).eq('id', (await me()).id).select('timezone,notification_prefs').single()),
       kids: async () => ok(await db.from('learner_profiles').select('*').order('created_at')),

@@ -38,14 +38,14 @@
   const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
   const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
   const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
-  const brand = '<span class="brand">MathsRide</span>';
+  const brand = '<img class="brand" src="brand/name.webp" width="360" height="100" alt="MathsRide">';
   const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar()}</div></div>`;
 
   const yearCard = (y) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[(y.year - 1) % 7][0]}" data-year="${y.year}"><span class="block">${stone(y.year - 1, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; };
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
     return `<div class="top hometop"><div class="r">${streak()}<span class="chip" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown>For Grown-Ups</button></div></div>${Accounts.strip()}
-    <div class="wrap"><header class="hero"><h1 tabindex="-1">MathsRide</h1><p>Pick your year and learn with your buddy!</p></header>
+    <div class="wrap"><header class="hero"><h1 tabindex="-1"><img src="brand/logo.webp" width="600" height="572" alt="MathsRide"></h1><p>Pick your year and learn with your buddy!</p></header>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="--t:${m.tint};--e:${m.edge}" aria-labelledby="band${i}">${fullPic(m, 'buddy')}<h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><p>Buddy: ${m.name}</p></section>`).join('')}</nav></div>`;
   };
 

@@ -1,108 +1,179 @@
-// Screens and play. Questions come from questions.js, drawings from pictures.js.
+// The screens and the play. Questions come from questions/, pictures from pictures.js and icons.js.
 {
-  const { YEARS, makeRound, isRight } = window.MathsQuestions, P = window.Pictures;
-  const app = document.getElementById('app'), grown = document.getElementById('grown');
-  const KEY = 'hopscotch-stars', PRAISE = ['Yes!', 'Well done!', 'You got it!', 'Super!', 'That’s right!'];
-  const reading = 'speechSynthesis' in window;
+  const { YEARS, countFor, makeRound, isRight, starsFor } = Maths, P = Pictures, UI = P.ui;
+  const app = document.getElementById('app'), grown = document.getElementById('grown'), ask = document.getElementById('ask'), $ = (s) => app.querySelector(s);
+  const LEVEL = [['Easy', 'Warm-up', UI.seed, '#E8F7EE', '#A9DFC2'], ['Medium', 'Explorer', UI.rocket, '#EAF3FD', '#AFCFF2'], ['Hard', 'Champion', UI.star, '#FFF6DE', '#F3D183']];
+  const LENGTH = [['quick', 'Quick (10)'], ['full', 'Full Mastery (Auto)'], ['extended', 'Extended (+5)']];
+  const PRAISE = ['Spot on!', 'Well done!', 'You got it!', 'Brilliant!', 'That’s right!', 'Super work!'];
+  // Face, lower edge and number colour of each hopscotch stone.
+  const STONE = [['#CFE3F9', '#8DB4DE', '#2F6399'], ['#FBD9BF', '#E5A273', '#A85213'], ['#D3EFDC', '#8FCBA4', '#2A7A4B'], ['#FBEBB4', '#E3C05A', '#8A6400'], ['#DAD0F5', '#A995DE', '#5B41A6'], ['#CDEDEA', '#84C8C1', '#1C716A'], ['#F9D3DC', '#DE95A8', '#A63C5A']];
+  const TINT = ['#EAF3FD', '#FFF1E5', '#E9F7EE', '#FFF8E0', '#F2EDFD', '#E7F6F5', '#FDEEF2'];
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const stone = (i, text) => { const [f, e, c] = STONE[i % 7]; return `<svg class="stone" viewBox="0 0 84 54" aria-hidden="true"><path d="M13 12Q15 5 22 5H62Q69 5 71 12L80 36Q83 50 72 50H12Q1 50 4 36Z" fill="${e}"/><path d="M14 9Q16 3 22 3H62Q68 3 70 9L79 32Q82 42 72 42H12Q2 42 5 32Z" fill="${f}" stroke="${e}" stroke-width="2"/><text x="42" y="31" text-anchor="middle" font-size="24" font-weight="600" fill="${c}">${text}</text></svg>`; };
 
-  // Best score for each topic, kept in this browser only.
-  let best = {};
-  try { best = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(best)); } catch {} };
-
-  let S = { view: 'home' };
+  let S = { v: 2, view: 'home' };
   const yearOf = () => YEARS[S.year - 1], topicOf = () => yearOf().topics.find((t) => t.id === S.topic);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-  const maths = (s) => s.replace(/(\d+)\/(\d+)/g, '<span class="frac"><i>$1</i><span class="sr">/</span><i>$2</i></span>');
-  const speech = (s) => {
-    const names = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth' };
-    return s.replace(/(\d+)\/(\d+)/g, (_, n, d) => (names[d] ? `${n} ${n === '1' ? names[d] : d === '2' ? 'halves' : names[d] + 's'}` : `${n} over ${d}`))
-      .replace(/(\d),(?=\d{3})/g, '$1').replace(/²/g, ' squared').replace(/³/g, ' cubed').replace(/(\d)n\b/g, '$1 n').replace(/ : /g, ' to ')
-      .replace(/ − /g, S.year < 3 ? ' take away ' : ' minus ').replace(/ × /g, ' times ').replace(/ ÷ /g, ' divided by ').replace(/ \+ /g, ' add ')
-      .replace(/= \?/g, 'equals what?').replace(/add \? =/g, 'add what number equals').replace(/, \?/g, '.').replace(/ = /g, ' equals ');
+  // Written maths as HTML: fractions are stacked and powers are raised.
+  const maths = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/(?<![\w√.)])(\d+|\?|[a-z])\/(\d+|\?|[a-z])(?![\w√(²])/gi, '<span class="frac"><i>$1</i><span class="sr">/</span><i>$2</i></span>').replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>').replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>').replace(/(goes in the gap\?) (.+) \? /, '$1<br>$2 <span class="gap"><span class="sr">?</span></span> ');
+  const threeStars = (n) => [0, 1, 2].map((i) => P.star(i < n)).join('');
+
+  // ---- Screens ----
+  const pills = (year) => `<span class="chip" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
+  const streak = () => { const d = Progress.streak(); return `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span></span>`; };
+  const avatar = '<button class="avatar" data-grown aria-label="For grown-ups">' + P.frog() + '</button>';
+  const muteButton = (cls = '') => `<button class="chip ${cls}" data-mute aria-pressed="${Progress.muted}">${cls ? '' : `<span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>`}${Progress.muted ? UI.mute : UI.sound}</button>`;
+  const brand = `<span class="brand">${P.logo()}<span>Hopscotch<br>Maths</span></span>`;
+  const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar}</div></div>`;
+
+  const home = () => `<div class="wrap"><div class="top"><div class="l"></div><span></span><div class="r">${streak()}${avatar}</div></div>
+    <header class="hero"><div class="pic1">${P.logo()}</div><h1 tabindex="-1">Hopscotch Maths</h1><p>Pick your year and hop in</p></header>
+    <nav class="years" aria-label="School years">${YEARS.map((y, i) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[i % 7][0]}" data-year="${y.year}"><span class="block">${stone(i, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; }).join('')}</nav>
+    <footer class="below"><button class="chip" data-grown>For grown-ups</button>${muteButton()}</footer></div>`;
+
+  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}<div class="wrap"><div class="title"><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
+    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${TINT[i % 7]};--b:${STONE[i % 7][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(t.name)}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<em>${threeStars(s[l])}</em></span>`).join('')}</span></button>`; }).join('')}</nav></div>`;
+
+  const picker = () => {
+    const t = topicOf(), s = Progress.stars(t.id);
+    return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p></div></div>
+      <div class="switch" role="group" aria-label="How many questions">${LENGTH.map(([k, name]) => `<button data-length="${k}" aria-pressed="${Progress.length === k}">${name}</button>`).join('')}</div>
+      <div class="levels">${LEVEL.map(([name, nick, ico, tint, edge], l) => `<section class="card level" style="--t:${tint};--b:${edge}"><header>${ico}<h2>${name}</h2><p>${nick}</p></header>
+        <div class="info"><span>${countFor(t, l, Progress.length)} questions</span><span class="three" role="img" aria-label="${s[l]} of 3 stars">${threeStars(s[l])}</span></div>
+        <ul class="skills" aria-label="You will practise">${Object.keys(t.levels[l]).map((k) => { const [r, n] = Progress.skill(t.id, k), pc = Math.round((r / n) * 100); return `<li><span>${maths(k)}</span>${n ? `<em class="${pc >= 80 ? 'good' : ''}">${pc}%</em>` : ''}</li>`; }).join('')}</ul>
+        <button class="btn ${l === 2 ? 'coral' : 'teal'}" data-level="${l}" aria-label="Play ${name}">Play ${UI.next}</button></section>`).join('')}</div></div>`;
   };
-  const say = (s) => {
-    if (!reading) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(speech(s)), v = speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-') === 'en-GB');
-    u.lang = 'en-GB'; if (v) u.voice = v; u.rate = 0.85;
-    speechSynthesis.speak(u);
-  };
-  const hush = () => reading && speechSynthesis.cancel();
 
-  const home = () => `<div class="home">${P.scene}
-    <header><h1 tabindex="-1">Hopscotch Maths</h1><p>Pick your year</p></header>
-    <nav class="court" aria-label="School years">${YEARS.map((y, i) => `<button class="y${y.year} ${[1, 2, 5].includes(i) ? 'b' : ''}" style="grid-area:${'abcdef'[i]}" data-year="${y.year}"><small>Year</small><span class="num">${y.year}</span>${i ? '' : `<span class="hop">${P.frog()}</span>`}</button>`).join('')}</nav>
-    <footer><button class="link" data-grown>For grown-ups</button></footer></div>`;
-
-  const topics = () => `<div class="bar"><button class="round" data-home>${P.ui.back}Years</button></div>
-    <div class="wrap topics"><h1 tabindex="-1">Year ${S.year}</h1><nav class="tiles" aria-label="Topics">${yearOf().topics.map((t) =>
-      `<button data-topic="${t.id}"><span class="icon num" aria-hidden="true">${t.shape ? P.icon(t.shape) : maths(t.icon)}</span><b>${t.name}</b><span class="best">${best[t.id] ? `${P.star()}${best[t.id]} of 8` : ''}</span></button>`).join('')}</nav></div>`;
-
-  const track = () => `<div class="track" role="img" aria-label="Question ${Math.min(S.i + 1, 8)} of 8">${S.qs.map((_, k) =>
-    `<span class="${S.marks[k] || ''}">${S.marks[k] === 'star' ? P.star() : ''}</span>`).join('')}<div class="frog ${S.phase === 'done' && S.marks[S.i] === 'star' ? 'jump' : ''}" style="left:${S.i * 12.5}%">${P.frog(S.phase === 'retry' ? 'think' : S.phase === 'done' ? 'happy' : 'calm')}</div></div>`;
-
-  const optionClass = (o, q) => (S.wrong.includes(o) ? 'no' : S.phase === 'done' ? (o === q.answer ? 'yes' : 'dim') : '');
-  const answers = (q) => {
-    if (q.options) return `<div class="opts ${q.options.length === 3 ? 'three' : ''}">${q.options.map((o) =>
-      `<button data-opt="${o}" ${S.phase === 'done' || S.wrong.includes(o) ? 'disabled' : ''} class="${optionClass(o, q)} ${!q.pictures && /[a-z]/.test(o) ? 'words' : ''}">${q.pictures ? P.shape(o, true) : maths(o)}</button>`).join('')}</div>`;
-    const shown = S.phase === 'done' ? q.answer : S.entry;
-    const entry = `<div class="entry ${S.phase === 'done' ? 'yes' : ''}"><output id="entry" aria-label="Your answer">${shown}</output>${q.unit ? `<span>${q.unit}</span>` : ''}</div>`;
-    if (S.phase === 'done') return entry;
-    return entry + `<div class="pad">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map((n) => `<button data-key="${n}">${n}</button>`).join('')}<button data-key="0" class="zero ${q.point ? '' : 'wide'}">0</button>${q.point ? '<button data-key="." aria-label="point">.</button>' : ''}<button data-key="del" class="del" aria-label="Delete">${P.ui.del}</button><button data-key="go" class="go">Check</button></div>`;
-  };
-  const feedback = (q) => {
-    if (S.phase === 'retry') return `<strong>Good try. Have another go.</strong><p>${maths(q.hint)}</p>${q.help ? P.draw(q.help) : ''}`;
-    if (S.phase !== 'done') return '';
-    const missed = S.marks[S.i] === 'miss';
-    return `<strong>${missed ? 'Let’s look at it together.' : PRAISE[S.i % PRAISE.length]}</strong>${missed || S.year > 2 ? `<p>${maths(q.explain)}</p>` : ''}<button class="next" data-next>${S.i === 7 ? 'Finish' : 'Next'}</button>`;
-  };
   const play = () => {
-    const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), size = q.prompt.length > 34 ? 'long' : sum && q.prompt.length > 14 ? 'mid' : '';
-    const words = maths(sum ? q.prompt.replace(/ /g, '\u00a0') : q.prompt);
-    return `<div class="bar"><button class="round" data-topics aria-label="Back to topics">${P.ui.back}</button>${track()}</div>
-      <div class="wrap play"><section class="ask"><div class="askrow"><h2 tabindex="-1" class="${size}">${words}</h2>${reading ? `<button class="round" data-say aria-label="Read it to me">${P.ui.sound}</button>` : ''}</div>
-      ${q.visual ? `<div class="vis">${P.draw(q.visual)}</div>` : ''}</section>${answers(q)}<div class="say" role="status">${feedback(q)}</div></div>`;
+    const t = topicOf();
+    return `<div class="top play"><div class="l"><button class="chip" data-topics aria-label="Back to topics">${UI.back}<span>Back<span class="wide"> to Topics</span></span></button>${brand}</div>
+      <div class="now"><span class="tab">Year ${S.year} · ${maths(t.name)}</span><div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div><span class="count" id="count"></span></div>
+      <div class="r" id="pills"></div></div>
+      <div class="track" id="track" role="img"></div>
+      <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
+      <div class="foot"><button class="chip" data-hint>Need a hint? ${UI.bulb}</button><span id="mute">${muteButton()}</span></div>`;
   };
+
   const end = () => {
-    const n = S.marks.filter((m) => m === 'star').length;
-    return `<div class="wrap end"><div class="big">${P.frog('happy')}</div><h1 tabindex="-1">${n === 8 ? 'All 8 stars!' : n > 4 ? 'Great hopping!' : 'You did it!'}</h1>
-      <div class="stars" role="img" aria-label="${n} of 8 stars">${S.marks.map((_, i) => P.star(i < n)).join('')}</div>
-      <p>${n ? `You got ${n} right first time.` : 'You kept going to the end.'}</p>
-      <button class="next" data-again>Play again</button><button class="round" data-topics>Pick another topic</button></div>`;
+    const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
+    S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
+    return `<div class="wrap end"><div class="big">${P.frog('happy')}</div><h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
+      <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>
+      <section class="card sum"><h2>What you practised</h2><ul class="skills">${Object.entries(by).map(([k, [r, m]]) => `<li><span>${maths(k)}</span><em class="${r / m >= 0.8 ? 'good' : ''}">${r} of ${m}</em></li>`).join('')}</ul></section>
+      <div class="row">${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`;
+  };
+
+  // ---- The question, its answers and the feedback ----
+  const TALL = ['plane', 'coords', 'array', 'tree', 'cum', 'circ', 'trip', 'graph', 'bars'];
+  const optionButtons = (q) => {
+    const done = S.phase === 'done', words = !q.pictures && q.options.some((o) => /[a-z]{3}/.test(o)), long = q.options.some((o) => o.length > 13 || o.split(' ').some((w) => w.length > 9));
+    return `<div class="opts ${q.pictures ? 'pics' : ''} ${words || long ? 'words' : ''} ${long && !q.pictures ? 'one' : ''}">${q.options.map((o, i) => { const yes = done && o === q.answer, no = S.wrong.includes(o); return `<button data-opt="${i}" ${done || no ? 'disabled' : ''} class="${yes ? 'yes' : no ? 'no' : ''}"><span class="n">${yes ? UI.tick : no ? UI.cross : i + 1}</span>${q.pictures ? P.option(o) : `<span>${maths(o)}</span>`}${yes && S.marks[S.i] !== 'miss' ? `<span class="ribbon">Correct! ${P.star()}</span><svg class="sparkle" viewBox="0 0 44 30" aria-hidden="true"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM34 14q.7 6 7 7-6.300 1-7 7-.7-6-7-7 6.300-1 7-7Z" fill="currentColor"/></svg>` : ''}</button>`; }).join('')}</div>`;
+  };
+  const typing = (q) => {
+    const done = S.phase === 'done', entry = `<div class="entry ${done ? 'yes' : S.phase === 'retry' ? 'tried' : ''}">${q.pre ? `<span>${q.pre}</span>` : ''}<output id="entry" aria-label="Your answer">${done ? q.answer : S.entry}</output>${q.unit ? `<span>${maths(q.unit)}</span>` : ''}</div>`;
+    if (done) return entry;
+    const extra = [...(q.point ? ['.'] : []), ...(q.minus ? ['−'] : [])];
+    return `${entry}<div class="pad" style="--g:${4 - extra.length}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-key="${n}">${n}</button>`).join('')}${extra.map((k) => `<button class="sym" data-key="${k}" aria-label="${k === '.' ? 'point' : 'minus'}">${k}</button>`).join('')}<button class="del" data-key="del" aria-label="Delete">${UI.del}</button><button class="go" data-key="go">Check</button></div>`;
+  };
+  const steps = (q) => `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${maths(h)}</span></li>`).join('')}</ol>${q.help ? P.draw(q.help) : ''}`;
+  const feedback = (q) => {
+    if (S.phase === 'done') {
+      const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
+      return `<div class="fb"><span class="face ${miss ? 'frogface' : ''}">${miss ? P.frog('think') : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${last ? 'See my stars' : 'Next question'} ${UI.next}</button></div>`;
+    }
+    if (S.phase === 'retry') return `<div class="fb try"><span class="face frogface">${P.frog('think')}</span><div><strong>Not quite. Have another go!</strong>${steps(q)}</div></div>`;
+    return S.hint ? `<div class="fb try"><span class="face frogface">${P.frog()}</span><div><strong>Here is a hint</strong>${steps(q)}</div></div>` : '';
+  };
+  const drawBoard = () => {
+    const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
+    $('#board').innerHTML = `${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}<h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${q.options ? optionButtons(q) : typing(q)}`;
+    $('#say').innerHTML = feedback(q);
+    $('[data-hint]').hidden = S.phase !== 'ask' || !!S.hint;
+  };
+
+  // Up to 12 questions get a stone each. Longer rounds get a bar with a star at each quarter.
+  const streamers = `<svg class="party" viewBox="0 0 150 70" aria-hidden="true"><path d="${P.starD(75, 14, 13)}" fill="#FFC53D" stroke="#E9A400" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M34 18q-10 6-2 12t-4 12" stroke="#F48FB1"/><path d="M116 18q10 6 2 12t4 12" stroke="#5EC4B6"/><path d="M50 8l-6-5M22 52l-9 2M128 52l9 2" stroke="#A98BE8"/><path d="M100 8l6-5M16 34l-6-3M134 34l6-3" stroke="#FFB938"/></g></svg>`;
+  const spot = (i) => (S.qs.length <= 12 ? (i / S.qs.length) * 100 : ((i + 0.5) / S.qs.length) * 100);
+  const drawTrack = (from) => {
+    const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && S.marks[S.i] !== 'miss';
+    el.setAttribute('aria-label', `Question ${S.i + 1} of ${n}`); $('#count').textContent = `Question ${S.i + 1} of ${n}`; el.style.setProperty('--n', n);
+    const frog = `<div class="hopper" style="left:${spot(S.i)}%">${cheer ? streamers : ''}${P.frog(cheer ? 'happy' : S.phase === 'retry' ? 'think' : 'calm')}</div>`;
+    const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
+    el.innerHTML = n <= 12
+      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${frog}`
+      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${frog}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
+    const h = el.querySelector('.hopper');
+    if (from !== undefined && !calm.matches) {
+      const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(S.i)) / 100) * w;
+      h.animate([{ transform: `translate(${dx}px,0) scale(1,.86)` }, { transform: `translate(${dx * 0.5}px,-46px) scale(.94,1.1)`, offset: 0.5 }, { transform: 'translate(0,0) scale(1.08,.88)', offset: 0.86 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
+    } else if (cheer && !calm.matches) h.animate([{ transform: 'none' }, { transform: 'translateY(-22px)', offset: 0.4 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  };
+  const drawPills = () => { $('#pills').innerHTML = `${pills(yearOf())}${avatar}`; };
+
+  const confetti = (n, el) => {
+    if (calm.matches) return;
+    const box = document.getElementById('confetti'), r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 }, x = r.left + r.width / 2, y = Math.min(innerHeight - 60, r.top + r.height / 2);
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 70 + Math.random() * (n > 40 ? 320 : 170), dx = Math.cos(a) * d, dy = Math.sin(a) * d - 90;
+      c.style.cssText = `left:${x}px;top:${y}px;background:${['#FFC53D', '#F26B5B', '#4A90E2', '#35B889', '#A98BE8', '#F48FB1'][i % 6]}`;
+      box.append(c);
+      c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx * 1.15}px,${dy + 220}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => c.remove();
+    }
   };
 
   const show = (focus) => {
-    app.innerHTML = { home, topics, play, end }[S.view]();
-    if (focus) { scrollTo(0, 0); app.querySelector('h1,h2').focus({ preventScroll: true }); }
+    app.innerHTML = { home, topics, picker, play, end }[S.view]();
+    if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
+    if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const start = () => { S = { view: 'play', year: S.year, topic: S.topic, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', qs: makeRound(topicOf()) }; show(true); };
+  const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); };
+  const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: Progress.length }) }); };
+  const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
+  // ---- Playing ----
   const answer = (given) => {
     const q = S.qs[S.i];
-    if (S.phase === 'done' || given === '') return;
-    if (isRight(q, given)) { S.marks[S.i] = S.phase === 'retry' ? 'ok' : 'star'; S.phase = 'done'; }
-    else if (S.phase === 'ask' && !(q.options && q.options.length === 2)) { S.phase = 'retry'; S.wrong.push(given); }
+    if (S.phase === 'done' || !/[^.−]/.test(given)) return;
+    const right = isRight(q, given), first = S.phase === 'ask';
+    if (right) { S.marks[S.i] = first ? 'star' : 'ok'; S.phase = 'done'; }
+    // With two choices, a second try would give the answer away.
+    else if (first && !(q.options && q.options.length === 2)) { S.phase = 'retry'; S.wrong.push(given); }
     else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; }
+    if (first) Progress.answered(S.topic, q.skill, right);
     S.entry = '';
-    show();
-    const box = app.querySelector('.say');
-    if (S.phase === 'done') app.querySelector('[data-next]').focus({ preventScroll: true });
-    else app.querySelector('h2').focus({ preventScroll: true });
-    box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    drawTrack(); drawBoard();
+    Sound.play(right ? 'right' : 'miss');
+    if (right) confetti(26, $('.opts .yes') || $('.entry'));
+    (S.phase === 'done' ? $('[data-next]') : $('#board h2')).focus({ preventScroll: true });
+    near($('#say').firstElementChild);
   };
   const key = (k) => {
     const q = S.qs[S.i];
     if (k === 'go') return answer(S.entry);
     if (k === 'del') S.entry = S.entry.slice(0, -1);
-    else if (S.entry.length < 8 && !(k === '.' && (!q.point || S.entry.includes('.')))) S.entry += k;
+    else if (k === '−') { if (!q.minus) return; S.entry = S.entry.startsWith('−') ? S.entry.slice(1) : '−' + S.entry; }
+    else if (S.entry.length < 9 && !(k === '.' && (!q.point || S.entry.includes('.')))) S.entry += k;
     document.getElementById('entry').textContent = S.entry;
   };
   const next = () => {
-    if (S.i < 7) { S.i++; S.phase = 'ask'; S.wrong = []; S.entry = ''; return show(true); }
-    const n = S.marks.filter((m) => m === 'star').length;
-    if (n > (best[S.topic] || 0)) { best[S.topic] = n; keep(); }
-    S.view = 'end'; show(true);
+    if (S.i < S.qs.length - 1) {
+      const from = S.i++;
+      S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false;
+      drawTrack(from); drawBoard(); Sound.play('hop');
+      $('#board h2').focus({ preventScroll: true });
+      return scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    }
+    const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
+    Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
+    S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
+  };
+  // Leaving part way through loses the round, so check first.
+  const leave = (text, yes, then) => {
+    if (S.view !== 'play' || !S.marks.length) return then();
+    document.getElementById('asktext').textContent = text;
+    const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
+    ask.showModal();
   };
 
   app.addEventListener('click', (e) => {
@@ -110,29 +181,47 @@
     if (!b) return;
     const d = b.dataset;
     if (e.detail && 'key' in d) b.blur();
-    if (!('say' in d) && !('key' in d)) hush();
-    if (d.year) { S = { view: 'topics', year: +d.year }; show(true); }
-    else if ('home' in d) { S = { view: 'home' }; show(true); }
-    else if ('topics' in d) { S = { view: 'topics', year: S.year }; show(true); }
-    else if (d.topic) { S.topic = d.topic; start(); }
-    else if ('again' in d) start();
-    else if (d.opt) answer(d.opt);
+    if (!('say' in d) && !('key' in d) && !('hint' in d)) Sound.hush();
+    if (d.year) go('topics', { year: +d.year });
+    else if ('home' in d) go('home');
+    else if ('topics' in d) leave('Stop this round?', 'Back to topics', () => go('topics'));
+    else if (d.topic) go('picker', { topic: d.topic });
+    else if (d.length) { Progress.length = d.length; show(); $(`[data-length="${d.length}"]`).focus(); }
+    else if (d.level) start(+d.level);
+    else if (d.swap) { if (+d.swap !== S.level) leave(`Start a new ${LEVEL[d.swap][0]} round?`, `Start ${LEVEL[d.swap][0]}`, () => start(+d.swap)); }
+    else if (d.opt) answer(S.qs[S.i].options[d.opt]);
     else if (d.key) key(d.key);
     else if ('next' in d) next();
-    else if ('say' in d) say(S.qs[S.i].prompt);
+    else if ('hint' in d) { S.hint = true; drawBoard(); near($('#say').firstElementChild); $('#board h2').focus({ preventScroll: true }); }
+    else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
+    else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) grown.showModal();
   });
   addEventListener('keydown', (e) => {
-    if (S.view !== 'play' || S.phase === 'done' || S.qs[S.i].options || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (S.view !== 'play' || S.phase === 'done' || ask.open || grown.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    const q = S.qs[S.i];
+    if (q.options) { const b = /^[1-6]$/.test(e.key) && $(`[data-opt="${e.key - 1}"]:not(:disabled)`); if (b) answer(q.options[e.key - 1]); return; }
     if (/^[\d.]$/.test(e.key)) key(e.key);
+    else if (e.key === '-') key('−');
     else if (e.key === 'Backspace') { e.preventDefault(); key('del'); }
     else if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); key('go'); }
   });
-  document.getElementById('grownclose').addEventListener('click', () => { document.getElementById('wiped').textContent = ''; grown.close(); });
-  document.getElementById('wipe').addEventListener('click', () => { best = {}; keep(); document.getElementById('wiped').textContent = 'Stars cleared.'; });
+
+  const wiped = document.getElementById('wiped'), wipe = document.getElementById('wipe');
+  let sure = false;
+  const settle = () => { sure = false; wipe.textContent = 'Clear all progress'; };
+  document.getElementById('grownclose').addEventListener('click', () => grown.close());
+  grown.addEventListener('close', () => { wiped.textContent = ''; settle(); });
+  wipe.addEventListener('click', () => {
+    if (!sure) { sure = true; wipe.textContent = 'Yes, clear everything'; return; }
+    Progress.clear(); settle(); wiped.textContent = 'All progress is cleared.';
+    if (S.view === 'play') drawPills(); else show();
+  });
+  document.getElementById('askno').addEventListener('click', () => ask.close());
+  document.getElementById('scenery').innerHTML = P.scenery;
 
   // If the page updates while a child is playing, carry on from the same question.
-  const boot = (saved) => { if (saved && saved.view) S = saved; show(); };
+  const boot = (saved) => { if (saved?.v === 2 && saved.view) S = saved; show(); };
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => S);
   hot?.ready ? hot.ready(boot) : boot(hot?.data);

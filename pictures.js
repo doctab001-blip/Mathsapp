@@ -1,122 +1,298 @@
-// Every drawing in the game, as SVG text.
+// Every drawing in the game, as SVG text. Pictures.draw({ t: 'clock', h: 4, m: 30 }) and so on.
 (function () {
-  const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${body}</svg>`;
-  const INK = 'var(--ink)', CARD = 'var(--card)', BLUE = 'var(--blue)', RED = 'var(--red)';
-  const at = (cx, cy, rad, deg) => [cx + rad * Math.cos((deg * Math.PI) / 180), cy - rad * Math.sin((deg * Math.PI) / 180)];
-  const starPath = (cx, cy, R) => 'M' + Array.from({ length: 10 }, (_, i) => at(cx, cy, i % 2 ? R * 0.48 : R, 90 + i * 36).map((n) => n.toFixed(1)).join(' ')).join('L') + 'Z';
-  const star = (on = true) => svg(24, 24, `<path d="${starPath(12, 13, 11)}" fill="${on ? '#ffc91f' : 'none'}" stroke="${on ? '#b87900' : 'currentColor'}" stroke-width="1.4" stroke-linejoin="round"/>`);
+  const INK = '#1D3461', BLUE = '#4A90E2', RED = '#F26B5B', AMBER = '#FFC53D', GREEN = '#35B889', TEAL = '#0B7A75', LILAC = '#A98BE8', SOFT = '#EAF4FB', LINE = '#B9CCDC';
+  const COLOUR = { red: '#F26B5B', blue: BLUE, green: GREEN, yellow: AMBER };
+  const f1 = (n) => +(+n).toFixed(1), minus = (n) => String(+(+n).toFixed(4)).replace('-', '−');
+  const svg = (w, h, body, label) => `<svg class="pic" viewBox="0 0 ${f1(w)} ${f1(h)}" style="--w:${Math.round(w)}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${body}</svg>`;
+  const T = (x, y, s, o = {}) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${o.a || 'middle'}" font-size="${o.s || 18}" font-weight="${o.w || 600}" fill="${o.f || INK}"${o.halo ? ' stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"' : ''}>${s}</text>`;
+  const P = (d, o = {}) => `<path d="${d}" fill="${o.f || 'none'}" stroke="${o.c || (o.f ? 'none' : INK)}" stroke-width="${o.w || 4}" stroke-linecap="round" stroke-linejoin="round"${o.d ? ` stroke-dasharray="${o.d}"` : ''}${o.o ? ` opacity="${o.o}"` : ''}/>`;
+  const C = (x, y, r, f, c, w) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${f}"${c ? ` stroke="${c}" stroke-width="${w || 3}"` : ''}/>`;
+  const R = (x, y, w, h, f, c, rx = 0, sw = 3) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${rx}" fill="${f}"${c ? ` stroke="${c}" stroke-width="${sw}"` : ''}/>`;
+  const G = (x, y, body, extra = '') => `<g transform="translate(${f1(x)} ${f1(y)})${extra}">${body}</g>`;
+  const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  // A point at an angle, measured anticlockwise from the right.
+  const at = (cx, cy, r, deg) => [f1(cx + r * Math.cos((deg * Math.PI) / 180)), f1(cy - r * Math.sin((deg * Math.PI) / 180))];
+  const poly = (pts) => 'M' + pts.map((p) => p.map(f1).join(' ')).join('L') + 'Z';
+  const regular = (n, cx, cy, r, start = 90) => Array.from({ length: n }, (_, i) => at(cx, cy, r, start + (i * 360) / n));
+  const mid = (list) => [0, 1].map((k) => list.reduce((s, p) => s + p[k], 0) / list.length);
+  // The marked angle at V between two other points, with a label.
+  const corner = (V, A, B, label, o = {}) => {
+    const r = o.r || 26, u = [A, B].map((p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]); return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; }), [p, q] = u.map((k) => [V[0] + k[0] * r, V[1] + k[1] * r]);
+    const m = [u[0][0] + u[1][0], u[0][1] + u[1][1]], l = Math.hypot(...m) || 1, sweep = u[0][0] * u[1][1] - u[0][1] * u[1][0] > 0 ? 1 : 0, far = o.far || r + 17;
+    return `<path d="M${f1(V[0])} ${f1(V[1])}L${p.map(f1)}A${r} ${r} 0 0 ${sweep} ${q.map(f1)}Z" fill="${o.f || (label === 'x' || label === '?' ? RED : BLUE)}" opacity="${label === 'x' || label === '?' ? 0.9 : 0.35}"/>${label === undefined ? '' : T(V[0] + (m[0] / l) * far, V[1] + (m[1] / l) * far + 6, label, { halo: 1, s: o.s || 18 })}`;
+  };
+  const starD = (cx, cy, r, k = 0.52) => poly(Array.from({ length: 10 }, (_, i) => at(cx, cy, i % 2 ? r * k : r, 90 + i * 36)));
+  const smile = (x, y, s = 1) => `<g fill="#7A4B00"><circle cx="${f1(x - 4 * s)}" cy="${f1(y)}" r="${1.5 * s}"/><circle cx="${f1(x + 4 * s)}" cy="${f1(y)}" r="${1.5 * s}"/></g><path d="M${f1(x - 3 * s)} ${f1(y + 3 * s)}q${3 * s} ${3 * s} ${6 * s} 0" fill="none" stroke="#7A4B00" stroke-width="${1.4 * s}" stroke-linecap="round"/>`;
 
-  const frog = (mood = 'calm') => svg(120, 110, `
-    <ellipse cx="60" cy="103" rx="46" ry="6" fill="#0a1433" opacity=".28"/>
-    <path d="M22 98C2 96 4 66 24 62L40 92ZM98 98c20-2 18-32-2-36L80 92Z" fill="#2c8a34"/>
-    <path d="M60 30c30 0 42 22 40 44-2 20-18 28-40 28S22 94 20 74C18 52 30 30 60 30Z" fill="#4cb944"/>
-    <path d="M100 74c-2 20-18 28-40 28-14 0-26-3-33-11 34 6 58-8 66-42 6 7 8 16 7 25Z" fill="#2c8a34" opacity=".55"/>
-    <path d="M60 66c18 0 27 9 26 19-2 12-13 16-26 16s-24-4-26-16c-1-10 8-19 26-19Z" fill="#e6f5b0"/>
-    <circle cx="38" cy="28" r="17" fill="#4cb944"/><circle cx="82" cy="28" r="17" fill="#4cb944"/>
-    <circle cx="38" cy="27" r="11.5" fill="#fff"/><circle cx="82" cy="27" r="11.5" fill="#fff"/>
-    ${mood === 'think' ? '<circle cx="42" cy="22" r="5.5" fill="#14265c"/><circle cx="86" cy="22" r="5.5" fill="#14265c"/>' : '<circle cx="40" cy="28" r="6" fill="#14265c"/><circle cx="80" cy="28" r="6" fill="#14265c"/><circle cx="42" cy="25.500" r="2" fill="#fff"/><circle cx="82" cy="25.500" r="2" fill="#fff"/>'}
-    ${mood === 'happy' ? '<path d="M38 50h44c-1 15-10 21-22 21s-21-6-22-21Z" fill="#7a1420"/><path d="M47 65c6-6 20-6 26 0-7 8-19 8-26 0Z" fill="#ff7b6b"/>' : mood === 'think' ? '<path d="M50 56q10-5 20 0" fill="none" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>' : '<path d="M38 50q22 17 44 0" fill="none" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>'}
-    <circle cx="29" cy="52" r="5" fill="#ff8f7d" opacity=".8"/><circle cx="91" cy="52" r="5" fill="#ff8f7d" opacity=".8"/>
-    <path d="M30 102c-8 0-12-4-10-8 4-4 18-4 20 1 1 4-3 7-10 7ZM90 102c8 0 12-4 10-8-4-4-18-4-20 1-1 4 3 7 10 7Z" fill="#4cb944"/>`);
-
-  const scene = `<svg class="scene" viewBox="0 0 800 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <circle cx="640" cy="120" r="62" fill="var(--sun)"/>
-    <path d="M0 330Q160 250 330 300T800 250V900H0Z" fill="var(--far)"/>
-    <g fill="var(--mid)" opacity=".55"><path d="M60 330V230l70-46 70 46v100ZM200 330v-74h150v74ZM122 184v-40h6v14h26v-14h-26Z"/>
-    <path d="M598 322v-50h12v50ZM604 176c34 0 52 26 48 52s-24 50-48 50-46-22-48-50 14-52 48-52ZM706 322v-40h10v40ZM711 206c26 0 40 20 37 41s-18 39-37 39-36-18-37-39 11-41 37-41Z"/></g>
-    <g fill="var(--far)"><path d="M112 330v-44a18 18 0 0 1 36 0v44ZM82 244h22v22H82ZM156 244h22v22h-22ZM222 276h26v26h-26ZM262 276h26v26h-26ZM302 276h26v26h-26Z"/></g>
-    <path d="M0 350Q400 296 800 350V900H0Z" fill="var(--bg)"/>
-    <g fill="none" stroke="var(--far)" stroke-width="10"><circle cx="70" cy="760" r="120"/><path d="M800 470Q640 620 800 800"/></g></svg>`;
-
+  // ---- Small things to count and to tap ----
   const items = {
-    apple: (x, y) => `<g transform="translate(${x} ${y})"><path d="M0-9c-5-5-16-3-16 8 0 10 8 17 16 14 8 3 16-4 16-14 0-11-11-13-16-8Z" fill="${RED}"/><path d="M0-8q0-6 4-9" stroke="#6b3a17" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4-11q8-7 12-1-7 5-12 1Z" fill="#3a9a3a"/><path d="M-10-3q1-4 5-4" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>`,
-    ball: (x, y) => `<g transform="translate(${x} ${y})"><circle r="15" fill="${BLUE}" stroke="${CARD}"/><path d="M-14.500-4Q0 6 14.500-4L15 2Q0 13-15 2Z" fill="#fff"/><circle cx="-5" cy="-8" r="2.500" fill="#fff"/></g>`,
-    star: (x, y) => `<path d="${starPath(x, y, 17)}" fill="#fff3c4" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/>`,
+    apple: '<path d="M0-9c-6-6-18-3-18 8 0 11 9 19 18 15 9 4 18-4 18-15 0-11-12-14-18-8Z" fill="#F26B5B"/><path d="M0-8q0-6 4-10" stroke="#7A4B2A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4-12q8-8 13-1-7 6-13 1Z" fill="#35B889"/><path d="M-11-3q1-4 5-4" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/>',
+    ball: `<circle r="17" fill="${BLUE}"/><path d="M-16.500-4Q0 7 16.500-4L17 3Q0 14-17 3Z" fill="#fff"/><circle cx="-6" cy="-9" r="2.500" fill="#fff"/>`,
+    star: `<path d="${starD(0, 1, 19)}" fill="${AMBER}" stroke="#E9A400" stroke-width="2" stroke-linejoin="round"/>${smile(0, 0)}`,
+    leaf: '<path d="M-15 14C-20-8-2-18 17-17 18 3 8 19-15 14Z" fill="#35B889"/><path d="M-17 17Q-4 2 9-9" stroke="#1C7F5B" stroke-width="2.500" fill="none" stroke-linecap="round"/>',
+    flower: `${rep(5, (i) => { const [x, y] = at(0, 0, 10, 90 + i * 72); return `<circle cx="${x}" cy="${y}" r="8" fill="#F48FB1"/>`; })}<circle r="6.500" fill="${AMBER}"/>`,
+    fish: '<path d="M8 0 19-10V10Z" fill="#F2994A"/><ellipse cx="-3" rx="15" ry="11" fill="#FFB05C"/><circle cx="-10" cy="-3" r="2.200" fill="#1D3461"/><path d="M0-7q4 7 0 14" stroke="#E07B1F" stroke-width="2" fill="none"/>',
+    heart: '<path d="M0 17C-28-2-14-22 0-9 14-22 28-2 0 17Z" fill="#EF5D83"/>',
+    drop: '<path d="M0-19C10-6 14 1 14 6a14 13 0 0 1-28 0C-14 1-10-6 0-19Z" fill="#56B6E9"/><path d="M-7 7q1 6 6 7" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/>',
+    cube: '<path d="M-16-6 0-14 16-6 0 2Z" fill="#C9B6F5"/><path d="M-16-6 0 2V19L-16 10Z" fill="#A98BE8"/><path d="M16-6 0 2V19L16 10Z" fill="#7F5FC9"/>',
   };
-  const rows = (n, cols, draw) => Array.from({ length: n }, (_, i) => draw(24 + (i % cols) * 42, 24 + Math.floor(i / cols) * 42, i)).join('');
-  const size = (n, cols) => [Math.min(n, cols) * 42 + 6, Math.ceil(n / cols) * 42 + 6];
+  const flat = (name, f, cx = 0, cy = 0, r = 17) => ({ circle: () => C(cx, cy, r, f), square: () => R(cx - r * 0.88, cy - r * 0.88, r * 1.76, r * 1.76, f, '', 2), rectangle: () => R(cx - r * 1.1, cy - r * 0.62, r * 2.2, r * 1.24, f, '', 2), star: () => P(starD(cx, cy, r * 1.1), { f }), triangle: () => P(poly(regular(3, cx, cy + r * 0.2, r * 1.12)), { f }) }[name] || (() => { const n = { pentagon: 5, hexagon: 6, octagon: 8, decagon: 10 }[name]; return P(poly(regular(n, cx, cy, r * 1.05, n === 6 ? 0 : n === 8 ? 22.5 : 90)), { f }); }))();
+  const TINT = { circle: RED, square: BLUE, triangle: GREEN, rectangle: '#F2994A', pentagon: LILAC, hexagon: AMBER, star: '#EF5D83', octagon: TEAL, decagon: '#56B6E9' };
+  const thing = (name, x, y, k = 1) => G(x, y, items[name] || flat(name, TINT[name]), ` scale(${k})`);
+  const lay = (n, cols, draw, gap = 44) => [Math.min(n, cols) * gap + 6, Math.ceil(n / cols) * gap + 6, rep(n, (i) => draw(gap / 2 + 3 + (i % cols) * gap, gap / 2 + 3 + Math.floor(i / cols) * gap, i))];
 
-  const solids = {
-    circle: '<circle cx="50" cy="50" r="38" fill="var(--red)"/>', triangle: '<path d="M50 12 90 84H10Z" fill="var(--red)"/>', square: '<path d="M16 16h68v68H16Z" fill="var(--red)"/>',
-    rectangle: '<path d="M6 28h88v44H6Z" fill="var(--red)"/>', hexagon: '<path d="M28 14h44l22 36-22 36H28L6 50Z" fill="var(--red)"/>',
-    cube: '<path d="M14 36h50v50H14Z" fill="#3d74ea"/><path d="M14 36 34 16h50L64 36Z" fill="#8fb4ff"/><path d="M64 36 84 16v50L64 86Z" fill="#153b96"/>',
-    cuboid: '<path d="M4 46h72v32H4Z" fill="#3d74ea"/><path d="M4 46 22 28h72L76 46Z" fill="#8fb4ff"/><path d="M76 46 94 28v32L76 78Z" fill="#153b96"/>',
-    sphere: '<defs><radialGradient id="ballg" cx=".35" cy=".3" r=".8"><stop stop-color="#a9c6ff"/><stop offset=".5" stop-color="#3d74ea"/><stop offset="1" stop-color="#153b96"/></radialGradient></defs><circle cx="50" cy="50" r="38" fill="url(#ballg)"/>',
-    pyramid: '<path d="M46 10 8 74l50 14Z" fill="#3d74ea"/><path d="M46 10 58 88 92 66Z" fill="#153b96"/>',
-    cylinder: '<path d="M20 24v52c0 16 60 16 60 0V24Z" fill="#3d74ea"/><path d="M62 24v63c10-2 18-6 18-11V24Z" fill="#153b96"/><ellipse cx="50" cy="24" rx="30" ry="11" fill="#8fb4ff"/>',
+  const solid = {
+    cube: '<path d="M14 36h50v50H14Z" fill="#6FA8EC"/><path d="M14 36 34 16h50L64 36Z" fill="#B7D5F7"/><path d="M64 36 84 16v50L64 86Z" fill="#3E77C2"/>',
+    cuboid: '<path d="M4 46h72v32H4Z" fill="#6FA8EC"/><path d="M4 46 22 28h72L76 46Z" fill="#B7D5F7"/><path d="M76 46 94 28v32L76 78Z" fill="#3E77C2"/>',
+    sphere: '<defs><radialGradient id="ballg" cx=".35" cy=".3" r=".8"><stop stop-color="#D5E8FB"/><stop offset=".5" stop-color="#6FA8EC"/><stop offset="1" stop-color="#3E77C2"/></radialGradient></defs><circle cx="50" cy="50" r="39" fill="url(#ballg)"/>',
+    pyramid: '<path d="M46 10 8 74l50 14Z" fill="#6FA8EC"/><path d="M46 10 58 88 92 66Z" fill="#3E77C2"/>',
+    cylinder: '<path d="M20 24v52c0 16 60 16 60 0V24Z" fill="#6FA8EC"/><path d="M62 24v63c10-2 18-6 18-11V24Z" fill="#3E77C2"/><ellipse cx="50" cy="24" rx="30" ry="11" fill="#B7D5F7"/>',
+    cone: '<path d="M50 8 18 78c0 15 64 15 64 0Z" fill="#6FA8EC"/><path d="M50 8 62 89c12-2 20-6 20-11Z" fill="#3E77C2"/>',
+    'triangular prism': '<path d="M26 22 4 78h44Z" fill="#6FA8EC"/><path d="M26 22 72 12 94 66 48 78Z" fill="#3E77C2"/>',
   };
-  const about = { circle: 'round and flat', triangle: '3 sides', square: '4 equal sides', rectangle: '2 long sides and 2 short sides', hexagon: '6 sides', cube: 'solid with 6 square faces', cuboid: 'solid box shape', sphere: 'solid and round all over', pyramid: 'solid with a point at the top', cylinder: 'solid like a tin' };
-  const shape = (name, labelled) => svg(100, 100, solids[name], labelled ? about[name] : '');
+  const shapeBody = (name) => solid[name] || (items[name] ? G(50, 50, items[name], ' scale(2)') : flat(name, TINT[name], 50, 50, 38));
 
-  const clock = (h, m, label) => {
-    const [mx, my] = at(100, 100, 66, 90 - m * 6), [hx, hy] = at(100, 100, 42, 90 - (h % 12) * 30 - m * 0.5);
-    const ticks = Array.from({ length: 60 }, (_, i) => { const a = at(100, 100, 90, i * 6), b = at(100, 100, i % 5 ? 87 : 83, i * 6); return `M${a}L${b}`; }).join('');
-    const nums = Array.from({ length: 12 }, (_, i) => { const [x, y] = at(100, 100, 71, 60 - i * 30); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#14265c">${i + 1}</text>`; }).join('');
-    return svg(200, 200, `<circle cx="100" cy="100" r="94" fill="#fff" stroke="#14265c" stroke-width="7"/><path d="${ticks}" stroke="#14265c" stroke-width="2"/>${nums}<path d="M100 100L${mx} ${my}" stroke="#1c4fc4" stroke-width="6" stroke-linecap="round"/><path d="M100 100L${hx} ${hy}" stroke="#e5391f" stroke-width="9" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#14265c"/>`, label);
+  // ---- Coins and notes ----
+  const coin = (v, x, y, k = 1) => {
+    if (v >= 500) { const c = { 500: ['#8ED1C4', '#1F7A6B'], 1000: ['#F5B98A', '#B4561A'], 2000: ['#C9B2EE', '#6A45B0'] }[v]; return G(x, y, `${R(-46, -26, 92, 52, c[0], c[1], 6)}${R(-39, -19, 78, 38, 'none', c[1], 4, 1.5)}${T(0, 9, `£${v / 100}`, { s: 26, f: c[1], w: 700 })}`, ` scale(${k})`); }
+    const r = { 1: 20, 2: 25, 5: 18, 10: 23, 20: 22, 50: 27, 100: 23, 200: 28 }[v], metal = v < 5 ? ['#E3A06B', '#8F4E1E'] : v < 100 ? ['#DCE3EA', '#5C6B7A'] : ['#F1CC66', '#7A5A00'], ring = v === 20 || v === 50 ? P(poly(regular(7, 0, 0, r)), { f: metal[0], c: metal[1], w: 3 }) : C(0, 0, r, metal[0], metal[1]);
+    return G(x, y, `${ring}${v >= 100 ? C(0, 0, r - 7, v === 100 ? '#E6EBF0' : '#E6EBF0') : ''}${T(0, 6, v < 100 ? `${v}p` : `£${v / 100}`, { s: 17, f: '#2B3440', w: 700 })}`, ` scale(${k})`);
   };
-  const text = (x, y, s, anchor = 'middle', n = 20) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="${n}" font-weight="700" fill="${INK}">${s}</text>`;
+
+  // ---- Fractions ----
+  const pie = (n, d, cx, cy, r) => rep(d, (i) => { const p = at(cx, cy, r, 90 - (i * 360) / d), q = at(cx, cy, r, 90 - ((i + 1) * 360) / d); return d === 1 ? C(cx, cy, r, n ? BLUE : '#fff', INK, 4) : `<path d="M${cx} ${cy}L${p}A${r} ${r} 0 0 1 ${q}Z" fill="${i < n ? BLUE : '#fff'}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`; });
+  const bar = (n, d, x, y, w, h) => rep(d, (i) => R(x + (i * w) / d, y, w / d, h, i < n ? BLUE : '#fff', INK, 0, 4));
+  const part = (n, d, kind) => kind === 'pie' ? svg(200, 200, pie(n, d, 100, 100, 92), `Circle in ${d} equal parts, ${n} blue`) : kind === 'square' ? svg(150, 150, d === 4 ? rep(4, (i) => R(5 + (i % 2) * 70, 5 + Math.floor(i / 2) * 70, 70, 70, [0, 1, 3, 2].indexOf(i) < n ? BLUE : '#fff', INK, 0, 4)) : bar(n, d, 5, 5, 140, 140), `Square in ${d} equal parts, ${n} blue`) : svg(330, 80, bar(n, d, 5, 5, 320, 70), `Bar in ${d} equal parts, ${n} blue`);
+
+  // ---- Numbers on a line, and grids ----
+  const scaleLine = (x0, x1, y, n, big = 5) => P(`M${x0} ${y}H${x1}${rep(n + 1, (i) => { const x = f1(x0 + ((x1 - x0) * i) / n), k = i % big ? 7 : 12; return `M${x} ${y - k}V${y + k}`; })}`, { w: 3.5 });
+  const arrowHead = (x, y, dir, c = INK, s = 9) => { const [dx, dy] = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1] }[dir]; return P(`M${x} ${y}L${x + dx * s + dy * s * 0.6} ${y + dy * s + dx * s * 0.6}L${x + dx * s - dy * s * 0.6} ${y + dy * s - dx * s * 0.6}Z`, { f: c, c, w: 2 }); };
+  const commas = (n) => minus(n).replace(/\B(?=(\d{3})+$)/g, ',');
+  // A grid with axes. lo to hi both ways, unless y has its own step.
+  const axes = (lo, hi, o = {}) => {
+    const k = o.k || 260 / (hi - lo), S = (hi - lo) * k, x0 = 26, y0 = 26, yk = o.yk || 1, X = (x) => x0 + (x - lo) * k, Y = (y) => y0 + (hi - y / yk) * k;
+    let s = '';
+    for (let i = lo; i <= hi; i++) s += `<path d="M${f1(X(i))} ${y0}V${y0 + S}M${x0} ${f1(y0 + (i - lo) * k)}H${x0 + S}" stroke="#D5E2EC" stroke-width="1.500"/>`;
+    s += P(`M${X(0)} ${y0 - 4}V${y0 + S}M${x0} ${Y(0)}H${x0 + S + 6}`, { w: 3 });
+    for (let i = lo; i <= hi; i += o.every || 1) if (i) s += T(X(i), Y(0) + 15, minus(i), { s: 12, halo: 1 }) + T(X(0) - 6, Y(i * yk) + 4, minus(i * yk), { s: 12, a: 'end', halo: 1 });
+    s += T(X(0) - 6, Y(0) + 15, '0', { s: 12, a: 'end', halo: 1 }) + T(x0 + S + 14, Y(0) + 5, 'x', { s: 15 }) + T(X(0), 15, 'y', { s: 15 });
+    return { s, X, Y, w: x0 + S + 24, h: y0 + S + 20, clip: `<clipPath id="ax"><rect x="${x0}" y="${y0}" width="${S}" height="${S}"/></clipPath>` };
+  };
+  const dot = (x, y, label, c = RED) => C(x, y, 6.5, c, '#fff', 2) + T(x + 9, y - 8, label, { a: 'start', halo: 1, s: 18, w: 700 });
+
+  // ---- Shapes drawn by name, in a 200 box ----
+  const NAMED = {
+    equilateral: [[100, 24], [180, 162], [20, 162]], isosceles: [[100, 14], [152, 178], [48, 178]], scalene: [[62, 26], [186, 150], [16, 172]], 'right-angled': [[40, 30], [40, 168], [172, 168]],
+    square: [[34, 34], [166, 34], [166, 166], [34, 166]], rectangle: [[14, 54], [186, 54], [186, 146], [14, 146]], rhombus: [[100, 14], [160, 100], [100, 186], [40, 100]], parallelogram: [[58, 50], [190, 50], [142, 150], [10, 150]],
+    trapezium: [[62, 48], [138, 48], [184, 152], [16, 152]], kite: [[100, 12], [160, 72], [100, 190], [40, 72]], arrowhead: [[182, 100], [26, 24], [68, 100], [26, 176]],
+    pentagon: regular(5, 100, 106, 86), hexagon: regular(6, 100, 100, 86, 0), octagon: regular(8, 100, 100, 86, 22.5),
+  };
+  const tick = (a, b) => { const [x, y] = mid([a, b]), d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(-(b[1] - a[1]) / d) * 8, ((b[0] - a[0]) / d) * 8]; return P(`M${f1(x - n[0])} ${f1(y - n[1])}L${f1(x + n[0])} ${f1(y + n[1])}`, { w: 3 }); };
+  const TICKS = { equilateral: [0, 1, 2], isosceles: [0, 2], rhombus: [0, 1, 2, 3], square: [0, 1, 2, 3] };
+
+  const clock = ({ h, m, roman }) => {
+    const [mx, my] = at(100, 100, 64, 90 - m * 6), [hx, hy] = at(100, 100, 40, 90 - (h % 12) * 30 - m * 0.5), R12 = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+    return svg(200, 200, `${C(100, 100, 93, '#fff', INK, 7)}${rep(60, (i) => { const a = at(100, 100, 88, i * 6), b = at(100, 100, i % 5 ? 84 : 80, i * 6); return P(`M${a}L${b}`, { w: i % 5 ? 1.5 : 3 }); })}${rep(12, (i) => { const [x, y] = at(100, 100, 68, 60 - i * 30); return T(x, y + 6, roman ? R12[i] : i + 1, { s: roman ? 14 : 18, w: 700 }); })}${P(`M100 100L${mx} ${my}`, { c: '#2F6FC4', w: 6 })}${P(`M100 100L${hx} ${hy}`, { c: '#E2513F', w: 9 })}${C(100, 100, 7, INK)}`, 'A clock. The short red hand is the hour. The long blue hand is the minutes.');
+  };
+  const htmlTable = (head, rows, title) => `<table class="data">${title ? `<caption>${title}</caption>` : ''}${head ? `<thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const cm = (v) => (typeof v === 'number' ? `${minus(v)} cm` : v);
+  const three = (front, top, side) => ({ front, top, side });
+  // A box in slanted view: front face w by h, going back by d.
+  const boxOf = (w, h, d, x, y, sx, sy) => three([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], [[x, y], [x + d * sx, y - d * sy], [x + w + d * sx, y - d * sy], [x + w, y]], [[x + w, y], [x + w + d * sx, y - d * sy], [x + w + d * sx, y + h - d * sy], [x + w, y + h]]);
+  const cubes = (n, x, y, k, c = BLUE) => rep(n, (i) => R(x + i * k, y, k, k, c, '#fff', 3, 2));
 
   const draw = {
-    count: ({ n, item }) => svg(...size(n, n > 20 ? 8 : 5), rows(n, n > 20 ? 8 : 5, items[item]), `Pictures of ${item}s to count`),
+    count({ n, item }) { const c = n > 20 ? 10 : 5, [w, h, s] = lay(n, c, (x, y) => thing(item, x, y)); return svg(w, h, s, `Pictures of ${item} to count`); },
     groups({ a, b, empty }) {
-      const [w1, h1] = size(a, 5), [w2, h2] = size(b, 5), w = w1 + 34 + w2;
-      const dot = (fill) => (x, y) => `<circle cx="${x}" cy="${y}" r="16" fill="${fill}" stroke="${INK}" stroke-width="${fill === 'none' ? 3 : 0}" ${fill === 'none' ? 'stroke-dasharray="5 4"' : ''}/>`;
-      return svg(w, Math.max(h1, h2), `${rows(a, 5, dot(RED))}<g transform="translate(${w1 + 34} 0)">${rows(b, 5, dot(empty ? 'none' : BLUE))}</g>`, empty ? `${a} red counters and some empty rings` : `${a} red counters and ${b} blue counters`);
+      const [w1, h1, s1] = lay(a, 5, (x, y) => C(x, y, 17, RED)), [w2, h2, s2] = lay(b, 5, (x, y) => empty ? `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="#8096B0" stroke-width="3" stroke-dasharray="6 5"/>` : C(x, y, 17, BLUE));
+      return svg(w1 + 40 + w2, Math.max(h1, h2), s1 + G(w1 + 40, 0, s2), empty ? `${a} red counters and some empty rings` : `${a} red counters and ${b} blue counters`);
     },
-    cross: ({ n, x }) => svg(...size(n, 5), rows(n, 5, (cx, cy, i) => i >= n - x
-      ? `<circle cx="${cx}" cy="${cy}" r="16" fill="${BLUE}" opacity=".3"/><path d="M${cx - 13} ${cy - 13}l26 26m0-26l-26 26" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>` : `<circle cx="${cx}" cy="${cy}" r="16" fill="${BLUE}"/>`), `${n} counters, ${x} crossed out`),
-    clock: ({ h, m }) => clock(h, m, 'A clock. The short red hand is the hour. The long blue hand is the minutes.'),
-    fraction({ n, d, shape: s }) {
-      const label = `A shape in ${d} equal parts, ${n} blue`;
-      if (s === 'pie') {
-        const part = (i) => { const p = at(100, 100, 90, 90 - (i * 360) / d), q = at(100, 100, 90, 90 - ((i + 1) * 360) / d); return `<path d="M100 100L${p}A90 90 0 0 1 ${q}Z" fill="${i < n ? BLUE : '#fff'}" stroke="#14265c" stroke-width="4" stroke-linejoin="round"/>`; };
-        return svg(200, 200, Array.from({ length: d }, (_, i) => part(i)).join(''), label);
-      }
-      const w = 380 / d;
-      return svg(390, 90, Array.from({ length: d }, (_, i) => `<rect x="${5 + i * w}" y="5" width="${w}" height="80" fill="${i < n ? BLUE : '#fff'}" stroke="#14265c" stroke-width="4"/>`).join(''), label);
+    cross({ n, x }) { const [w, h, s] = lay(n, 5, (cx, cy, i) => i >= n - x ? `<circle cx="${cx}" cy="${cy}" r="17" fill="${BLUE}" opacity=".25"/>${P(`M${cx - 13} ${cy - 13}l26 26m0-26l-26 26`, { c: RED, w: 5 })}` : C(cx, cy, 17, BLUE)); return svg(w, h, s, `${n} counters, ${x} crossed out`); },
+    blocks({ n }) {
+      const [H, D, U] = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]; let x = 4, s = '';
+      for (let i = 0; i < H; i++) { s += rep(100, (k) => R(x + (k % 10) * 9, 4 + Math.floor(k / 10) * 9, 9, 9, '#F7B6AC', RED, 0, 1)); x += 98; }
+      for (let i = 0; i < D; i++) { s += rep(10, (k) => R(x, 4 + k * 9, 9, 9, '#A9CCF3', '#2F6FC4', 0, 1.5)); x += 15; }
+      if (U) { x += 6; s += rep(U, (k) => R(x + Math.floor(k / 5) * 15, 82 - (k % 5) * 15, 11, 11, '#FFDB85', '#C98A00', 1, 1.5)); x += U > 5 ? 28 : 13; }
+      return svg(x + 4, 98, s, 'Blocks. Big squares are hundreds, long sticks are tens, small cubes are ones.');
     },
-    rect({ w, h }) {
-      const k = Math.min(230 / w, 120 / h), W = w * k, H = h * k, x = (360 - W) / 2, y = 32;
-      return svg(360, H + 64, `<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${CARD}" stroke="${INK}" stroke-width="5"/>${text(180, 22, w + ' cm')}${text(180, y + H + 25, w + ' cm')}${text(x - 10, y + H / 2 + 7, h + ' cm', 'end')}${text(x + W + 10, y + H / 2 + 7, h + ' cm', 'start')}`, `Rectangle ${w} cm by ${h} cm`);
+    plates({ g, n }) { const c = n > 5 ? 5 : Math.min(n, 5), w = c * 22 + 34, h = Math.ceil(n / 5) * 22 + 30, per = Math.min(g, Math.floor(420 / w) || 1); return svg(per * (w + 10) + 4, Math.ceil(g / per) * (h + 10) + 4, rep(g, (i) => G(4 + (i % per) * (w + 10), 4 + Math.floor(i / per) * (h + 10), `<rect width="${w}" height="${h}" rx="20" fill="#FFF6E0" stroke="${AMBER}" stroke-width="3"/>${rep(n, (k) => C(28 + (k % 5) * 22, 26 + Math.floor(k / 5) * 22, 8.5, RED))}`)), `${g} plates with ${n} on each`); },
+    share({ n, by }) { const cols = by, rows = n / by, k = 34; return svg(cols * k + 10, rows * k + 10, rep(rows, (i) => R(3, 5 + i * k, cols * k + 4, k - 4, SOFT, LINE, 12, 2)) + rep(n, (i) => C(5 + k / 2 + (i % cols) * k, 3 + k / 2 + Math.floor(i / cols) * k, 10, RED)), `${n} dots in rows of ${by}`); },
+    array({ rows, cols }) {
+      const k = Math.min(34, 330 / cols), x0 = 78, W = cols * k, H = rows * k, stars = k > 26;
+      return svg(x0 + W + 8, H + 48, rep(rows * cols, (i) => { const x = x0 + k / 2 + (i % cols) * k, y = 4 + k / 2 + Math.floor(i / cols) * k; return stars ? thing('star', x, y, k / 44) : C(x, y, k * 0.36, Math.floor(i / cols) % 2 ? AMBER : BLUE); })
+        + P(`M${x0 - 6} 6q-9 0-9 9V${4 + H / 2 - 9}q0 9-7 9q7 0 7 9V${H - 7}q0 9 9 9M${x0 + 2} ${H + 9}q0 9 9 9H${x0 + W / 2 - 9}q9 0 9 7q0-7 9-7H${x0 + W - 11}q9 0 9-9`, { c: '#8096B0', w: 2 }) + T(x0 - 27, 10 + H / 2, `${rows} rows`, { a: 'end', s: 14 }) + T(x0 + W / 2, H + 42, `${cols} in each row`, { s: 14 }), `${rows} rows with ${cols} in each row`);
     },
-    triangle({ a, b, c }) {
-      const px = (a * a + b * b - c * c) / (2 * a), py = Math.sqrt(b * b - px * px), left = Math.min(0, px), span = Math.max(a, px) - left, k = Math.min(210 / span, 130 / py);
-      const x0 = (360 - span * k) / 2 - left * k, base = py * k + 14, X = x0 + a * k, tx = x0 + px * k;
-      return svg(360, base + 32, `<path d="M${x0} ${base}H${X}L${tx} 14Z" fill="${CARD}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>${text((x0 + X) / 2, base + 26, a + ' cm')}${text((x0 + tx) / 2 - 14, (base + 14) / 2, b + ' cm', 'end')}${text((X + tx) / 2 + 14, (base + 14) / 2, c + ' cm', 'start')}`, `Triangle with sides ${a} cm, ${b} cm and ${c} cm`);
+    mix({ items: L }) { const [w, h, s] = lay(L.length, 6, (x, y, i) => thing(L[i], x, y, 1.15), 54); return svg(w, h, s, `Shapes: ${L.join(', ')}`); },
+    pattern({ items: L }) { const n = L.length + 1, [w, h, s] = lay(n, 10, (x, y, i) => i === L.length ? `${R(x - 20, y - 20, 40, 40, '#fff', '#8096B0', 10)}${T(x, y + 9, '?', { s: 26 })}` : thing(L[i], x, y, 1.05), 50); return svg(w, h, s, `Pattern: ${L.join(', ')}, then what?`); },
+    row: ({ items: L }) => svg(L.length * 62 + 6, 66, L.map((n, i) => thing(n, 34 + i * 62, 30, 1.3)).join('') + P(`M8 60H${L.length * 62 - 2}`, { c: LINE, w: 4 }), `In a row from the left: ${L.join(', ')}`),
+    stack: ({ items: L }) => svg(110, L.length * 60 + 8, L.map((n, i) => R(8, 6 + i * 60, 94, 52, SOFT, LINE, 10, 2.5) + thing(n, 55, 32 + i * 60, 1.15)).join(''), `On shelves from the top: ${L.join(', ')}`),
+    nine: ({ items: L }) => svg(192, 192, L.map((n, i) => R(6 + (i % 3) * 60, 6 + Math.floor(i / 3) * 60, 60, 60, '#fff', LINE, 4, 2.5) + thing(n, 36 + (i % 3) * 60, 36 + Math.floor(i / 3) * 60, 1.1)).join(''), `A grid of 3 rows. Top: ${L.slice(0, 3).join(', ')}. Middle: ${L.slice(3, 6).join(', ')}. Bottom: ${L.slice(6).join(', ')}`),
+    field({ items: L, x, y }) { const X = (n) => 40 + n * 66, Y = (n) => 34 + (2 - n) * 62; return svg(278, 194, rep(12, (i) => R(7 + (i % 4) * 66, 3 + Math.floor(i / 4) * 62, 66, 62, (i + Math.floor(i / 4)) % 2 ? '#EAF7EF' : '#fff', LINE, 4, 2)) + L.map((i) => thing(i.name, X(i.x), Y(i.y))).join('') + G(X(x) - 24, Y(y) - 24, frogBody('calm'), ' scale(.4)'), 'A grid with a frog and six things on it'); },
+    arrow: ({ dir }) => svg(130, 130, C(65, 65, 60, SOFT, LINE) + `<g transform="rotate(${{ up: 0, right: 90, down: 180, left: 270 }[dir]} 65 65)">${P('M65 104V36M40 58 65 30 90 58', { c: TEAL, w: 13 })}</g>`, `An arrow pointing ${dir}`),
+    coins({ v }) { const wide = v.map((c) => (c >= 500 ? 102 : 64)); let x = 4, y = 34, s = '', W = 0; v.forEach((c, i) => { if (x + wide[i] > 420) { x = 4; y += 66; } s += coin(c, x + wide[i] / 2, y); x += wide[i]; W = Math.max(W, x); }); return svg(W + 4, y + 34, s, `Money: ${v.map((c) => (c < 100 ? `${c}p` : `£${c / 100}`)).join(', ')}`); },
+
+    // ---- Measuring ----
+    sticks({ list, cubes: c }) { const k = 26, max = Math.max(...list.map((l) => l.len)); return svg(max * k + 46, list.length * 44 + 4, list.map((l, i) => T(16, 32 + i * 44, l.label, { s: 22, w: 700 }) + (c ? cubes(l.len, 36, 11 + i * 44, k, [BLUE, RED, GREEN][i]) : R(36, 12 + i * 44, l.len * k, 24, [BLUE, RED, GREEN][i], '', 12))).join(''), `Sticks ${list.map((l) => `${l.label} is ${l.len} long`).join(', ')}`); },
+    balance({ a, b, n, tilt }) {
+      const t = tilt * 12, pan = (x, dy, body) => G(x, dy, P('M0 0-34 46M0 0 34 46', { c: '#8096B0', w: 2.5 }) + P('M-46 46H46Q36 66 0 66T-46 46Z', { f: AMBER, c: '#C98A00', w: 2.5 }) + body);
+      return svg(320, 176, P(`M70 ${34 - t}L250 ${34 + t}`, { w: 7 }) + P('M160 34V158M118 162H202', { w: 8 }) + C(160, 34, 8, INK) + pan(70, 34 - t, thing(a, 0, 26, 1.05)) + pan(250, 34 + t, b ? thing(b, 0, 26, 1.05) : rep(n, (i) => R(-36 + (i % 6) * 12, 32 - Math.floor(i / 6) * 12, 12, 12, BLUE, '#fff', 2, 1.5))), b ? `A balance with ${a} on the left and ${b} on the right. The ${tilt > 0 ? 'right' : 'left'} side is lower.` : `A level balance with ${a} on one side and ${n} cubes on the other`);
     },
-    grid({ w, h, cw, ch }) {
-      let s = '';
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(x >= w - cw && y < ch)) s += `<rect x="${4 + x * 40}" y="${4 + y * 40}" width="40" height="40" fill="${BLUE}" stroke="#fff" stroke-width="3"/>`;
-      return svg(w * 40 + 8, h * 40 + 8, s, `Shape made of blue squares. ${h} rows. The longest row has ${w}.${cw ? ` The top ${ch === 1 ? 'row is' : ch + ' rows are'} ${cw} shorter.` : ''}`);
+    jugs: ({ v }) => svg(330, 160, v.map((n, i) => G(20 + i * 105, 0, R(7, 126 - n * 11, 66, n * 11 + 2, '#7CC4F0', '', 5) + P('M4 10V120q0 10 10 10H66q10 0 10-10V10', { w: 5 }) + T(40, 154, 'ABC'[i], { s: 22, w: 700 }))).join(''), 'Three jugs of water, A, B and C'),
+    jug({ max, step, v }) { const n = max / step, k = 130 / n; return svg(180, 170, R(23, 150 - (v / step) * k, 96, (v / step) * k, '#7CC4F0', '', 5) + P('M20 8V142q0 11 11 11H111q11 0 11-11V8', { w: 5 }) + rep(n, (i) => P(`M${n > 10 && i % 2 === 0 ? 108 : 100} ${150 - (i + 1) * k}H120`, { w: 2.5 }) + (n > 10 && i % 2 === 0 ? '' : T(130, 155 - (i + 1) * k, (i + 1) * step, { a: 'start', s: 14 }))), 'A jug of water with a scale'); },
+    ruler: ({ len }) => { const k = 24, m = Math.max(10, len + 1); return svg(m * k + 34, 92, P(`M16 10H${16 + (len - 1) * k}V30H16Z`, { f: AMBER, c: '#C98A00', w: 2 }) + P(`M${16 + (len - 1) * k} 10L${16 + len * k} 20L${16 + (len - 1) * k} 30Z`, { f: '#F9E3C0', c: '#C98A00', w: 2 }) + R(4, 40, m * k + 26, 46, '#EAF4FB', '#6F8FB0', 5) + rep(m + 1, (i) => P(`M${16 + i * k} 41V54`, { w: 2.5 }) + T(16 + i * k, 74, i, { s: 15 })) + P(`M${16 + len * k} 22V40`, { c: RED, w: 2, d: '3 5' }), 'A pencil next to a ruler that starts at 0'); },
+    thermo({ v }) { const hi = Math.max(30, Math.ceil(v / 10) * 10), k = 150 / hi, y = 172 - v * k; return svg(130, 214, R(48, 10, 22, 176, '#fff', INK, 11, 4) + C(59, 188, 18, RED, INK, 4) + R(54, y, 10, 180 - y, RED) + rep(hi + 1, (i) => P(`M70 ${f1(172 - i * k)}H${i % 5 ? 77 : 84}`, { w: i % 5 ? 1.2 : 2.5 }) + (i % 10 ? '' : T(90, 178 - i * k, i, { a: 'start', s: 16 }))) + T(24, 26, '°C', { s: 18 }), 'A thermometer'); },
+    dial({ max, v }) { const A = (n) => 225 - (n / max) * 270; const [x, y] = at(110, 110, 66, A(v)); return svg(220, 216, C(110, 110, 100, '#fff', INK, 6) + rep(max / 50 + 1, (i) => { const big = i % 2 === 0; return P(`M${at(110, 110, 93, A(i * 50))}L${at(110, 110, big ? 79 : 86, A(i * 50))}`, { w: big ? 3 : 2 }); }) + rep(max / 100 + 1, (i) => { const [a, b] = at(110, 110, 62, A(i * 100)); return T(a, b + 5, i * 100, { s: 13 }); }) + P(`M110 110L${x} ${y}`, { c: RED, w: 5 }) + C(110, 110, 8, INK) + T(110, 176, 'g', { s: 20 }), 'Round scales in grams with a red pointer'); },
+    clock,
+
+    // ---- Number lines and written methods ----
+    near({ low, high, n }) { const x = 50 + (260 * (n - low)) / (high - low); return svg(360, 92, scaleLine(50, 310, 50, 10) + C(x, 50, 8, RED) + T(x, 26, commas(n)) + T(50, 86, commas(low)) + T(310, 86, commas(high)), `Number line from ${low} to ${high} with ${n} marked`); },
+    nline({ low, high, parts, at: p, dot: d }) { const X = (n) => 40 + (300 * (n - low)) / (high - low), x = d === undefined ? 40 + (300 * p) / parts : X(d); return svg(380, 100, scaleLine(40, 340, 56, parts, d === undefined ? 5 : 1) + (d === undefined ? P(`M${f1(x)} 8V38`, { c: RED, w: 4 }) + arrowHead(x, 45, 'down', RED) + T(40, 92, commas(low)) + T(340, 92, commas(high)) : C(x, 56, 8, RED) + rep(parts + 1, (i) => { const n = low + ((high - low) * i) / parts; return T(X(n), 90, minus(n), { s: 15 }); })), d === undefined ? `Number line from ${low} to ${high} in ${parts} equal ${parts === 1 ? 'part' : 'parts'}. The arrow is ${Math.round((p / parts) * 100)} percent of the way along.` : `Number line from ${low} to ${high} with ${d} marked`); },
+    column({ a, op, b }) { const s = [String(a), String(b)], n = Math.max(s[0].length, s[1].length) + 1, k = 30, W = n * k + 20, put = (t, y) => [...t].map((c, i) => T(W - 10 - (t.length - i) * k + k / 2, y, c, { s: 28 })).join(''); return svg(W, 128, put(s[0], 32) + put(s[1], 70) + T(20, 70, op, { s: 28 }) + P(`M8 82H${W - 8}M8 122H${W - 8}`, { w: 3 }), `${a} ${op} ${b} set out in columns`); },
+    bus({ n, d }) { const s = String(n), W = 60 + s.length * 32 + 14; return svg(W, 70, T(24, 54, d, { s: 30 }) + P(`M44 62q12-22 0-44H${W - 6}`, { w: 3.5 }) + [...s].map((c, i) => T(74 + i * 32, 54, c, { s: 30 })).join(''), `${n} divided by ${d}, set out for short division`); },
+    machine: ({ steps, input, output }) => svg(steps.length * 118 + 160, 86, T(28, 51, input, { s: 26, f: input === '?' ? '#C0392B' : INK }) + steps.map((s, i) => P(`M${52 + i * 118} 43H${70 + i * 118}`, { w: 3 }) + arrowHead(80 + i * 118, 43, 'right') + R(84 + i * 118, 12, 80, 62, '#EDE6FB', LILAC, 14) + T(124 + i * 118, 51, s, { s: 23 })).join('') + P(`M${52 + steps.length * 118} 43H${70 + steps.length * 118}`, { w: 3 }) + arrowHead(80 + steps.length * 118, 43, 'right') + T(112 + steps.length * 118, 51, output, { s: 26, f: output === '?' ? '#C0392B' : INK }), `Function machine. In: ${input}. Then ${steps.join(', then ')}. Out: ${output}`),
+    scale2({ l, r }) { const pan = (x, [k, n]) => { const w = 34, total = k * w + (n ? 44 : 0); let s = '', at0 = x - total / 2; for (let i = 0; i < k; i++) s += R(at0 + i * w + 2, 52, 30, 30, '#DCCEF8', LILAC, 5) + T(at0 + i * w + 17, 74, 'x', { s: 20, w: 700 }); if (n) s += C(at0 + k * w + 22, 65, 18, '#FFE3A3', '#C98A00') + T(at0 + k * w + 22, 71, n, { s: 17, w: 700 }); return s + P(`M${x - 92} 85H${x + 92}`, { c: TEAL, w: 6 }) + P(`M${x} 88V108`, { w: 4 }); }; return svg(420, 160, pan(104, l) + pan(316, r) + P('M104 110H316', { w: 6 }) + P('M210 110 236 152H184Z', { f: INK, c: INK }), `Level scales. ${l[0]} x ${l[1] ? `and ${l[1]} ` : ''}on the left, ${r[1]} on the right`); },
+    eqs: ({ list }) => `<div class="eqs">${list.map((e, i) => `<span><i>${i + 1}</i>${e}</span>`).join('')}</div>`,
+
+    // ---- Fractions ----
+    fraction: ({ n, d, shape }) => part(n, d, shape),
+    pies: ({ n, d }) => { const k = Math.ceil(n / d); return svg(k * 116 + 8, 120, rep(k, (i) => pie(Math.min(d, n - i * d), d, 60 + i * 116, 60, 52)), `${k} circles in ${d} equal parts. ${n} parts are blue.`); },
+    same: ({ n, d, k }) => svg(330, 116, bar(n, d, 5, 5, 320, 46) + bar(n * k, d * k, 5, 64, 320, 46), `${n} out of ${d} is the same as ${n * k} out of ${d * k}`),
+
+    // ---- Shapes ----
+    shape({ name, side }) { return side ? svg(200, 210, P(poly(name === 'square' ? NAMED.square : regular({ triangle: 3, pentagon: 5, hexagon: 6, octagon: 8, decagon: 10 }[name], 100, name === 'triangle' ? 108 : 94, 80, { hexagon: 0, octagon: 22.5 }[name] ?? 90)), { f: SOFT, c: INK, w: 5 }) + T(100, name === 'square' ? 192 : name === 'pentagon' ? 186 : name === 'triangle' ? 174 : name === 'hexagon' ? 186 : 196, side), `A ${name} with equal sides of ${side}`) : svg(100, 100, shapeBody(name), `A ${name}`); },
+    poly({ name, line, turn = 0 }) {
+      const pts = NAMED[name], body = name === 'heart' ? P('M100 180C-20 96 30 6 100 58 170 6 220 96 100 180Z', { f: SOFT, c: INK, w: 5 }) : P(poly(pts), { f: SOFT, c: INK, w: 5 }) + (TICKS[name] && turn !== undefined && !line ? TICKS[name].map((i) => tick(pts[i], pts[(i + 1) % pts.length])).join('') : '') + (name === 'right-angled' ? P('M40 146H62V168', { w: 3 }) : '');
+      return svg(200, 200, `<g transform="rotate(${turn} 100 100)">${body}</g>${line ? P({ v: 'M100 2V198', h: 'M2 100H198', d: 'M8 8 192 192' }[line], { c: '#E2513F', w: 4, d: '9 8' }) : ''}`, line ? 'A shape with a dashed line across it' : 'A shape');
     },
-    angles({ parts }) {
-      const line = parts.length === 2, H = line ? 176 : 300, cy = line ? 150 : 150;
-      let a = 0, s = '', rays = '';
-      const cols = [BLUE, '#ffffff', '#ffd9d1', RED];
-      parts.forEach((p, i) => {
-        const q = i === parts.length - 1, e = a + p, A = at(180, cy, 52, a), B = at(180, cy, 52, e), T = at(180, cy, 86, a + p / 2);
-        s += `<path d="M180 ${cy}L${A}A52 52 0 0 0 ${B}Z" fill="${q ? RED : BLUE}" opacity="${q ? 1 : 0.28 + 0.12 * i}"/>${text(T[0], T[1] + 8, q ? '?' : p + '°', 'middle', q ? 30 : 21)}`;
-        rays += `M180 ${cy}L${at(180, cy, 138, a)}`; a = e;
-      });
-      if (line) rays += `M180 ${cy}H42`;
-      return svg(360, H, `${s}<path d="${rays}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`, `Angles ${line ? 'on a straight line' : 'around a point'}: ${parts.slice(0, -1).map((p) => p + ' degrees').join(', ')} and one missing`);
+    rect({ w, h }) { const k = Math.min(230 / w, 120 / h), W = w * k, H = Math.max(34, h * k), x = (360 - W) / 2, y = 30; return svg(360, H + 62, R(x, y, W, H, SOFT, INK, 2, 5) + T(180, 21, cm(w)) + T(180, y + H + 25, cm(w)) + T(x - 10, y + H / 2 + 7, cm(h), { a: 'end' }) + T(x + W + 10, y + H / 2 + 7, cm(h), { a: 'start' }), `Rectangle ${w} cm by ${h} cm`); },
+    triangle({ a, b, c }) { const px = (a * a + b * b - c * c) / (2 * a), py = Math.sqrt(b * b - px * px), left = Math.min(0, px), span = Math.max(a, px) - left, k = Math.min(210 / span, 130 / py), x0 = (360 - span * k) / 2 - left * k, base = py * k + 14, X = x0 + a * k, tx = x0 + px * k; return svg(360, base + 32, P(`M${x0} ${base}H${X}L${tx} 14Z`, { f: SOFT, c: INK, w: 5 }) + T((x0 + X) / 2, base + 25, cm(a)) + T((x0 + tx) / 2 - 12, (base + 14) / 2, cm(b), { a: 'end' }) + T((X + tx) / 2 + 12, (base + 14) / 2, cm(c), { a: 'start' }), `Triangle with sides ${a} cm, ${b} cm and ${c} cm`); },
+    grid({ w, h, cw, ch }) { const k = 34; let s = ''; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(x >= w - cw && y < ch)) s += R(4 + x * k, 4 + y * k, k, k, '#8DBDF0', '#fff', 0, 3); return svg(w * k + 8, h * k + 8, s, `Shape made of squares. ${h} rows. The longest row has ${w}.${cw ? ` The top ${ch === 1 ? 'row is' : ch + ' rows are'} ${cw} shorter.` : ''}`); },
+    ell({ W, H, cw, ch, all }) { const k = Math.min(220 / W, 150 / H), x = 64, y = 28, c = Math.max(84, cw * k), d = Math.max(42, ch * k), A = c + Math.max(60, (W - cw) * k), B = d + Math.max(40, (H - ch) * k); return svg(A + 134, B + 60, P(`M${x} ${y}H${x + A - c}V${y + d}H${x + A}V${y + B}H${x}Z`, { f: SOFT, c: INK, w: 5 }) + T(x + A / 2, y + B + 26, cm(W)) + T(x - 9, y + B / 2 + 6, cm(H), { a: 'end' }) + T(x + A - c / 2, y + d - 9, cm(cw), { s: 16 }) + T(x + A - c + 8, y + d / 2 + 2, cm(ch), { a: 'start', s: 16 }) + (all ? T(x + (A - c) / 2, 19, cm(W - cw), { s: 16 }) + T(x + A + 9, y + (B + d) / 2 + 6, cm(H - ch), { a: 'start', s: 16 }) : ''), `L shape. ${W} cm along the bottom, ${H} cm on the left. The corner cut out is ${cw} cm by ${ch} cm.`); },
+    slant({ kind, b, h }) { const k = Math.min(200 / b, 130 / h), B = Math.max(110, b * k), H = Math.max(76, h * k), x = 60, y = 14, off = kind === 'triangle' ? B * 0.35 : Math.min(46, H * 0.5), tri = kind === 'triangle'; return svg(B + 130, H + 50, P(tri ? `M${x} ${y + H}H${x + B}L${x + off} ${y}Z` : `M${x} ${y + H}H${x + B}L${x + B + off} ${y}H${x + off}Z`, { f: SOFT, c: INK, w: 5 }) + P(`M${x + off} ${y}V${y + H}`, { c: '#E2513F', w: 3, d: '7 6' }) + P(`M${x + off} ${y + H - 13}h13v13`, { c: '#E2513F', w: 2.5 }) + T(x + off + 9, y + H / 2 + 8, cm(h), { a: 'start', halo: 1 }) + T(x + B / 2, y + H + 27, cm(b)), `${tri ? 'Triangle' : 'Parallelogram'} with base ${b} cm and height ${h} cm`); },
+    trap({ a, b, h }) { const k = Math.min(220 / b, 130 / h), B = Math.max(170, b * k), A = Math.max(80, (B * a) / b), H = Math.max(76, h * k), x = 30, y = 28, off = (B - A) * 0.4; return svg(B + 60, H + 62, P(`M${x} ${y + H}H${x + B}L${x + off + A} ${y}H${x + off}Z`, { f: SOFT, c: INK, w: 5 }) + P(`M${x + off} ${y}V${y + H}`, { c: '#E2513F', w: 3, d: '7 6' }) + P(`M${x + off} ${y + H - 13}h13v13`, { c: '#E2513F', w: 2.5 }) + T(x + off + 9, y + H / 2 + 6, cm(h), { a: 'start', halo: 1 }) + T(x + off + A / 2, 19, cm(a)) + T(x + B / 2, y + H + 26, cm(b)), `Trapezium. Parallel sides ${a} cm and ${b} cm, height ${h} cm`); },
+    circle({ give, n }) { return svg(220, 200, C(110, 100, 90, SOFT, INK, 5) + (give === 'radius' ? P('M110 100H200', { c: '#E2513F', w: 4 }) + T(155, 90, cm(n)) : P('M20 100H200', { c: '#E2513F', w: 4 }) + T(110, 88, cm(n))) + C(110, 100, 5, INK), `Circle with a ${give} of ${n} cm`); },
+    cuboid({ w, h, d, cubes: c }) {
+      if (c) { const k = Math.min(36, 170 / (w + d * 0.5), 150 / (h + d * 0.5)), q = k * 0.5, x = 4, y = 4 + d * q; let s = ''; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) s += R(x + i * k, y + j * k, k, k, '#8DBDF0', '#fff', 0, 2); for (let i = 0; i < w; i++) for (let e = 0; e < d; e++) s += P(poly([[x + i * k + e * q, y - e * q], [x + (i + 1) * k + e * q, y - e * q], [x + (i + 1) * k + (e + 1) * q, y - (e + 1) * q], [x + i * k + (e + 1) * q, y - (e + 1) * q]]), { f: '#C8DFF8', c: '#fff', w: 2 }); for (let j = 0; j < h; j++) for (let e = 0; e < d; e++) s += P(poly([[x + w * k + e * q, y + j * k - e * q], [x + w * k + (e + 1) * q, y + j * k - (e + 1) * q], [x + w * k + (e + 1) * q, y + (j + 1) * k - (e + 1) * q], [x + w * k + e * q, y + (j + 1) * k - e * q]]), { f: '#4F86CF', c: '#fff', w: 2 }); return svg(w * k + d * q + 8, h * k + d * q + 8, s, `A block of cubes ${w} long, ${h} high and ${d} deep`); }
+      const k = Math.min(170 / w, 110 / h, 150 / d), W = Math.max(44, w * k), H = Math.max(36, h * k), D = Math.max(28, d * k * 0.55), b = boxOf(W, H, D, 66, 12 + D * 0.7, 0.8, 0.7);
+      return svg(W + D * 0.8 + 140, H + D * 0.7 + 46, P(poly(b.front), { f: '#A9CCF3', c: INK }) + P(poly(b.top), { f: '#D6E8FB', c: INK }) + P(poly(b.side), { f: '#6F9FDB', c: INK }) + T(66 + W / 2, 12 + D * 0.7 + H + 25, cm(w)) + T(58, 18 + D * 0.7 + H / 2, cm(h), { a: 'end' }) + T(72 + W + D * 0.45, 12 + D * 0.7 + H - D * 0.25 + 14, cm(d), { a: 'start' }), `Cuboid ${w} cm long, ${h} cm high and ${d} cm deep`);
     },
-    array: ({ rows: r, cols }) => svg(cols * 24 + 4, r * 24 + 4, Array.from({ length: r * cols }, (_, i) => `<circle cx="${14 + (i % cols) * 24}" cy="${14 + Math.floor(i / cols) * 24}" r="9" fill="${Math.floor(i / cols) % 2 ? RED : BLUE}"/>`).join(''), `${r} rows of ${cols} dots`),
-    line({ low, high, n }) {
-      const x = 50 + (260 * (n - low)) / (high - low), f = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
-      return svg(360, 92, `<path d="M50 50H310${Array.from({ length: 11 }, (_, i) => `M${50 + i * 26} ${i % 5 ? 44 : 38}V${i % 5 ? 56 : 62}`).join('')}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="50" r="9" fill="${RED}"/>${text(x, 26, f(n))}${text(50, 86, f(low))}${text(310, 86, f(high))}`, `Number line from ${low} to ${high} with ${n} marked`);
+    prism({ b, h, l }) { const k = Math.min(110 / b, 110 / h), B = Math.max(50, b * k), H = Math.max(46, h * k), L = Math.min(150, 50 + l * 7), x = 50, y = 12 + L * 0.3, A = [x + B / 2, y], F = [[x, y + H], [x + B, y + H], A], S = F.map(([p, q]) => [p + L * 0.85, q - L * 0.3]); return svg(B + L * 0.85 + 100, H + L * 0.3 + 46, P(poly([F[1], S[1], S[2], A]), { f: '#6F9FDB', c: INK }) + P(poly(F), { f: '#A9CCF3', c: INK }) + P(`M${A}V${y + H}`, { c: '#E2513F', w: 3, d: '6 5' }) + T(x + B / 2 + 6, y + H * 0.72, h, { a: 'start', halo: 1 }) + T(x + B / 2, y + H + 25, cm(b)) + T(x + B + L * 0.45, y + H - L * 0.15 + 26, cm(l), { a: 'start' }), `Triangular prism. The triangle has base ${b} cm and height ${h} cm. It is ${l} cm long.`); },
+    cyl({ r, h }) { const k = Math.min(70 / r, 130 / h, 16), W = Math.max(40, r * k), H = Math.max(40, h * k), e = W * 0.3, x = 20 + W, y = 14 + e; return svg(2 * W + 120, H + 2 * e + 30, P(`M${x - W} ${y}V${y + H}A${W} ${e} 0 0 0 ${x + W} ${y + H}V${y}`, { f: '#A9CCF3', c: INK }) + `<ellipse cx="${x}" cy="${y}" rx="${W}" ry="${e}" fill="#D6E8FB" stroke="${INK}" stroke-width="4"/>` + P(`M${x} ${y}H${x + W}`, { c: '#E2513F', w: 3 }) + C(x, y, 3.5, INK) + T(x + W / 2, y - 5, r, { halo: 1, s: 16 }) + T(x + W + 10, y + H / 2 + 6, cm(h), { a: 'start' }), `Cylinder with radius ${r} cm and height ${h} cm`); },
+    cone({ r, h, l }) { const k = Math.min(80 / r, 140 / h, 18), W = Math.max(38, r * k), H = Math.max(56, h * k), e = W * 0.28, x = 30 + W, y = 12; return svg(2 * W + 130, H + e + 40, P(`M${x} ${y}L${x - W} ${y + H}A${W} ${e} 0 0 0 ${x + W} ${y + H}Z`, { f: '#A9CCF3', c: INK }) + P(`M${x - W} ${y + H}A${W} ${e} 0 0 1 ${x + W} ${y + H}`, { w: 2, d: '5 5' }) + P(`M${x} ${y}V${y + H}H${x + W}`, { c: '#E2513F', w: 3 }) + T(x - 7, y + H * 0.62, h, { a: 'end', halo: 1 }) + T(x + W / 2, y + H - 7, r, { halo: 1 }) + (l ? T(x + W / 2 + 14, y + H / 2, cm(l), { a: 'start' }) : ''), `Cone with radius ${r} cm and height ${h} cm${l ? `, sloping side ${l} cm` : ''}`); },
+    pyr({ w, h }) { const H = 120, top = [105, 12], b = [[40, H + 12], [140, H + 12], [186, H - 20], [86, H - 20]], c = mid(b); return svg(230, H + 46, P(poly([b[1], b[2], top]), { f: '#6F9FDB', c: INK }) + P(poly([b[0], b[1], top]), { f: '#A9CCF3', c: INK }) + P(`M${b[0]}L${b[3]}L${b[2]}M${b[3]}L${top}`, { w: 2, d: '5 5' }) + P(`M${top}L${c}`, { c: '#E2513F', w: 3 }) + T(c[0] + 7, c[1] - 26, h, { a: 'start', halo: 1 }) + T(90, H + 37, cm(w)) + T(172, H + 12, cm(w), { a: 'start' }), `Square pyramid. The base is ${w} cm by ${w} cm. The height is ${h} cm.`); },
+    ball: ({ r }) => svg(190, 184, '<defs><radialGradient id="ballg2" cx=".35" cy=".3" r=".8"><stop stop-color="#E6F1FC"/><stop offset="1" stop-color="#8DBDF0"/></radialGradient></defs>' + `<circle cx="95" cy="92" r="84" fill="url(#ballg2)" stroke="${INK}" stroke-width="4"/>` + P('M11 92A84 26 0 0 0 179 92', { w: 2.5 }) + P('M11 92A84 26 0 0 1 179 92', { w: 2, d: '5 5' }) + P('M95 92H179', { c: '#E2513F', w: 3.5 }) + C(95, 92, 4, INK) + T(137, 84, cm(r), { halo: 1 }), `Sphere with radius ${r} cm`),
+    net({ name }) { const q = (x, y, w, h) => R(x, y, w, h, '#A9CCF3', INK, 0, 3.5), t = (p) => P(poly(p), { f: '#D6E8FB', c: INK, w: 3.5 }); const s = { cube: () => [220, 170, rep(4, (i) => q(6 + i * 52, 58, 52, 52)) + q(58, 6, 52, 52) + q(58, 110, 52, 52)], cuboid: () => [270, 150, q(6, 42, 36, 66) + q(42, 42, 92, 66) + q(134, 42, 36, 66) + q(170, 42, 92, 66) + q(42, 6, 92, 36) + q(42, 108, 92, 36)], pyramid: () => [196, 196, q(66, 66, 64, 64) + t([[66, 66], [130, 66], [98, 6]]) + t([[66, 130], [130, 130], [98, 190]]) + t([[66, 66], [66, 130], [6, 98]]) + t([[130, 66], [130, 130], [190, 98]])], 'triangular prism': () => [204, 176, q(6, 52, 64, 74) + q(70, 52, 64, 74) + q(134, 52, 64, 74) + t([[70, 52], [134, 52], [102, 4]]) + t([[70, 126], [134, 126], [102, 172]])], cylinder: () => [200, 190, q(10, 60, 180, 70) + C(100, 31, 28, '#D6E8FB', INK, 3.5) + C(100, 159, 28, '#D6E8FB', INK, 3.5)] }[name](); return svg(...s, 'A net: a flat shape that folds into a solid'); },
+    ngon({ n }) { const p = regular(n, 80, 80, 70, n % 2 ? 90 : 90 + 180 / n); return svg(160, 160, P(poly(p), { f: SOFT, c: INK, w: 4 }), `A shape with ${n} equal sides`); },
+
+    // ---- Angles ----
+    angle({ deg, tilt }) { const p = at(100, 100, 88, tilt), q = at(100, 100, 88, tilt + deg), e = deg < 50 ? 52 : 30, a = at(100, 100, e, tilt), b = at(100, 100, e, tilt + deg); return svg(200, 200, `<path d="M100 100L${a}A${e} ${e} 0 ${deg > 180 ? 1 : 0} 0 ${b}Z" fill="${RED}" opacity=".45"/>` + P(`M${p}L100 100L${q}`, { w: 6 }), 'Two lines meeting at an angle, marked in red'); },
+    angles({ parts }) { const line = Math.abs(parts.reduce((a, b) => a + b, 0) - 180) < 1, H = line ? 176 : 290, cy = line ? 150 : 145; let a = 0, s = '', rays = ''; parts.forEach((p, i) => { const q = i === parts.length - 1, A = at(180, cy, 48, a), B = at(180, cy, 48, a + p), L = at(180, cy, p < 40 ? 104 : 80, a + p / 2); s += `<path d="M180 ${cy}L${A}A48 48 0 ${p > 180 ? 1 : 0} 0 ${B}Z" fill="${q ? RED : [BLUE, GREEN, AMBER, LILAC][i % 4]}" opacity="${q ? 0.95 : 0.4}"/>` + T(L[0], L[1] + 7, q ? '?' : `${p}°`, { s: q ? 28 : 19, w: 700, halo: 1 }); rays += `M180 ${cy}L${at(180, cy, 134, a)}`; a += p; }); if (line) rays += `M180 ${cy}H46`; return svg(360, H, P(rays, { w: 5 }) + s, `Angles ${line ? 'on a straight line' : 'around a point'}: ${parts.slice(0, -1).map((p) => p + ' degrees').join(', ')} and one missing`); },
+    lines({ kind, tilt }) { const s = kind === 'parallel' ? 'M30 70H170M30 130H170' : kind === 'perpendicular' ? 'M30 100H170M100 30V170' : 'M30 120 170 100M60 40 130 170'; return svg(200, 200, `<g transform="rotate(${tilt} 100 100)">${P(s, { c: TEAL, w: 7 })}${kind === 'perpendicular' ? P('M100 82H118V100', { w: 3 }) : ''}</g>`, 'Two straight lines'); },
+    protractor({ deg }) { const c = 180, y = 176, [x2, y2] = at(c, y, 168, deg); return svg(360, 204, `<path d="M24 ${y}A156 156 0 0 1 336 ${y}Z" fill="#F3F9FE" stroke="${INK}" stroke-width="3"/>` + rep(37, (i) => { const big = i % 2 === 0; return P(`M${at(c, y, 156, i * 5)}L${at(c, y, big ? 143 : 149, i * 5)}`, { w: big ? 2 : 1.2 }); }) + rep(19, (i) => { const [x, z] = at(c, y, 129, i * 10); return T(x, z + (i % 18 ? 4 : -4), i * 10, { s: 12 }); }) + P(`M${c} ${y}H350`, { w: 4 }) + P(`M${c} ${y}L${x2} ${y2}`, { c: '#E2513F', w: 4 }) + C(c, y, 5, INK), 'A protractor. One line is at 0 on the right. A red line crosses the scale.'); },
+    tangles({ a, b }) { const A = [40, 160], w = 260, r = Math.PI / 180, h = (w * Math.sin(a * r) * Math.sin(b * r)) / Math.sin((a + b) * r), k = Math.min(1, 150 / h), B = [40 + w * k, 160], top = [40 + (h * k) / Math.tan(a * r), 160 - h * k], sh = Math.max(0, 20 - top[0]), W = Math.max(B[0], top[0]) + sh + 24, m = ([x, y]) => [x + sh, y - (160 - h * k) + 16], p = [A, B, top].map(m); return svg(W, h * k + 34, P(poly(p), { f: SOFT }) + corner(p[0], p[1], p[2], `${a}°`, { far: 50, s: 17 }) + corner(p[1], p[0], p[2], `${b}°`, { far: 50, s: 17 }) + corner(p[2], p[0], p[1], '?', { far: 46, s: 22 }) + P(poly(p), { w: 5 }), `Triangle with angles ${a} degrees, ${b} degrees and one missing`); },
+    qangles({ a, b, c, d }) { const p = [[50, 170], [250, 178], [226, 40], [78, 26]]; return svg(300, 204, P(poly(p), { f: SOFT }) + [a, b, c, d].map((v, i) => corner(p[i], p[(i + 1) % 4], p[(i + 3) % 4], i === 3 ? '?' : `${v}°`, { far: 46 })).join('') + P(poly(p), { w: 5 }) + T(150, 199, 'Not to scale', { s: 13, w: 400 }), `Four-sided shape with angles ${a}, ${b} and ${c} degrees and one missing`); },
+    xlines({ a, ask }) { const O = [150, 90], U = at(...O, 120, a), D = at(...O, 120, a + 180), L = [24, 90], Q = [276, 90], fit = (p) => { const k = Math.min(1, 80 / Math.abs(p[1] - 90)); return [150 + (p[0] - 150) * k, 90 + (p[1] - 90) * k]; }, u = fit(U), d = fit(D); return svg(300, 180, corner(O, Q, u, `${a}°`, { far: 52 }) + (ask === 'opp' ? corner(O, L, d, 'x', { far: 50 }) : corner(O, L, u, 'x', { far: 50 })) + P(`M${L}L${Q}M${u}L${d}`, { w: 5 }), `Two crossing lines. One angle is ${a} degrees. x is ${ask === 'opp' ? 'opposite' : 'next to'} it.`); },
+    // a is the angle between the slanted line and the right side of each parallel line, above it.
+    parallel({ a, kind, letters }) {
+      const sl = 1 / Math.tan((a * Math.PI) / 180), sx = Math.max(-1.35, Math.min(1.35, sl)), A = [160 + 45 * sx, 60], B = [160 - 45 * sx, 150], U = [A[0] + 45 * sx, 15], D = [B[0] - 45 * sx, 195], rt = (p) => [p[0] + 60, p[1]], lf = (p) => [p[0] - 60, p[1]], known = letters ? 'a' : `${a}°`, o = { far: 44, r: 24 };
+      const s = { corresponding: () => corner(A, rt(A), U, known, o) + corner(B, rt(B), A, 'x', o), alternate: () => corner(A, lf(A), B, known, o) + corner(B, rt(B), A, 'x', o), 'co-interior': () => corner(B, rt(B), A, known, o) + corner(A, rt(A), B, 'x', o), opposite: () => corner(A, rt(A), U, known, o) + corner(A, lf(A), B, 'x', o) }[kind]();
+      return svg(320, 210, s + P(`M20 60H300M20 150H300M${U}L${D}`, { w: 5 }) + [60, 150].map((y) => P(`M268 ${y - 8}l10 8-10 8`, { w: 3 })).join(''), `Two parallel lines with a line across them. ${letters ? 'Angle a and angle x' : `One angle is ${a} degrees. Angle x`} ${kind === 'opposite' ? 'are across from each other where two lines cross' : { corresponding: 'make an F shape', alternate: 'make a Z shape', 'co-interior': 'make a C shape' }[kind]}.`);
     },
+    right({ a, b, c, ang, real, bare }) {
+      let [h, w] = real; const m = Math.max(h, w); h = Math.max(0.34, h / m); w = Math.max(0.42, w / m); const k = Math.min(210 / w, 150 / h), W = w * k, H = h * k, x = 64, y = 16, A = [x, y + H], Q = [x + W, y + H], U = [x + W, y], lab = (v) => (bare || typeof v !== 'number' ? v : `${v}`);
+      return svg(W + 130, H + 48, P(poly([A, Q, U]), { f: SOFT }) + (ang ? corner(A, Q, U, ang, { r: 32, far: 56, s: 17 }) : '') + P(poly([A, Q, U]), { w: 5 }) + P(`M${x + W - 15} ${y + H}v-15h15`, { w: 3 }) + T(x + W + 10, y + H / 2 + 6, lab(a), { a: 'start', s: 20, f: a === 'x' ? '#C0392B' : INK }) + T(x + W / 2, y + H + 26, lab(b), { s: 20, f: b === 'x' ? '#C0392B' : INK }) + T(x + W / 2 - 14, y + H / 2 - 6, lab(c), { a: 'end', s: 20, f: c === 'x' ? '#C0392B' : INK }), `Right-angled triangle. Upright side ${a || 'not given'}, bottom side ${b || 'not given'}, longest side ${c || 'not given'}${ang ? `, angle ${ang} at the bottom left` : ''}.`);
+    },
+    circ({ kind, g }) {
+      const O = [120, 116], r = 96, on = (d) => at(...O, r, d), ring = C(...O, r, SOFT, INK, 4), c = C(...O, 4, INK), L = (...p) => P('M' + p.join('L'), { w: 4 }), deg = `${g}°`, o = { r: 22, far: 40, s: 17 }; let s, label;
+      if (kind === 'centre' || kind === 'edge') { const e = kind === 'centre' ? g : g / 2, A = on(270 - e), B = on(270 + e), Q = on(96); s = corner(Q, A, B, kind === 'centre' ? deg : 'x', { r: 26, far: 48, s: 17 }) + (e < 88 ? corner(O, A, B, kind === 'centre' ? 'x' : deg, { r: 20, far: 38, s: 17 }) : '') + L(A, Q, B) + L(A, O, B) + c; label = `Angle at the edge ${kind === 'centre' ? g + ' degrees' : 'x'}, angle at the centre ${kind === 'centre' ? 'x' : g + ' degrees'}, from the same two points`; }
+      if (kind === 'same') { const A = on(270 - g), B = on(270 + g), top = 360 - 2 * g, p = on(90 + top * 0.2), q = on(90 - top * 0.2); s = corner(p, A, B, deg, o) + corner(q, A, B, 'x', o) + L(A, p, B) + L(A, q, B); label = `Two angles at the edge from the same two points. One is ${g} degrees, the other is x`; }
+      if (kind === 'semi') { const A = on(180), B = on(0), Q = on(2 * g); s = corner(A, B, Q, deg, { r: 30, far: 52, s: 17 }) + corner(B, A, Q, 'x', { r: 30, far: 50, s: 17 }) + L(A, B, Q) + L(Q, A) + c; label = `Triangle in a circle with one side through the centre. One angle is ${g} degrees, another is x`; }
+      if (kind === 'cyclic') { const A = on(90), B = on(270 - g), D = on(270 + g), Q = on(258); s = corner(A, B, D, deg, o) + corner(Q, B, D, 'x', o) + L(A, B, Q, D, A); label = `Four-sided shape with its corners on a circle. One angle is ${g} degrees and the opposite one is x`; }
+      if (kind === 'tangent') { const q = Math.min(1.75, Math.tan((g * Math.PI) / 180)), t = Math.max(0.5, q), rr = 78, o2 = [64, 100], tp = [64, 100 + rr], ex = [64 + rr * t, 100 + rr]; return svg(ex[0] + 40, 206, C(...o2, 0, INK) + `<circle cx="64" cy="100" r="${rr}" fill="${SOFT}" stroke="${INK}" stroke-width="4"/>` + P(`M${tp}L${o2}L${ex}`, { w: 4 }) + P(`M2 ${100 + rr}H${ex[0] + 34}`, { w: 4 }) + corner(o2, tp, ex, deg, { r: 24, far: 44, s: 17 }) + corner(ex, tp, o2, 'x', { r: 26, far: 50, s: 17 }) + C(...o2, 4, INK), `A radius meets a tangent. The angle at the centre is ${g} degrees. x is where the tangent meets the line from the centre.`); }
+      return svg(240, 232, ring + s, label);
+    },
+
+    // ---- Coordinates and graphs ----
+    coords({ quad, pts, mirror }) { const g = axes(quad === 4 ? -5 : 0, quad === 4 ? 5 : 8); return svg(g.w, g.h, g.s + (mirror ? P(`M${g.X(mirror)} 8V${g.h - 16}`, { c: '#E2513F', w: 4, d: '9 7' }) : '') + pts.map(([x, y, l]) => dot(g.X(x), g.Y(y), l)).join(''), `A grid with ${pts.length === 1 ? 'point' : 'points'} ${pts.map((p) => p[2]).join(', ')}`); },
+    plane({ lines, pts, shapes, curve, big }) {
+      const g = big ? axes(-6, 6, { yk: 3 }) : axes(-6, 6), Q = (x, y) => `${f1(g.X(x))} ${f1(g.Y(y))}`; let s = '';
+      if (lines) s += lines.map(([m, c]) => P(`M${Q(-9, -9 * m + c)}L${Q(9, 9 * m + c)}`, { c: '#E2513F', w: 4 })).join('');
+      if (curve) s += P('M' + Array.from({ length: 97 }, (_, i) => -6 + i / 8).map((x) => [x, curve[0] * x * x + curve[1] * x + curve[2]]).filter((p) => Math.abs(p[1]) < 60).map((p) => Q(...p)).join('L'), { c: '#E2513F', w: 4 });
+      if (shapes) s += shapes.map((h, i) => { const m = mid(h.pts); return P(poly(h.pts.map(([x, y]) => [g.X(x), g.Y(y)])), { f: i ? '#FFD9D3' : '#CFE3FA', c: i ? '#E2513F' : '#2F6FC4', w: 3 }) + T(g.X(m[0]), g.Y(m[1]) + 6, h.label, { s: 16, w: 700 }); }).join('');
+      if (pts) s += pts.map(([x, y, l]) => dot(g.X(x), g.Y(y), l)).join('');
+      return svg(g.w, g.h, `${g.clip}${g.s}<g clip-path="url(#ax)">${s}</g>`, lines ? 'A straight line on a grid from −6 to 6' : curve ? 'A U-shaped curve on a grid' : shapes ? 'Shapes A and B on a grid' : 'A point on a grid');
+    },
+    ineq({ at: a, sign }) { const X = (n) => 190 + n * 27, left = '<≤'.includes(sign), end = left ? X(a) - 74 : X(a) + 74; return svg(380, 86, scaleLine(28, 352, 52, 12, 1) + rep(13, (i) => T(X(i - 6), 82, minus(i - 6), { s: 14 })) + P(`M${X(a)} 22H${end}`, { c: '#E2513F', w: 5 }) + arrowHead(end + (left ? -4 : 4), 22, left ? 'left' : 'right', '#E2513F', 11) + C(X(a), 22, 8, '≤≥'.includes(sign) ? '#E2513F' : '#fff', '#E2513F', 4), `Number line. ${'≤≥'.includes(sign) ? 'A filled' : 'An open'} circle at ${a} with an arrow to the ${left ? 'left' : 'right'}`); },
+    graph({ title, labels, vals, step, max }) { const X = (i) => 58 + i * 56, Y = (v) => 190 - (v / max) * 156; return svg(370, 226, T(190, 16, title, { s: 15 }) + rep(max / step + 1, (i) => P(`M48 ${Y(i * step)}H348`, { c: '#D5E2EC', w: 1.5 }) + T(40, Y(i * step) + 5, i * step, { a: 'end', s: 13 })) + P(`M48 30V190H350`, { w: 3 }) + P('M' + vals.map((v, i) => `${X(i)} ${f1(Y(v))}`).join('L'), { c: BLUE, w: 4 }) + vals.map((v, i) => C(X(i), Y(v), 6, RED, '#fff', 2) + T(X(i), 210, labels[i], { s: 12 })).join(''), `Line graph of ${title}: ${labels.map((l, i) => `${l} ${vals[i]}`).join(', ')}`); },
+    trip({ pts }) { const mx = Math.ceil(pts[3][0]), my = Math.ceil(pts[3][1] / 20) * 20, sy = my > 160 ? 40 : 20, X = (x) => 60 + (x * 270) / mx, Y = (y) => 180 - (y * 156) / my, s0 = 10; return svg(350, 226, rep(my / s0 + 1, (i) => P(`M60 ${Y(i * s0)}H330`, { c: i * s0 % sy ? '#EDF3F7' : '#C8D8E4', w: 1.5 }) + (i * s0 % sy ? '' : T(52, Y(i * s0) + 5, i * s0, { a: 'end', s: 13 }))) + rep(mx + 1, (i) => P(`M${X(i)} 24V180`, { c: '#C8D8E4', w: 1.5 }) + T(X(i), 198, i, { s: 13 })) + P('M60 20V180H334', { w: 3 }) + P('M' + pts.map(([x, y]) => `${X(x)} ${f1(Y(y))}`).join('L'), { c: '#E2513F', w: 4.5 }) + T(195, 219, 'Time (hours)', { s: 14 }) + T(16, 100, 'km', { s: 14 }), `Journey graph: ${pts.map(([x, y]) => `${y} km at ${x} hours`).join(', ')}`); },
+    cum({ total, x, pts }) { const X = (v) => 56 + (v * 270) / 60, Y = (v) => 200 - (v * 176) / total, s = total / 8; return svg(350, 246, rep(9, (i) => P(`M56 ${Y(i * s)}H326`, { c: i % 2 ? '#E3ECF3' : '#C8D8E4', w: 1.5 }) + (i % 2 ? '' : T(48, Y(i * s) + 5, i * s, { a: 'end', s: 13 }))) + rep(7, (i) => P(`M${X(i * 10)} 24V200`, { c: '#C8D8E4', w: 1.5 }) + T(X(i * 10), 218, i * 10, { s: 13 })) + P('M56 20V200H330', { w: 3 }) + P('M' + pts.map(([a, b]) => `${f1(X(a))} ${f1(Y(b))}`).join('L'), { c: '#E2513F', w: 4 }) + T(190, 240, 'Marks', { s: 14 }) + T(56, 13, 'People so far', { s: 13, a: 'start' }), `Cumulative frequency graph: ${pts.map(([a, b]) => `${Math.round(b)} people by ${a} marks`).join(', ')}`); },
+
+    // ---- Charts ----
+    table: ({ title, rows }) => htmlTable(null, rows.map((r) => [r.label, r.v]), title),
+    grid2: ({ head, rows }) => htmlTable(head, rows),
+    tally: ({ title, rows }) => htmlTable(null, rows.map((r) => [r.label, svg(Math.ceil(r.v / 5) * 46 + 4, 34, rep(r.v, (i) => { const g = Math.floor(i / 5) * 46 + 6, k = i % 5; return k === 4 ? P(`M${g - 3} 26L${g + 33} 8`, { w: 3 }) : P(`M${g + k * 9} 5V29`, { w: 3 }); }), `${Math.floor(r.v / 5)} bundles of 5 and ${r.v % 5} more`)]), title),
+    picto({ title, rows, step }) { return htmlTable(null, rows.map((r) => { const n = r.v / step; return [r.label, svg(Math.max(1, Math.ceil(n)) * 28 + 4, 28, rep(Math.floor(n), (i) => C(15 + i * 28, 14, 11, TEAL)) + (n % 1 ? P(`M${15 + Math.floor(n) * 28} 3a11 11 0 0 0 0 22Z`, { f: TEAL }) : ''), `${n} circles`)]; }), title) + (step > 1 ? `<p class="key">${svg(28, 28, C(14, 14, 11, TEAL))} = ${step}</p>` : ''); },
+    bars({ title, rows, step, max }) { const top = Math.ceil(max / step) * step, n = top / step, Y = (v) => 196 - (v / top) * 166, every = n > 10 ? 2 : 1; return svg(350, 232, T(190, 16, title, { s: 15 }) + rep(n + 1, (i) => P(`M50 ${Y(i * step)}H336`, { c: '#D5E2EC', w: 1.5 }) + (i % every ? '' : T(42, Y(i * step) + 5, i * step, { a: 'end', s: 13 }))) + rows.map((r, i) => R(68 + i * 68, Y(r.v), 44, 196 - Y(r.v), [BLUE, RED, GREEN, AMBER][i], '', 3) + T(90 + i * 68, 217, r.label, { s: 14 })).join('') + P('M50 28V196H338', { w: 3 }), `Bar chart of ${title}: ${rows.map((r) => `${r.label} ${r.v}`).join(', ')}`); },
+    piechart({ title, rows }) { let a = 90, s = ''; const gcdAll = Math.max(...rows.map((r) => r.d)), tint = [BLUE, AMBER, RED, GREEN, LILAC]; rows.forEach((r, i) => { const w = (r.n / r.d) * 360, A = at(110, 116, 90, a), B = at(110, 116, 90, a - w), m = at(110, 116, 57, a - w / 2); s += `<path d="M110 116L${A}A90 90 0 ${w > 180 ? 1 : 0} 1 ${B}Z" fill="${tint[i]}" stroke="#fff" stroke-width="3"/>` + T(m[0], m[1] + 5, r.label, { s: 15, w: 700, halo: 1 }); a -= w; }); return svg(220, 214, T(110, 16, title, { s: 15 }) + s + rep(gcdAll, (i) => { const p = at(110, 116, 90, 90 - (i * 360) / gcdAll), q = at(110, 116, 98, 90 - (i * 360) / gcdAll); return P(`M${p}L${q}`, { w: 2 }); }), `Pie chart of ${title}: ${rows.map((r) => `${r.label} ${r.n} out of ${r.d} equal parts`).join(', ')}`); },
+
+    // ---- Chance ----
+    chance: () => svg(360, 80, scaleLine(40, 320, 30, 2, 1) + T(40, 66, 'impossible', { s: 14 }) + T(180, 66, 'even chance', { s: 14 }) + T(320, 66, 'certain', { s: 14 }) + T(40, 13, 0, { s: 14 }) + T(180, 13, '0.5', { s: 14 }) + T(320, 13, 1, { s: 14 }), 'A line from 0, impossible, to 1, certain'),
+    spinner({ parts }) { const n = parts.length; return svg(200, 200, parts.map((c, i) => { const p = at(100, 100, 88, 90 - (i * 360) / n), q = at(100, 100, 88, 90 - ((i + 1) * 360) / n), m = at(100, 100, 62, 90 - ((i + 0.5) * 360) / n); return `<path d="M100 100L${p}A88 88 0 0 1 ${q}Z" fill="${COLOUR[c]}" stroke="#fff" stroke-width="3"/>` + T(m[0], m[1] + 6, c[0].toUpperCase(), { s: 17, w: 700 }); }).join('') + `<circle cx="100" cy="100" r="88" fill="none" stroke="${INK}" stroke-width="5"/>` + P('M100 112 138 66', { w: 6 }) + arrowHead(142, 61, 'up', INK, 11) + C(100, 100, 9, INK), `Spinner with ${n} equal parts: ${parts.join(', ')}`); },
+    bag({ parts }) { const n = parts.length, cols = Math.min(5, n), rows = Math.ceil(n / cols), W = cols * 40 + 40, H = rows * 40; return svg(W + 8, H + 62, P(`M${W / 2 - 34} 22Q8 40 6 ${H + 34}Q8 ${H + 56} 34 ${H + 56}H${W - 26}Q${W} ${H + 56} ${W + 2} ${H + 34}Q${W} 40 ${W / 2 + 42} 22Z`, { f: '#F6EBD9', c: '#B08B57' }) + R(W / 2 - 40, 10, 88, 14, '#D9B98A', '#B08B57', 7) + parts.map((c, i) => C(42 + (i % cols) * 40, 52 + Math.floor(i / cols) * 38, 15, COLOUR[c]) + T(42 + (i % cols) * 40, 58 + Math.floor(i / cols) * 38, c[0].toUpperCase(), { s: 15, w: 700 })).join(''), `A bag with ${n} balls: ${parts.join(', ')}`); },
+    tree({ a, b, b2, names }) { const c = b2 || b, fr = (s, x, y) => { const [n, d] = s.split('/'); return `<rect x="${x - 15}" y="${y - 20}" width="30" height="40" rx="7" fill="#fff"/>` + T(x, y - 3, n, { s: 15 }) + P(`M${x - 9} ${y + 1}H${x + 9}`, { w: 2 }) + T(x, y + 16, d, { s: 15 }); }, Y = [26, 104, 166, 244]; return svg(370, 270, P(`M12 135 130 65M12 135 130 205M176 65 300 ${Y[0]}M176 65 300 ${Y[1]}M176 205 300 ${Y[2]}M176 205 300 ${Y[3]}`, { c: '#6F8FB0', w: 3.5 }) + fr(a[0], 74, 98) + fr(a[1], 74, 172) + fr(b[0], 254, 40) + fr(b[1], 254, 90) + fr(c[0], 254, 180) + fr(c[1], 254, 230) + [[153, 71, 0], [153, 211, 1], [328, 32, 0], [328, 110, 1], [328, 172, 0], [328, 250, 1]].map(([x, y, i]) => T(x, y, names[i], { s: 17, w: 700, f: i ? '#2A5EA8' : '#C0392B' })).join(''), `Tree diagram. First: ${names[0]} ${a[0]}, ${names[1]} ${a[1]}. After ${names[0]}: ${names[0]} ${b[0]}, ${names[1]} ${b[1]}. After ${names[1]}: ${names[0]} ${c[0]}, ${names[1]} ${c[1]}.`); },
+    venn: ({ v, names }) => svg(320, 210, R(4, 4, 312, 202, '#fff', INK, 10, 4) + `<circle cx="122" cy="112" r="72" fill="${BLUE}" opacity=".3"/><circle cx="198" cy="112" r="72" fill="${AMBER}" opacity=".4"/>` + C(122, 112, 72, 'none', '#2F6FC4', 4) + C(198, 112, 72, 'none', '#C98A00', 4) + T(78, 32, names[0], { s: 17 }) + T(244, 32, names[1], { s: 17 }) + T(90, 120, v[0], { s: 24 }) + T(160, 120, v[1], { s: 24 }) + T(230, 120, v[2], { s: 24 }) + T(294, 194, v[3], { s: 24 }), `Venn diagram. Only ${names[0]} ${v[0]}, both ${v[1]}, only ${names[1]} ${v[2]}, neither ${v[3]}`),
   };
-  const icon = (name) => ({
-    clock: () => clock(4, 0, ''), area: () => svg(100, 100, Array.from({ length: 9 }, (_, i) => `<path d="M${8 + (i % 3) * 28} ${8 + Math.floor(i / 3) * 28}h28v28h-28Z" fill="#fff" fill-opacity="${i % 2 ? 0.45 : 1}" stroke="#fff" stroke-width="3"/>`).join('')),
-    angle: () => svg(100, 100, '<path d="M12 84H92M12 84 70 16" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M52 84A40 40 0 0 0 38 54" stroke="#ffc91f" stroke-width="8" fill="none"/>'),
-    triangle: () => svg(100, 100, '<circle cx="28" cy="70" r="24" fill="#ffc91f"/><path d="M58 8 96 76H20Z" fill="#fff"/>'),
-    rectangle: () => svg(100, 100, '<path d="M10 24h80v52H10Z" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="16 8"/>'),
-  })[name]();
+
+  // ---- A picture to tap: "circle", "part:1/4:pie", "arrow:left" or "coin:20" ----
+  const option = (code) => {
+    const [kind, a, b] = code.split(':');
+    if (kind === 'part') { const [n, d] = a.split('/').map(Number); return part(n, d, b); }
+    if (kind === 'arrow') return draw.arrow({ dir: a });
+    if (kind === 'coin') return +a >= 500 ? svg(100, 60, coin(+a, 50, 30), `£${a / 100}`) : svg(64, 64, coin(+a, 32, 32), a < 100 ? `${a}p` : `£${a / 100}`);
+    return svg(100, 100, shapeBody(code), { circle: 'round and flat', triangle: '3 sides', square: '4 equal sides', rectangle: '2 long sides and 2 short sides', pentagon: '5 sides', hexagon: '6 sides', octagon: '8 sides', cube: 'solid with 6 square faces', cuboid: 'solid box shape', sphere: 'solid and round all over', pyramid: 'solid with a point and a square base', cylinder: 'solid like a tin', cone: 'solid with a point and a round base' }[code] || code);
+  };
+
+  // ---- The frog ----
+  const FACE = {
+    calm: '<path d="M42 51q18 13 36 0" fill="none" stroke="#1D6B34" stroke-width="3.500" stroke-linecap="round"/>',
+    happy: '<path d="M39 49h42c-1 16-10 22-21 22s-20-6-21-22Z" fill="#8E2433"/><path d="M47 65c6-7 20-7 26 0-7 7-19 7-26 0Z" fill="#FF8D7E"/>',
+    think: '<path d="M50 57q10-6 20 0" fill="none" stroke="#1D6B34" stroke-width="3.500" stroke-linecap="round"/>',
+  };
+  const frogBody = (mood) => `<path d="M24 99C3 100 3 68 25 61L42 93ZM96 99c21 1 21-31-1-38L78 93Z" fill="#48A64F"/>
+    <path d="M60 28c30 0 43 22 41 45-2 21-18 28-41 28S21 94 19 73C17 50 30 28 60 28Z" fill="#6CC765"/>
+    <path d="M60 66c17 0 26 9 25 19-2 12-12 16-25 16s-23-4-25-16c-1-10 8-19 25-19Z" fill="#EAF7C4"/>
+    <path d="M36 80q-10 8-9 21h17q-1-10 3-17ZM84 80q10 8 9 21H76q1-10-3-17Z" fill="#5AB857"/>
+    <circle cx="39" cy="27" r="17" fill="#6CC765"/><circle cx="81" cy="27" r="17" fill="#6CC765"/><circle cx="39" cy="26" r="12" fill="#fff"/><circle cx="81" cy="26" r="12" fill="#fff"/>
+    ${mood === 'think' ? '<circle cx="43" cy="21" r="6.500" fill="#23354A"/><circle cx="85" cy="21" r="6.500" fill="#23354A"/>' : '<circle cx="41" cy="27" r="7.500" fill="#23354A"/><circle cx="79" cy="27" r="7.500" fill="#23354A"/><circle cx="44" cy="24" r="2.600" fill="#fff"/><circle cx="82" cy="24" r="2.600" fill="#fff"/>'}
+    ${FACE[mood]}<circle cx="30" cy="51" r="5.500" fill="#FF9E8E" opacity=".75"/><circle cx="90" cy="51" r="5.500" fill="#FF9E8E" opacity=".75"/>
+    <path d="M28 104c-10 0-14-4-12-8 5-4 20-4 23 1 1 5-4 7-11 7ZM92 104c10 0 14-4 12-8-5-4-20-4-23 1-1 5 4 7 11 7Z" fill="#6CC765"/>`;
+  const plain = (w, h, body, cls = '') => `<svg ${cls ? `class="${cls}" ` : ''}viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+  const frog = (mood = 'calm') => plain(120, 108, frogBody(mood), 'frogpic');
+  const logo = () => plain(150, 128, `<g stroke-linejoin="round">${[['#8DBDF0', '#5E94D1', 6, 92], ['#F7A894', '#DB7A62', 42, 100], ['#FFD773', '#DBA52F', 78, 92], ['#9BDCC0', '#5DB592', 42, 82], ['#C6B0F2', '#9A7FD6', 100, 80]].map(([a, b, x, y]) => `<path d="M${x} ${y + 6}l18-11 24 3-13 13Z" fill="${b}"/><path d="M${x} ${y}l18-11 24 3-13 13Z" fill="${a}"/>`).join('')}</g><g transform="translate(24 0) rotate(-8 50 50) scale(.86)"><path d="M24 90Q-2 98-4 122l12 1Q12 104 34 98ZM94 88q28 0 36 18l-9 7Q110 98 88 98Z" fill="#48A64F"/>${frogBody('happy')}<path d="M22 66Q2 58-4 40l9-5Q14 50 30 56ZM98 66q20-8 25-28l-10-4Q106 50 90 56Z" fill="#5AB857"/></g>`);
+
+  const star = (on = true) => plain(24, 24, `<path d="${starD(12, 12.6, 11)}" fill="${on ? AMBER : '#E4EBF1'}" stroke="${on ? '#E9A400' : '#A9B9C8'}" stroke-width="1.500" stroke-linejoin="round"/>`, 'star');
   const ui = {
-    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M16 8.500q3 3.500 0 7M19 5.500q6 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>',
-    del: '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M10 2h20v20H10L1 12Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m15 8 8 8m0-8-8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    back: '<path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    next: '<path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    tick: '<path d="m5 12.500 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>',
+    cross: '<path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/>',
+    sound: '<path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M16 8.500q3 3.500 0 7M19 5.500q6 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+    mute: '<path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>',
+    bulb: `<path d="M12 2a7 7 0 0 0-4 12.700c.700.600 1 1.300 1 2.300h6c0-1 .300-1.700 1-2.300A7 7 0 0 0 12 2Z" fill="${AMBER}"/><path d="M9.500 19.500h5M10.500 22h3" stroke="#6B7C8F" stroke-width="2" stroke-linecap="round"/>`,
+    flame: '<path d="M12.500 1.500c1 4 6.500 6.500 6.500 12.500a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500.200 1.800.900 2.800 2 3.300C9.500 7 10.500 4 12.500 1.500Z" fill="#FF7A45"/><path d="M12.200 12c.500 2 2.800 2.800 2.800 5a3 3 0 0 1-6 0c0-2.200 2.200-3 3.200-5Z" fill="#FFD25E"/>',
+    seed: '<path d="M12 22V11" stroke="#2E8B57" stroke-width="2.600" stroke-linecap="round"/><path d="M12 13C5 13 3 8 3 4c6 0 9 3 9 9Z" fill="#4CBF7B"/><path d="M12 11c0-5 3-8 9-8 0 5-3 8-9 8Z" fill="#2FA866"/>',
+    rocket: '<path d="M14 3c4-2 7-1 7-1s1 3-1 7l-7 7-5-5Z" fill="#E8EEF5" stroke="#5B7088" stroke-width="1.300"/><path d="M8 11 4 12l3-5 4-1ZM13 16l-1 4 5-3 1-4Z" fill="#F26B5B"/><circle cx="15.500" cy="8.500" r="2" fill="#4A90E2"/><path d="M7 15c-3 1-4 4-4 6 2 0 5-1 6-4Z" fill="#FFB938"/>',
+    del: '<path d="M8 5h13v14H8L2 12Z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="m11.500 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
   };
-  window.Pictures = { draw: (v) => draw[v.t](v), shape, icon, star, frog, scene, ui };
+  for (const k in ui) ui[k] = plain(24, 24, ui[k], 'ico');
+  ui.star = star(true);
+  const party = plain(24, 24, '<path d="M3 21 8 8l8 8Z" fill="#FFC53D" stroke="#E9A400" stroke-width="1.200" stroke-linejoin="round"/><path d="M13 7q0-4 3-5M16 9q3 0 5-3M17 13h4" fill="none" stroke="#F26B5B" stroke-width="1.800" stroke-linecap="round"/><circle cx="20" cy="17" r="1.300" fill="#4A90E2"/><circle cx="11" cy="4" r="1.300" fill="#35B889"/>', 'ico');
+
+  // The soft clouds, stars and doodles behind every screen.
+  const small = (x, y, r, c) => `<path d="${starD(x, y, r)}" fill="${c[0]}" stroke="${c[1]}" stroke-width="2" stroke-linejoin="round"/>`, gold = ['#FCE6AE', '#F0C75E'], mint = ['#D6EFEF', '#B5DDDD'];
+  const cloud = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M20 60a22 22 0 0 1 4-43 30 30 0 0 1 56-4 22 22 0 0 1 34 18 15 15 0 0 1-3 29Z" fill="#fff" stroke="#D9E6EC" stroke-width="2.500"/></g>`;
+  const scenery = `<div class="scenery" aria-hidden="true"><svg class="left" viewBox="0 0 200 800">${cloud(-46, 130, 1)}${small(76, 120, 11, mint)}${small(150, 500, 15, gold)}<g fill="none" stroke="#CFE0E4" stroke-width="3.500" stroke-linecap="round"><path d="M104 326q34-30 46-6 4 24-16 18-14-10 10-18 24-4 34 18"/><path d="m40 448 26-8M152 676l20 24m2-22-22 20"/><path d="M96 582q-40 6-36 40 6 26 26 14 8-16-16-22-20-2-36 10" stroke-dasharray="9 9"/></g></svg>
+    <svg class="right" viewBox="0 0 200 800">${cloud(128, 110, 1)}${small(104, 100, 12, gold)}${small(44, 500, 14, gold)}<g fill="none" stroke="#CFE0E4" stroke-width="3.500" stroke-linecap="round"><path d="m16 334 7-3 9 22 12-46h42M58 326h22M58 342h22M118 404l18 18m0-18-18 18"/><path d="M20 694q34 2 60-26 12-18-8-22 20 12 46-2" stroke-dasharray="9 9"/><path d="M128 612q18-8 18 6 0 10-10 10 14 0 12 14-6 12-22 6"/></g></svg></div>`;
+
+  window.Pictures = { draw: (v) => draw[v.t](v), kinds: Object.keys(draw), option, star, frog, logo, ui, party, scenery, starD, coin };
 })();

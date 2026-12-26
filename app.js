@@ -7,11 +7,17 @@
   const PRAISE = ['Spot on!', 'Well done!', 'You got it!', 'Brilliant!', 'That’s right!', 'Super work!'];
   // Face, lower edge and number colour of each stepping stone.
   const STONE = [['#CFE3F9', '#8DB4DE', '#2F6399'], ['#FBD9BF', '#E5A273', '#A85213'], ['#D3EFDC', '#8FCBA4', '#2A7A4B'], ['#FBEBB4', '#E3C05A', '#8A6400'], ['#DAD0F5', '#A995DE', '#5B41A6'], ['#CDEDEA', '#84C8C1', '#1C716A'], ['#F9D3DC', '#DE95A8', '#A63C5A']];
-  const TINT = ['#EAF3FD', '#FFF1E5', '#E9F7EE', '#FFF8E0', '#F2EDFD', '#E7F6F5', '#FDEEF2'];
+  // Light and dark shade of the number on each year's button, and the frame and panel of each topic card.
+  const YEAR_TILE = [['#7DB8EE', '#4A8FD6'], ['#FBAE74', '#EC8038'], ['#7FD095', '#46A663'], ['#FFD36E', '#EFAE2C'], ['#BE9AEE', '#8F61D2'], ['#62CBBD', '#2D9F92'], ['#F690A5', '#DF5F7C'], ['#8AA2EB', '#5670CB'], ['#FFA45F', '#EA7728']];
+  const PANEL = [['#B9D9F6', '#DAE8FA'], ['#B5DDEC', '#DBF0F5'], ['#B9E2C2', '#DFF3E3'], ['#F8DA9C', '#FFEFCB'], ['#D6C4F2', '#EAE1FB'], ['#F8DA9C', '#FFEFCB'], ['#D6C4F2', '#EAE1FB'], ['#BDD3F6', '#DCE9FC'], ['#F9C9B4', '#FFE5DA'], ['#B5E0DA', '#DCF2EE']];
   // Each stage of three years has a buddy, who follows the learner from screen to screen.
   // image is the full picture, hop the one that stands on the stones, face the round badge.
-  const STAGES = [['frog', 'Hop the Frog', 'Foundation Stage', '#2BA88F', '#E3F5EC', '#A9DCC6', UI.seed, 388, 220], ['fox', 'Felix the Fox', 'Explorer Stage', '#E8714A', '#FFEBE2', '#F5BDA6', UI.rocket, 367, 168], ['owl', 'Ollie the Owl', 'Mastery Stage', '#3F7FB8', '#E4EFFB', '#AECBEA', UI.star, 428, 196]]
-    .map(([id, name, stageLabel, accentColor, tint, edge, ico, w, hopW]) => ({ id, name, stageLabel, accentColor, tint, edge, ico, w, hopW, image: `mascots/${id}.webp`, hop: `mascots/${id}-hop.webp`, face: `mascots/${id}-face.webp` }));
+  // scene is the picture at the top of the stage's card, foot the two corners at its lower edge, and peek the buddy behind the topic cards.
+  const STAGES = [
+    { id: 'frog', name: 'Hop the Frog', stageLabel: 'Foundation Stage', ico: UI.seed, w: 484, hopW: 222, peekW: 351, look: '--ink:#17776B;--edge:#8FDCC6;--pale:#DDF7F0;--fill:#35A590;--rest:#C3EBE2' },
+    { id: 'fox', name: 'Felix the Fox', stageLabel: 'Explorer Stage', ico: UI.rocket, w: 387, hopW: 178, peekW: 320, look: '--ink:#C2401F;--edge:#F9A58F;--pale:#FEE9DF;--fill:#F0835F;--rest:#FBD3C6' },
+    { id: 'owl', name: 'Ollie the Owl', stageLabel: 'Mastery Stage', ico: UI.star, w: 471, hopW: 216, peekW: 384, look: '--ink:#2C4397;--edge:#93AEEC;--pale:#E4EDFE;--fill:#5B74D2;--rest:#CBD9F6' },
+  ].map((m) => ({ ...m, image: `mascots/${m.id}.webp`, hop: `mascots/${m.id}-hop.webp`, face: `mascots/${m.id}-face.webp`, scene: `mascots/${m.id}-scene.webp`, peek: `mascots/${m.id}-peek.webp`, foot: (side) => `<img class="foot-${side}" src="mascots/${m.id}-foot-${side}.webp" width="242" height="168" alt="">` }));
   const getStageMascot = (year) => STAGES[Math.floor((year - 1) / 3)];
   const buddy = () => getStageMascot(S.year);
   const fullPic = (m, cls) => `<img class="${cls}" src="${m.image}" width="${m.w}" height="480" alt="${m.name}">`;
@@ -33,24 +39,39 @@
   const threeStars = (n) => [0, 1, 2].map((i) => P.star(i < n)).join('');
 
   // ---- Screens ----
-  const pills = (year) => `<span class="chip" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
-  const streak = () => { const d = Progress.streak(); const face = `${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span>`; return Accounts.on ? `<button class="chip" data-acc="streak" aria-label="${plural(d, 'day')} in a row. Open the calendar">${face}</button>` : `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${face}</span>`; };
+  const pills = (year) => `<span class="chip gold" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
+  const streak = () => { const d = Progress.streak(); const face = `${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span>`; return Accounts.on ? `<button class="chip warm" data-acc="streak" aria-label="${plural(d, 'day')} in a row. Open the calendar">${face}</button>` : `<span class="chip warm" role="img" aria-label="${plural(d, 'day')} in a row">${face}</span>`; };
   const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
   const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
   const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
   const brand = '<img class="brand" src="brand/name.webp" width="640" height="188" alt="MathsRide">';
   const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar()}</div></div>`;
 
-  const yearCard = (y) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[(y.year - 1) % 7][0]}" data-year="${y.year}"><span class="block">${stone(y.year - 1, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; };
+  const yearCard = (y) => {
+    const n = Progress.yearStars(y), i = y.year - 1;
+    return `<button class="card" data-year="${y.year}"><span class="tile" style="--a:${YEAR_TILE[i][0]};--z:${YEAR_TILE[i][1]}" aria-hidden="true">${y.year}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small>${DOODLE[y.year] || ''}<span class="bar ${n ? 'on' : ''}"><i style="--p:${(n / 90) * 100}%">${n ? P.star() : ''}</i>${n ? P.star() : ''}<span><strong>${n}</strong> / 90</span></span></button>`;
+  };
+  // A small drawing on the first year of each stage.
+  const doodle = (s) => `<svg class="doodle" viewBox="0 0 84 52" aria-hidden="true" font-family="Fredoka" font-weight="700">${s}</svg>`;
+  const DOODLE = {
+    1: doodle('<text x="4" y="22" font-size="24" fill="#4A8FD6">1</text><text x="28" y="22" font-size="24" fill="#46A663">3</text><text x="16" y="49" font-size="24" fill="#DF5F7C">2</text><g stroke="#B93A3F" fill="#E45555"><path d="M66 8c-6-4-12 0-11 7 1 6 6 9 11 6 5 3 10 0 11-6 1-7-5-11-11-7Z"/><path d="M49 34c-6-4-12 0-11 7 1 6 6 9 11 6 5 3 10 0 11-6 1-7-5-11-11-7Z"/></g><path d="M66 8q0-4 4-6M49 34q0-4 4-6" fill="none" stroke="#46A255" stroke-width="3" stroke-linecap="round"/>'),
+    4: doodle('<g fill="none" stroke-linecap="round" stroke-width="7"><path d="m10 22 18 18M28 22 10 40" stroke="#8F61D2"/><path d="M40 13h18" stroke="#F0A63A" stroke-width="5"/></g><g fill="#F0A63A"><circle cx="49" cy="5" r="3.500"/><circle cx="49" cy="21" r="3.500"/></g><path d="m44 44 30-30 7 7-30 30Z" fill="#7CCB7F" stroke="#3F8F4C" stroke-width="2" stroke-linejoin="round"/><path d="m52 38 3 3m3-9 3 3m3-9 3 3" stroke="#2D7A3D" stroke-width="2" stroke-linecap="round"/>'),
+    7: doodle('<g fill="none" stroke="#4A6FC0" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 4-2 6 13L18 4h20"/><path d="M46 46h34M46 46 74 10"/><path d="M60 46a14 14 0 0 0-5-11"/></g><text x="21" y="27" font-size="19" fill="#4A6FC0">16</text>'),
+  };
+  const spark = (x, y, r) => `<path d="M${x} ${y - r}q${r * 0.18} ${r * 0.82} ${r} ${r}-${r * 0.82} ${r * 0.18}-${r} ${r}-${r * 0.18}-${r * 0.82}-${r}-${r} ${r * 0.82}-${r * 0.18} ${r}-${r}Z"/>`;
+  const headline = 'Pick your year and learn with your buddy!';
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><img class="ride" src="brand/logo.webp" width="480" height="279" alt=""><h1 class="logo" tabindex="-1"><img src="brand/name.webp" width="640" height="188" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span></button></div></div>${Accounts.strip()}
-    <div class="wrap"><header class="hero"><p>Pick your year and learn with your buddy!</p></header>
-    <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="--t:${m.tint};--e:${m.edge}" aria-labelledby="band${i}">${fullPic(m, 'buddy')}<h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><p>Buddy: ${m.name}</p></section>`).join('')}</nav></div>`;
+    return `<div class="top hometop"><div class="mark"><img class="ride" src="brand/logo.webp" width="480" height="279" alt=""><h1 class="logo" tabindex="-1"><img src="brand/name.webp" width="640" height="188" alt="MathsRide"></h1></div><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${Accounts.chips()}</div></div>${Accounts.strip()}
+    <div class="wrap"><svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
+    <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
   };
 
-  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}${Accounts.strip()}<div class="wrap"><div class="title"><span class="badge" style="--a:${buddy().accentColor};--t:${buddy().tint}">${facePic(buddy())}</span><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
-    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${TINT[i % 7]};--b:${STONE[i % 7][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(t.name)}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<em>${threeStars(s[l])}</em></span>`).join('')}</span></button>`; }).join('')}</nav></div>`;
+  const SMALL = /^(and|to|the|of|by|with|in|two|x|y|n)$/;
+  const capitals = (s) => s.split(' ').map((w, i) => (i && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
+  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${Accounts.strip()}
+    <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>10 topics, all open. Pick any one!</p></div></div>
+    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
 
   const picker = () => {
     const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);

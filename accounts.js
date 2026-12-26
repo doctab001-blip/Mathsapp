@@ -8,7 +8,6 @@
   const ICON = {
     cup: svg('<path d="M7 5H3c0 5 2 7 5 7M17 5h4c0 5-2 7-5 7" fill="none" stroke="#E9A400" stroke-width="2"/><path d="M6 3h12v6a6 6 0 0 1-12 0Z" fill="#FFC53D"/><path d="M11 14h2v4h-2Z" fill="#E9A400"/><path d="M7 18h10v3H7Z" fill="#B87B2A"/>'),
     bell: svg('<path d="M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" fill="#FFC53D" stroke="#E9A400" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.500 19a2.500 2.500 0 0 0 5 0Z" fill="#B87B2A"/>'),
-    down: svg('<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
     snow: svg('<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M12 6 9.500 3.500M12 6l2.500-2.500M12 18l-2.500 2.500M12 18l2.500 2.500" fill="none" stroke="#2F78C4" stroke-width="2" stroke-linecap="round"/>'),
     chest: (open) => svg(open ? '<path d="M3 9 5 3h14l2 6Z" fill="#8A5A20"/><path d="M5 9h14l-2-4H7Z" fill="#FFD25E"/><path d="M3 10h18v10H3Z" fill="#C98A3A"/><path d="M10 10h4v5h-4Z" fill="#FFC53D"/>' : '<path d="M3 11c0-5 3-6 5-6h8c2 0 5 1 5 6Z" fill="#B9C6D3"/><path d="M3 12h18v8H3Z" fill="#CBD5DF"/><path d="M10 10h4v5h-4Z" fill="#8496AB"/>'),
   };
@@ -192,13 +191,15 @@
     return true;
   };
   const unread = () => notices.filter((n) => !n.opened_at).length;
-  const strip = () => {
+  // The buttons for the top bar, and the invitation that sits under it while nobody is signed in.
+  const chips = () => {
     if (!on) return '';
-    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span>Leaderboard</span></button>`;
-    if (!user) return `<div class="accbar">${invite()}${cup}</div>`;
+    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span class="word">Leaderboard</span></button>`;
+    if (!user) return cup;
     const n = unread();
-    return `<div class="accbar">${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span>${ICON.down}</button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button></div>`;
+    return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
   };
+  const strip = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '');
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;
@@ -386,7 +387,7 @@
   };
 
   window.Accounts = {
-    on, start, strip, finished, settings, stopsPlay, drawResult, board: boardView, loadBoard,
+    on, start, strip, chips, finished, settings, stopsPlay, drawResult, board: boardView, loadBoard,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, get signedIn() { return !!user; },

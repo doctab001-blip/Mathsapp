@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
+  "buildCommand": "grep -q \"supabaseUrl: 'https://\" config.js || { echo 'Accounts are off in config.js, so this must not go live.'; exit 1; }",
   "outputDirectory": ".",
   "rewrites": [
     { "source": "/privacy.html", "destination": "/store/privacy.html" },

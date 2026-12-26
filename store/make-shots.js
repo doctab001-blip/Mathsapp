@@ -4,7 +4,8 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const url = 'file://' + path.join(root, 'index.html'), NAME = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'))).appName;
 // Name, screen in points, pixels per point, and the scenes to take (all of them when left out).
 // Google Play takes 9:16 for phones and tablets. For foldables it wants 1:1 and 4:3 unfolded, and 10:16 folded.
-const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 432, 768, 2.5], ['android-tablet', 720, 1280, 2],
+// Apple needs the medium iPhone (1206 x 2622). The large one is optional.
+const SIZES = [['iphone', 402, 874, 3], ['iphone-large', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 432, 768, 2.5], ['android-tablet', 720, 1280, 2],
   ['foldable-open-square', 840, 840, 2, [1, 2, 3]], ['foldable-open-wide', 1024, 768, 2, [1, 2, 8]], ['foldable-closed', 440, 704, 2.5, [1, 4]]];
 const SCENES = [
   { say: 'A buddy for every stage' },

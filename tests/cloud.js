@@ -17,8 +17,8 @@ let done = 0; const test = async (name, f) => { await f(); done++; console.log('
 const join = async (name, timezone = 'UTC') => {
   const c = client(), email = `${name}-${run}@example.com`;
   ok(await c.auth.signUp({ email, password: 'correct horse 9', options: { data: { timezone, guardian: true } } })); users.push(email);
-  let code; for (let i = 0; i < 40 && !code; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (messages.length) code = /\b\d{8}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).Text)[0]; else await new Promise((r) => setTimeout(r, 100)); }
-  ok(await c.auth.verifyOtp({ email, token: code, type: 'email' }));
+  let code; for (let i = 0; i < 40 && !code; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (messages.length) code = /token=([^&"]+)/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).HTML)[1]; else await new Promise((r) => setTimeout(r, 100)); }
+  ok(await c.auth.verifyOtp({ token_hash: code, type: 'signup' }));
   return Object.assign(c, { me: ok(await c.auth.getUser()).user.id, email });
 };
 const kid = async (c, display_name, year_group, on_leaderboard = true) => ok(await c.from('learner_profiles').insert({ parent_id: c.me, display_name, year_group, on_leaderboard }).select('*').single());
@@ -30,7 +30,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
   const a = await join('ana', 'Asia/Riyadh'), b = await join('ben');
   let sam;
 
-  await test('signing up by email code makes the parent account with the right time zone', async () => {
+  await test('opening the link in the sign-up email makes the parent account with the right time zone', async () => {
     const acc = ok(await a.from('parent_accounts').select('*'));
     assert.equal(acc.length, 1); assert.equal(acc[0].email, a.email); assert.equal(acc[0].timezone, 'Asia/Riyadh'); assert.equal(acc[0].notification_prefs.preferred_hour, 16); assert.deepEqual(['daily_reminder', 'streak_save', 'weekly_summary'].map((k) => acc[0].notification_prefs[k]), [false, false, false]); ok(await a.from('parent_accounts').update({ notification_prefs: { ...acc[0].notification_prefs, daily_reminder: true, streak_save: true, weekly_summary: true } }).eq('id', a.me));
   });

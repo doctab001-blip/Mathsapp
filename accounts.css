@@ -19,6 +19,8 @@ body.cloud .nocloud,body:not(.cloud) .cloudonly,body.signed #wipe{display:none}
 #accounts :is(input,select):focus-visible,#grownaccount :is(input,select):focus-visible{outline:4px solid #4A90E2;outline-offset:2px}
 #accounts label.check,#grownaccount label.check{grid-template-columns:auto 1fr;gap:12px;align-items:start;font-weight:600;color:var(--text);padding:6px 0;cursor:pointer}
 .check input{width:26px;height:26px;margin:0;accent-color:var(--teal)}
+#accounts .pin{max-width:8em;letter-spacing:.4em;-webkit-text-security:disc}
+#sent{margin:8px 0 0;color:var(--teal-dark);font-weight:800}#sent:empty{display:none}
 .row.small{gap:4px 18px;margin-top:12px}
 .oops{margin:12px 0 0;color:var(--coral-dark);font-weight:800}.oops:empty{display:none}
 .kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:4px}

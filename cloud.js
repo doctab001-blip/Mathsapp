@@ -10,12 +10,17 @@
     return {
       // Calls back now and after each sign-in or sign-out, with { id, email } or null.
       watch: (tell) => db.auth.onAuthStateChange((event, session) => { if (event !== 'TOKEN_REFRESHED') setTimeout(() => tell(session && { id: session.user.id, email: session.user.email })); }),
+      // Gives back true if the parent is signed in at once, false if they must open the link in the email first.
       async signUp(email, password, timezone) {
-        const { user } = ok(await db.auth.signUp({ email, password, options: { data: { timezone, guardian: true }, emailRedirectTo: home() } }));
+        const { user, session } = ok(await db.auth.signUp({ email, password, options: { data: { timezone, guardian: true }, emailRedirectTo: home() } }));
         // Supabase does not say outright that the address is taken. It returns a user with no identities.
         if (user && user.identities && !user.identities.length) throw new Error('already registered');
+        return !!session;
       },
+      // Sends the link that finishes a sign-up again.
+      resendLink: async (email) => { ok(await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: home() } })); },
       signIn: async (email, password) => { ok(await db.auth.signInWithPassword({ email, password })); },
+      // Only for a forgotten password.
       sendCode: async (email) => { ok(await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: home() } })); },
       checkCode: async (email, token) => { ok(await db.auth.verifyOtp({ email, token, type: 'email' })); },
       // Signs out the parent's other devices too, in case someone else knew the old password.

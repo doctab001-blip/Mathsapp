@@ -58,8 +58,8 @@
       <button class="btn teal">${up ? 'Create account' : 'Sign in'}</button></form>
       <div class="row small">${up ? '<button class="link" data-acc="in">I already have an account</button>' : '<button class="link" data-acc="code">Email me a code instead</button><button class="link" data-acc="up">Create an account</button>'}</div>`);
   };
-  const askCode = () => open('Sign in with a code', `<p>We will email you a 6-digit code. You don’t need your password.</p><form data-form="sendcode"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label><button class="btn teal">Email me a code</button></form>`);
-  const typeCode = () => open('Check your email', `<p>We sent a 6-digit code to <strong>${esc(email)}</strong>. It can take a minute to arrive.</p><form data-form="code"><label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label><button class="btn teal">Continue</button></form>`);
+  const askCode = () => open('Sign in with a code', `<p>We will email you a code. You don’t need your password.</p><form data-form="sendcode"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label><button class="btn teal">Email me a code</button></form>`);
+  const typeCode = () => open('Check your email', `<p>We sent a code to <strong>${esc(email)}</strong>. It can take a minute to arrive.</p><form data-form="code"><label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label><button class="btn teal">Continue</button></form>`);
 
   // ---- Children ----
   const zones = (now) => { let all = []; try { all = Intl.supportedValuesOf('timeZone'); } catch {} return [...new Set([now, 'UTC', ...all])].map((z) => `<option value="${esc(z)}" ${z === now ? 'selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join(''); };

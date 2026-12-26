@@ -23,10 +23,10 @@ You need [Node.js](https://nodejs.org), a copy of this repository, a web address
 
 In the Supabase dashboard, under **Authentication**:
 
-1. **Sign In / Providers, Email:** keep it on, keep **Confirm email** on, and set the shortest password to 8. Set the email code length to 6.
+1. **Sign In / Providers, Email:** keep it on, keep **Confirm email** on, and set the shortest password to 8. The email code can have 6 to 10 digits.
 2. **URL Configuration:** set the Site URL to the game's address, and add the same address to Redirect URLs.
 3. **SMTP settings:** connect Resend. Supabase's own email service sends only to your own team, [2 messages an hour](https://supabase.com/docs/guides/auth/auth-smtp), so real parents would get nothing. Resend needs a web domain you own.
-4. **Email templates:** for both **Confirm signup** and **Magic link**, paste in `supabase/templates/code.html`. It shows the 6-digit code that the app asks for.
+4. **Email templates:** for both **Confirm signup** and **Magic link**, paste in `supabase/templates/code.html`. It shows the code that the app asks for.
 
 ## 3. Connect the app
 

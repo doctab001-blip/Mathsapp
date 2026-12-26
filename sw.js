@@ -3,7 +3,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let n = {}; try { n = e.data.json(); } catch {}
-  e.waitUntil(self.registration.showNotification(n.title || 'Numbosphere', { body: n.body || '', icon: 'icons/icon-192.png', tag: n.id, data: { id: n.id } }));
+  e.waitUntil(self.registration.showNotification(n.title || 'MathsRide', { body: n.body || '', icon: 'icons/icon-192.png', tag: n.id, data: { id: n.id } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

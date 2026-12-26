@@ -57,7 +57,7 @@ function letter(n: Notice): Mail {
   return {
     subject: n.title,
     text: [...parts.map((p) => [p.head, ...p.lines].filter(Boolean).join('\n')), site(), off].join('\n\n'),
-    html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(n.title)}</h1>${parts.map((p) => `${p.head ? `<h2 style="font-size:18px">${safe(p.head)}</h2>` : ''}${p.lines.map((l) => `<p style="margin:4px 0">${safe(l)}</p>`).join('')}`).join('')}<p><a href="${safe(site())}" style="display:inline-block;margin:16px 0;padding:12px 22px;border-radius:12px;background:#0B7A75;color:#fff;text-decoration:none">Open Numbosphere</a></p><p style="font-size:13px;color:#5A6E8A">You can change or stop these emails in the app, under <a href="${safe(site())}/#/grown-ups">For Grown-Ups</a>.</p></div>`,
+    html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(n.title)}</h1>${parts.map((p) => `${p.head ? `<h2 style="font-size:18px">${safe(p.head)}</h2>` : ''}${p.lines.map((l) => `<p style="margin:4px 0">${safe(l)}</p>`).join('')}`).join('')}<p><a href="${safe(site())}" style="display:inline-block;margin:16px 0;padding:12px 22px;border-radius:12px;background:#0B7A75;color:#fff;text-decoration:none">Open MathsRide</a></p><p style="font-size:13px;color:#5A6E8A">You can change or stop these emails in the app, under <a href="${safe(site())}/#/grown-ups">For Grown-Ups</a>.</p></div>`,
   };
 }
 
@@ -66,20 +66,20 @@ function accountLetter(m: AccountMail): Mail {
   const remove = `Open the app, go to For Grown-Ups and choose Delete account. Or write to ${support} from this email address and we will do it for you.`;
   const day = m.closes_on && new Date(m.closes_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const [subject, lines] = m.kind === 'consent'
-    ? ['You agreed to a Numbosphere account', [
-        'Thank you for making a Numbosphere account. You told us you are the child’s parent or guardian and agreed to our privacy policy. This email is your record of that.',
+    ? ['You agreed to a MathsRide account', [
+        'Thank you for making a MathsRide account. You told us you are the child’s parent or guardian and agreed to our privacy policy. This email is your record of that.',
         'We store your email address, a scrambled password, your time zone, your reminder settings and messages, when you agreed, and when the account was last used. If you turn on notifications, we also store an address for that browser. For each child we store a first name or nickname, a made-up name for the leaderboard, school year, scores, stars, skills practised and days played.',
         'We use this to save progress, show scores and streaks, and send the reminders you choose. A child is on the leaderboard only if you turn that on, and other people see only the made-up name.',
         `You can change your mind at any time. Deleting the account ends your consent and removes everything about you and your children. ${remove}`,
         `Our privacy policy: ${site()}/#/privacy`,
         `If you did not make this account, please write to ${support} and we will delete it.`,
       ]]
-    : ['Your Numbosphere account will be deleted', [
+    : ['Your MathsRide account will be deleted', [
         `Nobody has used your account for 11 months. To protect your family’s information, we will delete the account and your children’s progress on or after ${day}.`,
         'To keep it, open the app while signed in before then. You don’t need to do anything else.',
         `To delete it sooner: ${remove}`,
       ]];
-  return { subject: subject as string, text: [...lines as string[], site()].join('\n\n'), html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(subject)}</h1>${(lines as string[]).map((l) => `<p>${safe(l)}</p>`).join('')}<p><a href="${safe(site())}">Open Numbosphere</a></p></div>` };
+  return { subject: subject as string, text: [...lines as string[], site()].join('\n\n'), html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(subject)}</h1>${(lines as string[]).map((l) => `<p>${safe(l)}</p>`).join('')}<p><a href="${safe(site())}">Open MathsRide</a></p></div>` };
 }
 
 async function mail(to: string | null, key: string, content: Mail) {

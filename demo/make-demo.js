@@ -6,4 +6,4 @@ for (const f of ['index.html', 'style.css', 'accounts.css', 'app.js', 'accounts.
 // The demo keeps its stars apart from the real game's.
 fs.writeFileSync(path.join(out, 'config.js'), fs.readFileSync(path.join(__dirname, 'demo-cloud.js'), 'utf8'));
 for (const f of ['progress.js', 'accounts.js']) fs.writeFileSync(path.join(out, f), fs.readFileSync(path.join(out, f), 'utf8').replace(/'hopscotch-/g, "'demo-hopscotch-"));
-fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('<title>Numbosphere</title>', '<title>Numbosphere: accounts demo</title>'));
+fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('<title>MathsRide</title>', '<title>MathsRide: accounts demo</title>'));

@@ -1,6 +1,6 @@
 {
   "appId": "com.frogstones.maths",
-  "appName": "Numbosphere",
+  "appName": "MathsRide",
   "webDir": "www",
   "backgroundColor": "#F8FCFB",
   "plugins": { "SystemBars": { "style": "LIGHT" } }

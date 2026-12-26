@@ -1,0 +1,15 @@
+node_modules/
+www/
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties
+shots/
+build/
+.env
+.env.local
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env

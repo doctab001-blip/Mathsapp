@@ -1,0 +1,22 @@
+{
+  "name": "stepping-stone-maths",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A maths practice game for Years 1 to 9",
+  "scripts": {
+    "www": "node store/make-www.js",
+    "sync": "npm run www && cap sync",
+    "check": "node tests/check.js 60"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.1",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

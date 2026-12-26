@@ -1,0 +1,9 @@
+// Copies the app into a folder with the pretend server in place of config.js. Run: node demo/make-demo.js <new folder>
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = process.argv[2];
+if (!out || fs.existsSync(out)) throw new Error('Give the name of a folder that does not exist yet.');
+fs.mkdirSync(out, { recursive: true });
+for (const f of ['index.html', 'style.css', 'accounts.css', 'app.js', 'accounts.js', 'cloud.js', 'progress.js', 'sound.js', 'pictures.js', 'icons.js', 'questions', 'fonts', 'mascots', 'icons', 'manifest.webmanifest']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+// The demo keeps its stars apart from the real game's.
+fs.writeFileSync(path.join(out, 'config.js'), fs.readFileSync(path.join(__dirname, 'demo-cloud.js'), 'utf8'));
+for (const f of ['progress.js', 'accounts.js']) fs.writeFileSync(path.join(out, f), fs.readFileSync(path.join(out, f), 'utf8').replace(/'hopscotch-/g, "'demo-hopscotch-"));
+fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace('<title>Stepping Stone Maths</title>', '<title>Stepping Stone Maths: accounts demo</title>'));

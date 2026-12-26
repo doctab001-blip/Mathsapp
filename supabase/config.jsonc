@@ -1,0 +1,27 @@
+{
+  // Settings for a local copy of Supabase (npx supabase start) and for deploying the function.
+  // The hosted project's Auth settings are listed in docs/accounts-setup.md.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "stepping-stone-maths",
+  "api": { "port": 55321, "schemas": ["public"], "max_rows": 1000 },
+  "db": { "port": 55322, "shadow_port": 55320, "major_version": 17, "seed": { "enabled": false } },
+  "studio": { "port": 55323 },
+  "local_smtp": { "port": 55324 },
+  "auth": {
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": ["http://127.0.0.1:3000/**"],
+    "minimum_password_length": 8,
+    "rate_limit": { "email_sent": 100, "sign_in_sign_ups": 100, "token_verifications": 100 },
+    "email": {
+      "enable_confirmations": true,
+      "max_frequency": "1s",
+      "otp_length": 6,
+      "template": {
+        "confirmation": { "subject": "Confirm your Stepping Stone Maths account", "content_path": "./supabase/templates/code.html" },
+        "magic_link": { "subject": "Your Stepping Stone Maths sign-in code", "content_path": "./supabase/templates/code.html" }
+      }
+    }
+  },
+  // The function checks its own secret, because the hourly job is not a signed-in person.
+  "functions": { "send-notifications": { "verify_jwt": false } }
+}

@@ -1,22 +1,60 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<title>Hopscotch Maths</title>
-<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A frog hops along numbered hopscotch stones as they answer. Soft cream and mint look with white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
+<title>Stepping Stone Maths</title>
+<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A buddy for each stage, Hop the Frog, Felix the Fox or Ollie the Owl, hops along numbered stones as they answer. Soft cream and mint look with white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F8FCFB">
+<link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="accounts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head><body>
 <div id="scenery"></div>
 <main id="app"></main>
 <div id="confetti" aria-hidden="true"></div>
 <dialog id="grown" aria-labelledby="growntitle">
 <h2 id="growntitle">For grown-ups</h2>
+<div id="grownaccount" class="cloudonly"></div>
 <p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p>
 <p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
 <p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
-<p>There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
-<div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
+<p class="nocloud">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
+<div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
 <p id="wiped" role="status"></p>
+</dialog>
+<dialog id="privacy" aria-labelledby="privacytitle">
+<h2 id="privacytitle">Privacy policy</h2>
+<div id="policy" class="nocloud">
+<p>Last updated 26 December 2026.</p>
+<p><strong>We do not collect any personal information.</strong> This is true for children and for adults. There is no account and no sign-up. The game never asks for a name, age, email address, photo or location.</p>
+<p><strong>What stays on the device.</strong> The game keeps stars, the day streak, how well each skill is going and the sound setting. These stay on the phone, tablet or computer you play on. We cannot see them. If you use your device’s own backup, Apple or Google may include them in it.</p>
+<p><strong>Nothing is shared.</strong> There are no adverts, no tracking, no analytics and no links to other sites. The game sends no information to us or to anyone else.</p>
+<p><strong>Reading aloud.</strong> The “Read question” button uses the voice built into your device.</p>
+<p><strong>Deleting progress.</strong> Open “For grown-ups” and choose “Clear all progress”, or delete the app.</p>
+<p><strong>Changes.</strong> If this policy ever changes, the new version and its date will appear here.</p>
+<p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
+</div>
+<div id="policycloud" class="cloudonly">
+<p>Last updated 26 December 2026.</p>
+<p><strong>Playing without an account.</strong> The game asks for nothing. Stars and progress stay on the device.</p>
+<p><strong>What an account stores.</strong> A parent or guardian makes the account. We store:</p>
+<ul><li>the parent’s email address, a scrambled password, the time zone, the reminder settings, when you agreed to this policy and when the account was last used</li><li>for each child: a first name or nickname, a made-up name for the leaderboard, school year, finished rounds, XP, stars, skills practised and the days played</li><li>the reminders we sent, and an address for this browser if you turn on notifications</li></ul>
+<p>We never ask for a child’s surname, birthday, photo, email or location.</p>
+<p><strong>Why.</strong> We use this to save progress on every device, show scores and streaks, and send the reminders you choose. There are no adverts and no tracking, and we do not sell anything about you.</p>
+<p><strong>The leaderboard.</strong> A child is on it only if the parent ticks the box. The app gives each child a made-up name, such as Speedy Otter. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. Other people who use the app never see the nickname. You can take your child off at any time.</p>
+<p><strong>Who holds it.</strong> Supabase stores the data for us. Resend delivers our emails: sign-in codes, your record of consent, reminders and notices about your account. If you turn on notifications, your browser’s maker (such as Google, Apple or Mozilla) delivers them, and cannot read them.</p>
+<p><strong>Your consent.</strong> After you sign up, we email you a record of what you agreed to. You can withdraw your consent at any time by deleting the account.</p>
+<p><strong>How long.</strong> We keep it while you use the account. If nobody uses the account for 12 months, we delete it and everything in it. We email you a warning at least 30 days before. If a sign-up is never confirmed, we delete it after 30 days.</p>
+<h3 id="delete-account">Delete your account</h3>
+<p>To delete your Stepping Stone Maths account in the app, sign in, open “For grown-ups” and choose “Delete account”. To remove only one child, choose “Edit” next to their name, then “Remove this child”.</p>
+<p>If you don’t have the app, write to vitalcaredx@gmail.com from your account’s email address and ask us to delete your Stepping Stone Maths account.</p>
+<p>Deleting removes your email address, your children’s profiles, scores, stars, streaks and leaderboard places, and your reminder settings. It cannot be undone.</p>
+<p><strong>Reading aloud.</strong> The “Read question” button uses the voice built into your device.</p>
+<p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
+</div>
+<div class="row"><button class="btn teal" id="privacyclose">Close</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="asktext">
 <h2 id="asktext"></h2>
@@ -36,5 +74,8 @@
 <script src="icons.js"></script>
 <script src="progress.js"></script>
 <script src="sound.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="accounts.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -2,7 +2,8 @@
 // It answers each question, some of them wrongly first, and looks for layout faults.
 // Needs Playwright. Run: node tests/screens.js [year]
 const { chromium } = require('playwright'), path = require('path');
-const url = 'file://' + path.join(__dirname, '..', 'index.html');
+const http = require('http'), fs = require('fs'), root = path.join(__dirname, '..'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => q.url === '/favicon.ico' ? r.writeHead(204).end() : fs.readFile(path.join(root, path.normalize(q.url)), (e, d) => (e ? r.writeHead(404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(q.url)] || 'text/plain' }).end(d))));
 const ONLY = +process.argv[2] || 0;
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1032, 1376], [1440, 900], [1280, 720]];
 
@@ -67,7 +68,8 @@ const playAll = (years) => {
 };
 
 (async () => {
-  const browser = await chromium.launch(); let faults = 0;
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`, browser = await chromium.launch(); let faults = 0;
   await Promise.all(SIZES.map(async ([width, height]) => {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }), errors = [];
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

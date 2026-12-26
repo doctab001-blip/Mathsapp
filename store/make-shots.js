@@ -19,6 +19,7 @@ const SCENES = [
     await frame.goto(url); await frame.evaluate(() => document.fonts.ready);
     for (const [i, s] of SCENES.entries()) {
       const top = Math.round(h * 0.13), side = Math.round(w * 0.055), page = await browser.newPage({ viewport: { width: w - 2 * side, height: h - top }, deviceScaleFactor: k, reducedMotion: 'reduce' });
+      await page.route('**/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.MathsConfig = {};' })); // Accounts off: no sign-up prompt in the pictures, and the live accounts are never touched.
       await page.addInitScript(() => { window.claude = { hot: { snapshot: (f) => { window.state = f; }, data: null } }; });
       await page.goto(url);
       await page.evaluate(() => { let n = 5; const luck = () => (n = (n * 16807) % 2147483647) / 2147483647; Math.random = luck; for (const y of Maths.YEARS) y.topics.slice(0, 7).forEach((t) => [0, 1, 2].forEach((l) => { if (luck() < 0.75 - l * 0.25) { Progress.finished(t.id, l, 1 + Math.ceil(luck() * 2), 80); Object.keys(t.levels[l]).forEach((k) => { for (let j = 0; j < 9; j++) Progress.answered(t.id, k, luck() < 0.85); }); } })); });
@@ -46,7 +47,7 @@ const SCENES = [
     }
   }));
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 } }); await page.goto(url);
-  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:26px"><div style="display:flex;align-items:flex-end">${['frog', 'fox', 'owl'].map((b) => `<img src="mascots/${b}.webp" style="height:${b === 'frog' ? 250 : 208}px;margin:0 -8px">`).join('')}</div><div style="font:600 58px/1.05 Fredoka;color:#1D3461;white-space:nowrap">${name}<p style="font:700 28px/1.3 Nunito;margin-top:12px">Maths for Years 1 to 9</p></div></div>`; return Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]); }, NAME);
+  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:26px"><div style="display:flex;align-items:flex-end">${['frog', 'fox', 'owl'].map((b) => `<img src="mascots/${b}.webp" style="height:${b === 'frog' ? 250 : 208}px;margin:0 -8px">`).join('')}</div><div style="font:600 58px/1.05 Fredoka;color:#1D3461;white-space:nowrap"><img src="brand/name.webp" alt="${name}" style="width:350px;display:block"><p style="font:700 28px/1.3 Nunito;margin-top:12px;text-align:center">Maths for Years 1 to 9</p></div></div>`; return Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]); }, NAME);
   await page.screenshot({ path: path.join(OUT, 'google-play-banner.png') });
   await browser.close();
 })();

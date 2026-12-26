@@ -7,7 +7,8 @@ adb shell am start -W -n com.frogstones.maths/.MainActivity
 sleep 20
 adb exec-out screencap -p > shots/android-home.png
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${size%x*}; h=${size#*x}
-adb shell input tap $((w / 2)) $((h / 2)); sleep 3
+# The first year card is about three quarters of the way down.
+adb shell input tap $((w / 2)) $((h * 74 / 100)); sleep 3
 adb exec-out screencap -p > shots/android-tapped.png
 adb shell input keyevent BACK; sleep 3
 adb exec-out screencap -p > shots/android-back.png

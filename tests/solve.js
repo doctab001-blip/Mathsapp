@@ -44,7 +44,31 @@ const right = (v) => { // the missing side or angle of a right-angled triangle
 };
 const asked = (v) => ['a', 'b', 'c'].find((k) => v[k] === 'x');
 
+// The area of a shape on unit squares, counted square by square.
+const squares = (v, part) => { let n = 0; for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) { const inB = x >= v.w - (v.cw || 0); if (!(inB && y < (v.ch || 0)) && (!part || inB === (part === 'B'))) n++; } return n; };
+const holds = (e) => { const [l, r] = e.split(' = '); return near(ev(l), ev(r)); };
+// The four × and ÷ facts for three numbers, however they are ordered.
+const familyOf = (trio) => { const [a, b, n] = sorted(nums(trio)); if (a * b !== n) throw new Error('not a family'); return [`${a} × ${b} = ${n}`, `${b} × ${a} = ${n}`, `${n} ÷ ${a} = ${b}`, `${n} ÷ ${b} = ${a}`]; };
+
 module.exports = [
+  // ---- Year 4: three factors, dividing and split shapes ----
+  [/^True or false\? (.+)$/, (m) => (holds(m[1]) ? 'true' : 'false')],
+  [/^(\(.+|\d+ × \(.+) = (.*\?.*)$/, (m) => { if (m[2] === '?') return ev(m[1]); for (let n = 0; n < 100; n++) if (near(ev(m[1]), ev(m[2].replace('?', n)))) return n; }],
+  [/needs (\d+) bags with (\d+) (\w+) in each\. \w+ already has (\d+) \3\. How many more|^(\d+) friends need (\d+) (\w+) each\. They already have (\d+) \7\. How many more/, (m) => (m[1] || m[5]) * (m[2] || m[6]) - (m[4] || m[8])],
+  [/is filling (\d+) crates\. Each crate has (\d+) boxes, and each box needs (\d+) (\w+)\. \w+ already has (\d+) \4\. How many more/, (m) => m[1] * m[2] * m[3] - m[5]],
+  [/^(\d+) counters are in (\d+) equal rows\. \1 ÷ \2 = \?/, (m, v) => { if (v.rows !== +m[2] || v.rows * v.cols !== +m[1]) throw new Error('picture does not match'); return v.cols; }, 'dots'],
+  [/^Which division matches this picture/, (m, v) => (o) => { const [n, d, k] = nums(o); return n === v.rows * v.cols && holds(o) && (d === v.rows || d === v.cols); }, 'dots'],
+  [/^Which 4 facts can you build with (.+)\?/, (m) => (o) => { const f = familyOf(m[1]), given = o.replace(/\u00a0/g, ' ').split(', '); return given.length === 4 && f.every((x) => given.includes(x)); }],
+  [/^Which fact finishes the family for (.+)\?/, (m, v) => familyOf(m[1]).find((f) => !v.list.includes(f)), 'eqs'],
+  [/^Finish the fact family for (.+)\./, (m, v) => { const f = familyOf(m[1]), gap = v.list.find((x) => x.includes('?')), whole = f.find((x) => !v.list.includes(x)); return whole.split(' ')[gap.split(' ').indexOf('?')]; }, 'eqs'],
+  [/^What is the area of this rectangle\?/, (m, v, q) => { if (q.unit !== `sq ${v.unit}`) throw new Error('unit'); return squares(v); }, 'units'],
+  [/^Which is the right area for this rectangle/, (m, v) => `${squares(v)} sq ${v.unit}`, 'units'],
+  [/^(\w+) says the area is (\d+) (.+)\. What did \1 get wrong/, (m, v) => { const n = +m[2] === squares(v), u = m[3] === `sq ${v.unit}`; if (!n && !u) throw new Error('two mistakes'); return n && u ? 'nothing' : n ? 'the unit' : 'the number'; }, 'units'],
+  [/^The area is (\d+) sq (\w+)\. How long is the missing side/, (m, v, q) => { if (v.area !== +m[1] || v.unit !== m[2] || q.unit !== m[2]) throw new Error('picture does not match'); return v.area / v.known; }, 'side'],
+  [/has an area of (\d+) sq (\w+)\. It is (\d+) \2 (?:wide|long)\. What is its (?:width|length)/, (m, v, q) => { if (q.unit !== m[2]) throw new Error('unit'); return m[1] / m[3]; }],
+  [/^What is the area of Rectangle ([AB])\?/, (m, v) => squares(v, m[1]), 'units'],
+  [/^(?:Add Rectangles A and B|Split this shape into two)/, (m, v, q) => { if (q.unit !== `sq ${v.unit}`) throw new Error('unit'); return squares(v); }, 'units'],
+  [/^Which sum gives the area of this shape/, (m, v) => (o) => near(ev(o), squares(v)), 'units'],
   // ---- Pictures of numbers, Years 1 and 2 ----
   [/^How many(\?| altogether\?)/, (m, v) => (v.t === 'plates' ? v.g * v.n : v.n), 'count blocks plates'],
   [/^How many groups\?/, (m, v) => v.g, 'plates'],

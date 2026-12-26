@@ -11,5 +11,7 @@ Open `index.html` in a browser. There is no build step.
 - `fonts/`: Fredoka and Nunito, with their licences.
 
 ## Checks
+For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/screens.js 4`.
+
 - `node tests/check.js` makes rounds for every topic, level and length, works out each answer again from the words and picture alone, and prints a table of question counts for all 90 topics.
 - `node tests/screens.js` plays every topic and level in a browser at phone, tablet and laptop sizes and looks for layout faults. It needs Playwright.

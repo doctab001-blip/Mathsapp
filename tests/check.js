@@ -1,10 +1,10 @@
-// Checks the question makers. Run: node tests/check.js [rounds of each level]
+// Checks the question makers. Run: node tests/check.js [rounds of each level] [year]
 // Every question is solved again here from its words and picture alone. Then come the other
 // rules: one right choice, no repeats, every sub-skill used, answers that can be typed.
 require('../questions/core.js');
 for (let y = 1; y <= 9; y++) require(`../questions/year${y}.js`);
 const { evaluate, near } = require('./maths.js'), RULES = require('./solve.js');
-const M = globalThis.Maths, ROUNDS = +process.argv[2] || 60, bad = new Map(), counts = [];
+const M = globalThis.Maths, ROUNDS = +process.argv[2] || 60, ONLY = +process.argv[3] || 0, bad = new Map(), counts = [];
 let questions = 0;
 const fail = (id, why, q) => { const k = `${id}: ${why}`; if (!bad.has(k)) bad.set(k, { n: 0, q }); bad.get(k).n++; };
 const plain = (s) => String(s).replace(/ (cm|m|km)$/, '');
@@ -15,6 +15,7 @@ const agrees = (want, got) => {
 };
 
 for (const { year, topics } of M.YEARS) {
+  if (ONLY && year !== ONLY) continue;
   if (topics.length !== 10) fail(`Year ${year}`, `${topics.length} topics`);
   for (const topic of topics) {
     counts.push([year, topic.name, ...[0, 1, 2].map((l) => M.countFor(topic, l)), topic.levels.reduce((n, l) => n + Object.keys(l).length, 0)]);

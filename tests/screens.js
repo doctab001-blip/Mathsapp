@@ -1,8 +1,9 @@
 // Plays every topic and level in a real browser at several screen sizes.
 // It answers each question, some of them wrongly first, and looks for layout faults.
-// Needs Playwright. Run: node tests/screens.js
+// Needs Playwright. Run: node tests/screens.js [year]
 const { chromium } = require('playwright'), path = require('path');
 const url = 'file://' + path.join(__dirname, '..', 'index.html');
+const ONLY = +process.argv[2] || 0;
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1440, 900], [1280, 720]];
 
 const playAll = (years) => {
@@ -69,11 +70,11 @@ const playAll = (years) => {
     await page.goto(url); await page.evaluate(() => document.fonts.ready);
     const years = await page.evaluate(() => Maths.YEARS.map((y) => ({ year: y.year, topics: y.topics.map((t) => ({ id: t.id })) })));
     let asked = 0; const bad = {}, tall = {};
-    for (const y of years) { const r = await page.evaluate(`(${playAll})(${JSON.stringify([y])})`); asked += r.asked; Object.assign(bad, r.bad); Object.assign(tall, r.tall); }
+    for (const y of years.filter((k) => !ONLY || k.year === ONLY)) { const r = await page.evaluate(`(${playAll})(${JSON.stringify([y])})`); asked += r.asked; Object.assign(bad, r.bad); Object.assign(tall, r.tall); }
     const list = [...errors, ...Object.entries(bad).map(([k, n]) => `${k} (${n})`)]; faults += list.length;
     console.log(`${width}x${height}: ${asked} questions played, ${list.length} faults, ${Object.keys(tall).length} topics where a child scrolls to reach the last answer`);
     list.slice(0, 25).forEach((x) => console.log('  ' + x));
-    if (process.argv[2]) console.log('  ', Object.entries(tall).sort((a, b) => b[1] - a[1]).map((x) => x.join(' ')).join(', '));
+    if (process.argv[3]) console.log('  ', Object.entries(tall).sort((a, b) => b[1] - a[1]).map((x) => x.join(' ')).join(', '));
   }));
   await browser.close(); process.exit(faults ? 1 : 0);
 })();

@@ -153,8 +153,9 @@
     if (!Accounts.on) return;
     if (location.hash === BOARD) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
     else if (S.view === 'board') go('home');
-    if (location.hash === '#/grown-ups' && !grown.open) openGrown();
-    if (location.hash === '#/privacy' && !document.getElementById('privacy').open) document.getElementById('privacy').showModal();
+    // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
+    const open = { '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
+    if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
   const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };

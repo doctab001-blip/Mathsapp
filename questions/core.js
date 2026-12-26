@@ -168,7 +168,7 @@
     const [title, names] = r.pick(SETS), vals = [];
     while (vals.length < 4) { const v = r.int(1, max) * step - (half && step % 2 === 0 && r.flip() ? step / 2 : 0); if (!vals.includes(v)) vals.push(v); }
     const rows = names.map((label, i) => ({ label, v: vals[i] })), visual = { t: kind, title, rows, step, max: max * step };
-    const [a, b] = r.shuffle(rows).slice(0, 2).sort((p, q) => q.v - p.v), key = title + ask + a.label + b.label + vals;
+    const [a, b] = r.shuffle(rows).slice(0, 2).sort((p, q) => q.v - p.v), key = title + ask + (ask === 'read' ? a.label : ['more', 'total'].includes(ask) ? a.label + b.label : '') + vals;
     const look = kind === 'picto' && step > 1 ? `Each circle stands for ${step}.` : kind === 'bars' ? 'Read across from the top of the bar.' : kind === 'tally' ? 'Each bundle is 5.' : 'Find the right row.';
     const base = { visual, key, wrong: [a.v, b.v, a.v + step], ...more };
     if (ask === 'read') return num(`How many for ${a.label}?`, a.v, { ...base, hint: look, explain: `${a.label} shows ${a.v}.`, wrong: [a.v + step, a.v - step, b.v] });

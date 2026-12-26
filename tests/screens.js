@@ -1,0 +1,80 @@
+// Plays every topic and level in a real browser at several screen sizes.
+// It answers each question, some of them wrongly first, and looks for layout faults.
+// Needs Playwright. Run: node tests/screens.js [year]
+const { chromium } = require('playwright'), path = require('path');
+const url = 'file://' + path.join(__dirname, '..', 'index.html');
+const ONLY = +process.argv[2] || 0;
+const SIZES = [[360, 640], [390, 844], [820, 1180], [1440, 900], [1280, 720]];
+
+const playAll = (years) => {
+  const app = document.getElementById('app'), $ = (s) => app.querySelector(s), bad = {}, tall = {}, S = () => window.state();
+  let asked = 0;
+  const note = (what) => { const k = `${S().topic || S().view} L${S().level ?? '-'}: ${what}`; bad[k] = (bad[k] || 0) + 1; };
+  const look = () => {
+    if (document.documentElement.scrollWidth > innerWidth) note(`sideways scroll ${document.documentElement.scrollWidth - innerWidth}`);
+    for (const b of app.querySelectorAll('button')) {
+      if (!b.offsetParent) continue;
+      const r = b.getBoundingClientRect();
+      if (r.width < 43.5 || r.height < 43.5) note(`small button "${b.textContent.slice(0, 20)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (!b.querySelector('.ribbon') && b.scrollWidth > b.clientWidth + 1) note(`text cut off in button "${b.textContent.slice(0, 30)}"`);
+      if (r.left < -0.5 || r.right > innerWidth + 0.5) note(`button off screen "${b.textContent.slice(0, 20)}"`);
+    }
+    const board = $('.board');
+    if (board) for (const el of board.querySelectorAll('h2,.vis>*,.entry')) { const a = el.getBoundingClientRect(), b = board.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) note(`${el.tagName} wider than the card`); }
+    const m = app.textContent.match(/undefined|NaN|null|\[object|\^\{|\^\(|\$\{/); if (m) note(`stray text ${m[0]}`);
+  };
+  for (const y of years) {
+    $(`[data-year="${y.year}"]`).click(); look();
+    for (const t of y.topics) for (let l = 0; l < 3; l++) {
+      $(`[data-topic="${t.id}"]`).click(); look();
+      $(`[data-length="${['full', 'extended', 'quick'][l]}"]`).click(); $(`[data-level="${l}"]`).click();
+      const n = S().qs.length;
+      for (let i = 0; i < n; i++) {
+        const q = S().qs[i], miss = i % 3 === 2 ? (i % 2 ? 2 : 1) : 0;
+        if ($('.track').getAttribute('aria-label') !== `Question ${i + 1} of ${n}`) note('wrong question number');
+        if ((n <= 12 ? app.querySelectorAll('.stone1') : app.querySelectorAll('.segs i')).length !== n) note('wrong number of steps on the track');
+        look();
+        const low = Math.max(...[...app.querySelectorAll('.opts button,.pad button')].map((b) => b.getBoundingClientRect().bottom + scrollY)) - innerHeight;
+        if (low > 0) tall[t.id] = Math.max(tall[t.id] || 0, Math.round(low));
+        const put = (v) => {
+          if (q.options) return app.querySelectorAll('.opts button')[q.options.indexOf(v)].click();
+          for (const c of String(v).replace('-', '−').replace(/,/g, '')) { const k = $(`[data-key="${c}"]`); if (!k) return note(`no key for "${c}"`); k.click(); }
+          $('[data-key=go]').click();
+        };
+        const wrong = q.options ? q.options.filter((o) => o !== q.answer) : ['9876', '9875'];
+        if (i % 4 === 1) { $('[data-hint]').click(); look(); if (!$('.steps li')) note('empty hint'); }
+        for (let k = 0; k < miss && !$('[data-next]'); k++) { put(wrong[k % wrong.length]); look(); }
+        if (!$('[data-next]')) put(q.answer);
+        look();
+        const want = miss === 0 ? 'star' : miss === 1 && !(q.options && q.options.length === 2) ? 'ok' : 'miss';
+        if (S().marks[i] !== want) note(`marked ${S().marks[i]}, expected ${want}: ${q.prompt} [${q.answer}]`);
+        asked++;
+        if (!$('[data-next]')) { note('no next button'); return { bad, asked, tall }; }
+        $('[data-next]').click();
+      }
+      look();
+      if (S().view !== 'end') note('no end screen');
+      app.querySelector('.end [data-topics]').click();
+    }
+    $('[data-home]').click(); look();
+  }
+  return { bad, asked, tall };
+};
+
+(async () => {
+  const browser = await chromium.launch(); let faults = 0;
+  await Promise.all(SIZES.map(async ([width, height]) => {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }), errors = [];
+    page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.addInitScript(() => { window.claude = { hot: { snapshot: (f) => { window.state = f; }, data: null } }; });
+    await page.goto(url); await page.evaluate(() => document.fonts.ready);
+    const years = await page.evaluate(() => Maths.YEARS.map((y) => ({ year: y.year, topics: y.topics.map((t) => ({ id: t.id })) })));
+    let asked = 0; const bad = {}, tall = {};
+    for (const y of years.filter((k) => !ONLY || k.year === ONLY)) { const r = await page.evaluate(`(${playAll})(${JSON.stringify([y])})`); asked += r.asked; Object.assign(bad, r.bad); Object.assign(tall, r.tall); }
+    const list = [...errors, ...Object.entries(bad).map(([k, n]) => `${k} (${n})`)]; faults += list.length;
+    console.log(`${width}x${height}: ${asked} questions played, ${list.length} faults, ${Object.keys(tall).length} topics where a child scrolls to reach the last answer`);
+    list.slice(0, 25).forEach((x) => console.log('  ' + x));
+    if (process.argv[3]) console.log('  ', Object.entries(tall).sort((a, b) => b[1] - a[1]).map((x) => x.join(' ')).join(', '));
+  }));
+  await browser.close(); process.exit(faults ? 1 : 0);
+})();

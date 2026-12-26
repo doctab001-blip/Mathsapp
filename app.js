@@ -217,6 +217,9 @@
     Progress.clear(); settle(); wiped.textContent = 'All progress is cleared.';
     if (S.view === 'play') drawPills(); else show();
   });
+  const privacy = document.getElementById('privacy');
+  document.getElementById('privacyopen').addEventListener('click', () => privacy.showModal());
+  document.getElementById('privacyclose').addEventListener('click', () => privacy.close());
   document.getElementById('askno').addEventListener('click', () => ask.close());
   document.getElementById('scenery').innerHTML = P.scenery;
 

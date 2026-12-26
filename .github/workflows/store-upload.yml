@@ -1,4 +1,4 @@
-# Makes the signed builds for the stores. It runs only when someone starts it by hand, and never
+# Makes the builds for the stores. It runs only when someone starts it by hand, and never
 # releases anything. Setup: docs/store-upload.md
 name: Store upload
 on:
@@ -15,11 +15,14 @@ env:
   # Each upload needs a higher number than the last.
   BUILD_NUMBER: ${{ github.run_number }}
 jobs:
+  # Builds the Android app without signing it, and puts the file on the store-build branch.
+  # It is signed outside GitHub, so the upload key is never stored here.
   google:
-    if: inputs.store == 'Google' && github.ref == 'refs/heads/main'
+    if: inputs.store == 'Google'
     runs-on: ubuntu-latest
-    environment: stores
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,19 +30,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci && npm run check && npm run sync
-      - name: Build the signed app
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - run: ./gradlew bundleRelease --console=plain
+        working-directory: android
+      - name: Put the file on the store-build branch
         run: |
-          test -n "$KEYSTORE" || { echo "Add the Google secrets first. See docs/store-upload.md"; exit 1; }
-          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
-          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          cd android && ./gradlew bundleRelease --console=plain
-      - uses: actions/upload-artifact@v4
-        with: { name: 'google-play-${{ github.run_number }}', path: android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: error, retention-days: 7 }
-      - if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+          mkdir out && cd out && git init -q -b store-build
+          cp ../android/app/build/outputs/bundle/release/app-release.aab "mathsride-$BUILD_NUMBER-unsigned.aab"
+          git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Android build $BUILD_NUMBER from $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" store-build
   # Sends the build to App Store Connect, where it waits in TestFlight. It does not submit it for review.
   apple:
     if: inputs.store == 'Apple' && github.ref == 'refs/heads/main'

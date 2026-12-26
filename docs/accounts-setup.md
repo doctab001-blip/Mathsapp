@@ -97,7 +97,7 @@ rollback;
 
 **See the timed jobs:** `select jobname, schedule, active from cron.job;`
 
-**Take an unsuitable nickname off the board:** `update learner_profiles set board_blocked = true where display_name = 'THE NAME';`
+**Take a child off the board, for example for made-up scores:** `update learner_profiles set board_blocked = true where board_name = 'THE NAME ON THE BOARD';`
 
 ## How scoring is protected, and its limit
 

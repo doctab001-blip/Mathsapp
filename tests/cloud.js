@@ -45,8 +45,8 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
     ok(await a.from('learner_profiles').delete().eq('id', (await kid(a, 'عمر', 2, false)).id));
   });
   await test('a parent cannot write XP, stars, streaks, scores or notices', async () => {
-    for (const col of ['total_xp', 'weekly_xp', 'total_stars', 'current_streak', 'longest_streak', 'streak_freezes', 'last_active_date', 'week_start', 'board_blocked', 'public_id', 'mascot_id', 'parent_id', 'imported_at'])
-      await refused(a.from('learner_profiles').update({ [col]: { last_active_date: today(), week_start: today(), board_blocked: true, public_id: randomUUID(), mascot_id: 'owl', parent_id: b.me, imported_at: null }[col] ?? 2 }).eq('id', sam.id).select(), `update ${col}`);
+    for (const col of ['total_xp', 'weekly_xp', 'total_stars', 'current_streak', 'longest_streak', 'streak_freezes', 'last_active_date', 'week_start', 'board_blocked', 'public_id', 'mascot_id', 'board_name', 'parent_id', 'imported_at'])
+      await refused(a.from('learner_profiles').update({ [col]: { last_active_date: today(), week_start: today(), board_blocked: true, public_id: randomUUID(), mascot_id: 'owl', board_name: 'Real Name', parent_id: b.me, imported_at: null }[col] ?? 2 }).eq('id', sam.id).select(), `update ${col}`);
     await refused(a.from('learner_profiles').insert({ parent_id: a.me, display_name: 'Cheat', year_group: 1, total_xp: 9999 }).select(), 'insert with XP');
     await refused(a.from('score_events').insert({ id: randomUUID(), learner_id: sam.id, year_group: 4, topic_id: 'y4-round', difficulty: 'easy', correct_count: 1, total_questions: 1, xp_awarded: 999, stars_awarded: 1 }).select(), 'insert score');
     await refused(a.from('notification_logs').insert({ parent_id: a.me, type: 'streak_save', channel: 'in_app', title: 'x', body: 'x', local_day: today() }).select(), 'insert notice');
@@ -62,6 +62,13 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
     r = ok(await play(a, sam.id, { level: 'hard', right: 15, total: 15 })); assert.equal(r.xp, 375);
     const k = await row(a, sam.id); assert.deepEqual([k.total_xp, k.weekly_xp, k.total_stars, k.last_active_date], [705, 705, 9, today('Asia/Riyadh')]);
     assert.equal(ok(await a.from('score_events').select('*').eq('learner_id', sam.id)).length, 5);
+  });
+  await test('a parent can ask for another made-up name, only for their own child, and names never repeat', async () => {
+    const got = ok(await a.rpc('change_board_name', { p_learner_id: sam.id })); assert.notEqual(got, sam.board_name); assert.equal((await row(a, sam.id)).board_name, got); sam.board_name = got; assert.equal(ok(await client().from('public_leaderboard').select('display_name').eq('learner_id', sam.public_id).single()).display_name, got);
+    await refused(b.rpc('change_board_name', { p_learner_id: sam.id }), 'renaming another child'); await refused(client().rpc('change_board_name', { p_learner_id: sam.id }), 'a guest renaming');
+    assert(!/p\.display_name/.test(sql(`select pg_get_viewdef('public_leaderboard')`)));
+    // 3,200 children is more than the 1,600 plain names, so some must get a number.
+    assert.match(sql(`begin; insert into auth.users (id, email, aud, role) select gen_random_uuid(), 'n' || g || '@board.test', 'authenticated', 'authenticated' from generate_series(1, 400) g; insert into learner_profiles (parent_id, display_name, year_group, mascot_id) select id, 'x', 1, 'frog' from auth.users, generate_series(1, 8) where email like 'n%@board.test'; select 'unique=' || (count(*) = count(distinct board_name) and count(*) >= 3200) from learner_profiles; rollback`), /unique=true/);
   });
   await test('the same round sent twice counts once', async () => {
     const k = await kid(b, 'Twice', 1), round = randomUUID(), args = { topic: 'y1-count', round };
@@ -88,6 +95,8 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
     await refused(b.from('learner_profiles').update({ display_name: 'Hacked' }).eq('id', sam.id).select(), 'renaming'); await refused(b.from('learner_profiles').delete().eq('id', sam.id).select(), 'deleting');
     const seen = ok(await client().from('public_leaderboard').select('*').eq('learner_id', sam.public_id)); assert.equal(seen.length, 1);
     assert.deepEqual(Object.keys(seen[0]).sort(), ['current_streak', 'display_name', 'learner_id', 'mascot_id', 'total_rank', 'total_stars', 'total_xp', 'total_year_rank', 'weekly_rank', 'weekly_xp', 'weekly_year_rank', 'year_group']);
+    assert.equal(seen[0].display_name, sam.board_name); assert(/^[A-Z][a-z]+ [A-Z][a-z]+( \d+)?$/.test(sam.board_name)); assert(!/"Sam"/.test(JSON.stringify(seen)));
+    await refused(client().from('public_leaderboard').select('*').eq('display_name', 'Sam'), 'finding a nickname on the board');
     assert(!JSON.stringify(seen).includes(sam.id) && !JSON.stringify(seen).includes(a.me));
   });
 
@@ -123,7 +132,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
   });
   await test('ranks are right, ties share a place, and last week’s XP does not count', async () => {
     ok(await b.from('learner_profiles').delete().eq('parent_id', b.me)); const ids = {}; for (const [n, xp, year] of [['Aa', 900, 8], ['Bb', 700, 8], ['Cc', 700, 8], ['Dd', 100, 8]]) { ids[n] = await kid(b, n + run.slice(-3), year); sql(`update learner_profiles set weekly_xp = ${xp}, total_xp = ${xp} where id = '${ids[n].id}'`); }
-    const rank = async () => Object.fromEntries(ok(await client().from('public_leaderboard').select('*').in('learner_id', Object.values(ids).map((k) => k.public_id))).map((r) => [r.display_name.slice(0, 2), r]));
+    const who = Object.fromEntries(Object.entries(ids).map(([n, k]) => [k.public_id, n])), rank = async () => Object.fromEntries(ok(await client().from('public_leaderboard').select('*').in('learner_id', Object.values(ids).map((k) => k.public_id))).map((r) => [who[r.learner_id], r]));
     let r = await rank(); assert(r.Bb.weekly_year_rank === r.Cc.weekly_year_rank && r.Aa.weekly_year_rank < r.Bb.weekly_year_rank && r.Dd.weekly_year_rank === r.Bb.weekly_year_rank + 2);
     sql(`update learner_profiles set week_start = week_start - 7 where id = '${ids.Aa.id}'`); r = await rank(); assert.equal(r.Aa.weekly_xp, 0); assert.equal(r.Aa.total_xp, 900);
     sql(`update learner_profiles set board_blocked = true where id = '${ids.Bb.id}'`); assert(!(await rank()).Bb);

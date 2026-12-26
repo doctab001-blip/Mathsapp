@@ -68,10 +68,10 @@
       <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
       <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
       ${first ? `<label>Time zone<select name="zone">${zones(zoneHere())}</select><small>So the streak changes at your own midnight.</small></label>` : ''}
-      <label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Show this nickname on the leaderboard. Anyone who opens the app can see the nickname, year, XP, stars and streak.</span></label>
+      <label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'}. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. They never see the nickname.</span></label>
       ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} already earned on this device.</span></label>` : ''}
       <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
-      ${k ? '<div class="row small"><button class="link danger" data-acc="remove">Remove this child</button></div>' : ''}`);
+      ${k ? '<div class="row small"><button class="link" data-acc="rename">Pick another made-up name</button><button class="link danger" data-acc="remove">Remove this child</button></div>' : ''}`);
   };
   const switcher = () => open('Who is playing?', `<div class="kids">${kids.map((k) => `<button class="card" data-acc="kid" data-id="${k.id}" aria-pressed="${k === kid}">${face(k.mascot_id)}<b>${esc(k.display_name)}</b><small>Year ${k.year_group}</small></button>`).join('')}</div><div class="row small"><button class="link" data-acc="add">Add a child</button>${kid ? `<button class="link" data-acc="edit" data-id="${kid.id}">Edit ${esc(kid.display_name)}</button>` : ''}</div>`);
   const swap = (k) => { const i = kids.findIndex((x) => x.id === k.id); if (i < 0) kids.push(k); else kids[i] = k; if (!kid || kid.id === k.id) kid = k; };
@@ -217,7 +217,7 @@
     if (!account) { el.innerHTML = '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'; return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> ${more}</span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
-    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group} · ${k.on_leaderboard ? 'On the leaderboard' : 'Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
+    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group} · ${k.on_leaderboard ? `${esc(k.board_name)} on the leaderboard` : 'Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
       <h3>Reminders</h3><p>No child gets more than two a day.</p>
       ${tick('daily_reminder', 'Daily reminder', 'if your child has not played yet.')}${tick('streak_save', 'Streak alert', 'two hours before quiet time, for streaks of 2 days or more.')}${tick('weekly_summary', 'Weekly summary', 'by email on Sunday evening.')}
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
@@ -232,6 +232,7 @@
   const act = {
     close: () => box.close(), up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, code: askCode, privacy: () => document.getElementById('privacy').showModal(),
     who: switcher, add: () => { grown().close(); kidForm(); }, edit: (d) => { grown().close(); kidForm(kids.find((k) => k.id === d.id)); }, kid: (d) => { box.close(); return choose(kids.find((k) => k.id === d.id)); },
+    async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
       const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();

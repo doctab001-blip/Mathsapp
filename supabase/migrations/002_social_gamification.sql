@@ -63,11 +63,13 @@ create table public.learner_profiles (
   public_id uuid not null unique default gen_random_uuid(),
   -- One word, so a full name does not fit. No email or web address either.
   display_name text not null check (char_length(display_name) between 1 and 16 and display_name !~ '[[:space:]@./\\:<>&"#]' and display_name !~ '[0-9]{4}'),
+  -- The only name strangers see, such as Speedy Otter. The database picks it, so it can never be a real name.
+  board_name text not null unique,
   year_group int not null check (year_group between 1 and 9),
   mascot_id text not null check (mascot_id in ('frog', 'fox', 'owl')),
   -- A grown-up turns this on. Until then the child is not on the board.
   on_leaderboard boolean not null default false,
-  -- For the app's owner only: takes an unsuitable nickname off the board.
+  -- For the app's owner only: takes a child off the board, for example after made-up scores.
   board_blocked boolean not null default false,
   total_xp int not null default 0 check (total_xp >= 0),
   weekly_xp int not null default 0 check (weekly_xp >= 0),
@@ -166,11 +168,28 @@ create function private.tidy_parent() returns trigger language plpgsql set searc
 begin new.timezone := private.safe_timezone(new.timezone); return new; end $$;
 create trigger tidy before update on public.parent_accounts for each row execute function private.tidy_parent();
 
+-- 1,600 friendly names. If one is taken it tries again, and after ten tries it adds a number.
+create function private.new_board_name() returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  a text[] := string_to_array('Speedy Happy Brave Clever Sunny Jolly Gentle Lucky Mighty Bouncy Bright Merry Swift Cosy Daring Dancing Fearless Friendly Giggly Golden Graceful Humming Jumping Kind Leaping Lively Magic Nimble Playful Proud Quick Shiny Silver Singing Smiling Sparkly Splashy Starry Super Whizzy', ' ');
+  b text[] := string_to_array('Otter Panda Koala Tiger Lion Zebra Giraffe Penguin Dolphin Turtle Rabbit Badger Beaver Hedgehog Squirrel Hamster Puffin Robin Parrot Toucan Falcon Eagle Swan Seal Whale Octopus Starfish Seahorse Crab Bee Ladybird Butterfly Dragonfly Kangaroo Camel Llama Alpaca Gecko Meerkat Lemur', ' ');
+  made text;
+begin
+  -- One at a time, so two children can never be given the same name.
+  perform pg_advisory_xact_lock(hashtext('maths_board_name'));
+  for i in 1..200 loop
+    made := a[1 + floor(random() * array_length(a, 1))] || ' ' || b[1 + floor(random() * array_length(b, 1))] || case when i > 10 then ' ' || (10 + floor(random() * 990))::int else '' end;
+    exit when not exists (select 1 from public.learner_profiles where board_name = made);
+  end loop;
+  return made;
+end $$;
+
 create function private.tidy_learner() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   new.mascot_id := private.stage_mascot(new.year_group);
   new.updated_at := now();
   if tg_op = 'INSERT' then
+    new.board_name := private.new_board_name();
     perform 1 from public.parent_accounts where id = new.parent_id for update;
     if (select count(*) from public.learner_profiles where parent_id = new.parent_id) >= 8 then raise exception 'too_many_profiles'; end if;
   end if;
@@ -213,10 +232,11 @@ grant all on public.parent_accounts, public.learner_profiles, public.score_event
 -- ---------- Leaderboard ----------
 
 -- This view reads past the row rules on purpose, so it lists each safe column by name.
+-- Its display_name is the made-up board name. The child's nickname never leaves the family.
 -- It works out this week's XP from week_start, so the board is right even if the Monday job is late.
 create view public.public_leaderboard with (security_barrier = true) as
 with board as (
-  select p.public_id as learner_id, p.display_name, p.year_group, p.mascot_id, p.total_xp,
+  select p.public_id as learner_id, p.board_name as display_name, p.year_group, p.mascot_id, p.total_xp,
     case when p.week_start = private.week_of(now()) then p.weekly_xp else 0 end as weekly_xp,
     p.total_stars,
     case when p.last_active_date >= (now() at time zone a.timezone)::date - case when p.streak_freezes > 0 then 2 else 1 end then p.current_streak else 0 end as current_streak
@@ -363,6 +383,17 @@ begin
   return true;
 end $$;
 
+-- Gives a child a different made-up name. The parent can ask again, but nobody can type one.
+create function public.change_board_name(p_learner_id uuid) returns text language plpgsql security definer set search_path = '' as $$
+declare made text;
+begin
+  perform 1 from public.learner_profiles where id = p_learner_id and parent_id = auth.uid() for update;
+  if not found then raise exception 'profile_not_found' using errcode = '42501'; end if;
+  made := private.new_board_name();
+  update public.learner_profiles set board_name = made where id = p_learner_id;
+  return made;
+end $$;
+
 create function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
@@ -478,7 +509,8 @@ revoke all on function public.submit_quiz_score(uuid, uuid, text, text, int, int
 grant execute on function public.submit_quiz_score(uuid, uuid, text, text, int, int), public.import_progress(uuid, jsonb, jsonb, int, date), public.save_push_subscription(text, text, text), public.delete_my_account() to authenticated;
 grant execute on function public.claim_due_notifications(timestamptz, int) to service_role;
 revoke all on function public.seen(), public.account_emails_due(timestamptz), public.account_email_sent(uuid, text) from public, anon, authenticated;
-grant execute on function public.seen() to authenticated;
+revoke all on function public.change_board_name(uuid) from public, anon;
+grant execute on function public.seen(), public.change_board_name(uuid) to authenticated;
 grant execute on function public.account_emails_due(timestamptz), public.account_email_sent(uuid, text) to service_role;
 
 -- ---------- Timed jobs ----------

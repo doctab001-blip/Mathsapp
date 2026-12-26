@@ -28,6 +28,7 @@
       kids: async () => ok(await db.from('learner_profiles').select('*').order('created_at')),
       addKid: async (kid) => ok(await db.from('learner_profiles').insert({ ...kid, parent_id: (await me()).id }).select('*').single()),
       saveKid: async (id, patch) => ok(await db.from('learner_profiles').update(patch).eq('id', id).select('*').single()),
+      newBoardName: async (id) => ok(await db.rpc('change_board_name', { p_learner_id: id })),
       removeKid: async (id) => { ok(await db.from('learner_profiles').delete().eq('id', id)); },
 
       progress: async (id) => ok(await db.from('learner_progress').select('topic_id,difficulty,stars,best_percent').eq('learner_id', id)),

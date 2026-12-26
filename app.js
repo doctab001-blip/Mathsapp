@@ -154,6 +154,7 @@
     if (location.hash === BOARD) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
     else if (S.view === 'board') go('home');
     if (location.hash === '#/grown-ups' && !grown.open) openGrown();
+    if (location.hash === '#/privacy' && !document.getElementById('privacy').open) document.getElementById('privacy').showModal();
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
   const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };

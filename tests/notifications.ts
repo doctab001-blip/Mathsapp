@@ -46,7 +46,7 @@ mailUp = true; await send([{ ...nudge, type: 'weekly_parent_digest', title: 'Thi
 const m = JSON.parse(to('resend')[0].body.toString()); check(m.text.includes('3 rounds finished') && m.text.includes('80% right') && m.text.includes('Number 2 in Year 4') && m.text.includes('Lily, Year 7\nNo rounds') && !m.html.includes('<b>Sam'), 'the weekly email has rounds, accuracy, streak and place');
 account = [{ id: 'p1', kind: 'consent', email: 'p@example.com', closes_on: null }, { id: 'p2', kind: 'closing', email: 'q@example.com', closes_on: '2028-03-04' }];
 r = await send([]); const mails = to('resend').map((c) => JSON.parse(c.body.toString()));
-check(r.body.account === 2 && /nickname, school year/.test(mails[0].text) && /ends your consent/.test(mails[0].text) && mails[0].text.includes('vitalcaredx@gmail.com'), 'the consent email says what is stored and how to withdraw');
+check(r.body.account === 2 && /nickname, school year/.test(mails[0].text) && /ends your consent/.test(mails[0].text) && mails[0].text.includes('vitalcaredx@gmail.com') && mails[0].text.includes('https://maths.example/#/privacy') && /when you agreed.*last used.*address for that browser/.test(mails[0].text), 'the consent email says what is stored and how to withdraw');
 check(mails[1].text.includes('on or after 4 March 2028') && to('account_email_sent').length === 2, 'the warning email names the date, and sent emails are marked');
 mailUp = false; r = await send([]); check(r.body.account === 0 && to('account_email_sent').length === 0, 'a failed account email is not marked, so it is tried again');
 Deno.exit(0);

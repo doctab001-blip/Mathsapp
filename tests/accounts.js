@@ -55,6 +55,7 @@ const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { m
       update learner_profiles p set weekly_xp = x.n * 45 + 120, total_xp = x.n * 210 + 300, current_streak = x.n % 12, last_active_date = current_date from (select id, row_number() over (order by created_at, id) n from learner_profiles where parent_id in (select id from auth.users where email like '%@board.test')) x where x.id = p.id`);
 
     await page.goto(url); await page.locator('.invite').waitFor(); await look('guest-home');
+    await page.goto(url + '#/privacy'); await page.locator('#policycloud').waitFor(); assert.equal(await page.locator('#policy').isVisible(), false); await page.locator('#privacyclose').click(); step('the privacy link in emails opens the policy');
     await round(4, 'y4-round', 0); assert.equal(await page.locator('#result .invite').count(), 1); await look('guest-finish'); step('a guest can play and sees the invitation');
     await page.locator('#result [data-acc=up]').click(); await look('sign-up');
     await page.fill('[name=email]', parent); await page.fill('[name=password]', 'correct horse 9'); await page.check('[name=adult]'); await page.locator('[data-form=up] .btn').click();

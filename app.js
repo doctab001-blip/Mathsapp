@@ -158,7 +158,7 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay()) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----
@@ -260,7 +260,7 @@
     if (saved?.v === 2 && saved.view) S = saved; show();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', 'board'].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ year: () => S.year, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
   const hot = window.claude?.hot;

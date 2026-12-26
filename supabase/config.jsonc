@@ -17,8 +17,8 @@
       "max_frequency": "1s",
       "otp_length": 8,
       "template": {
-        "confirmation": { "subject": "Confirm your MathsRide account", "content_path": "./supabase/templates/code.html" },
-        "magic_link": { "subject": "Your MathsRide sign-in code", "content_path": "./supabase/templates/code.html" }
+        "confirmation": { "subject": "Confirm your MathsRide account", "content_path": "./supabase/templates/confirm.html" },
+        "magic_link": { "subject": "Your MathsRide code", "content_path": "./supabase/templates/code.html" }
       }
     }
   },

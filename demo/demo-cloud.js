@@ -13,7 +13,7 @@
   const enter = async (email) => { user = { id: 'demo', email: email || 'parent@example.com' }; setTimeout(() => tell(user)); }, find = (k) => kids.find((x) => x.id === k), leave = async () => { user = null; setTimeout(() => tell(null)); };
 
   window.MathsConfig = { cloud: async () => ({
-    watch(f) { tell = f; enter(); }, signUp: enter, signIn: enter, sendCode: async () => {}, checkCode: enter, savePassword: async () => {}, signOut: leave,
+    watch(f) { tell = f; enter(); }, signUp: async (e) => { enter(e); return true; }, resendLink: async () => {}, signIn: enter, sendCode: async () => {}, checkCode: enter, savePassword: async () => {}, signOut: leave,
     async deleteAccount() { kids = []; notices = []; await leave(); },
     seen: async () => {}, account: async () => copy(account), saveAccount: async (p) => copy(Object.assign(account, p)), kids: async () => copy(kids),
     async addKid(k) { const x = child(k.display_name, k.year_group, { on_leaderboard: k.on_leaderboard }); kids.push(x); return copy(x); },

@@ -68,6 +68,7 @@ The migration already set up the hourly job (`0 * * * *`). It does nothing until
 
 **Good to know**
 
+- Reminders are off until a parent ticks them under For Grown-Ups.
 - Each parent turns on browser notifications under For Grown-Ups. Until then, reminders come by email.
 - On an iPhone or iPad, web notifications work only after the parent adds the website to the Home Screen.
 - The App Store and Google Play versions cannot receive web push. Parents who use those get email. Real app notifications there need extra work.

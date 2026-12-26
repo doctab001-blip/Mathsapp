@@ -1,5 +1,5 @@
 # MathsRide
-A maths practice game for Years 1 to 9, following England's national curriculum. Each year has 10 topics, and each topic has three levels: Easy, Medium and Hard. It works without signing up. An optional parent account adds saving across devices, a leaderboard, streak Freezes and reminders.
+A maths practice game for Years 1 to 9, following England's national curriculum. Each year has 10 topics, and each topic has three levels: Easy, Medium and Hard. On the website and in the Android app, a grown-up makes a free account before a child can play. The iPhone and iPad app works without one. `config.js` has a switch for each. An account adds saving across devices, a leaderboard, streak Freezes and reminders.
 
 Open `index.html` in a browser. There is no build step.
 

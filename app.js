@@ -158,7 +158,7 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay()) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----
@@ -230,7 +230,7 @@
     else if ('board' in d) go('board', { year: S.year || Accounts.boardYear() });
   });
   addEventListener('keydown', (e) => {
-    if (S.view !== 'play' || S.phase === 'done' || ask.open || grown.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     const q = S.qs[S.i];
     if (q.options) { const b = /^[1-6]$/.test(e.key) && $(`[data-opt="${e.key - 1}"]:not(:disabled)`); if (b) answer(q.options[e.key - 1]); return; }
     if (/^[\d.]$/.test(e.key)) key(e.key);
@@ -259,7 +259,7 @@
   const boot = (saved) => {
     if (saved?.v === 2 && saved.view) S = saved; show();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
-    const refresh = () => { if (['home', 'topics', 'picker', 'board'].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); if (grown.open) Accounts.settings(); };
+    const refresh = () => { if (['home', 'topics', 'picker', 'board'].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
     Accounts.start({ year: () => S.year, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };

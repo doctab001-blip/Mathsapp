@@ -17,7 +17,7 @@ let done = 0; const test = async (name, f) => { await f(); done++; console.log('
 const join = async (name, timezone = 'UTC') => {
   const c = client(), email = `${name}-${run}@example.com`;
   ok(await c.auth.signUp({ email, password: 'correct horse 9', options: { data: { timezone, guardian: true } } })); users.push(email);
-  let code; for (let i = 0; i < 40 && !code; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (messages.length) code = /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).Text)[0]; else await new Promise((r) => setTimeout(r, 100)); }
+  let code; for (let i = 0; i < 40 && !code; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (messages.length) code = /\b\d{8}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).Text)[0]; else await new Promise((r) => setTimeout(r, 100)); }
   ok(await c.auth.verifyOtp({ email, token: code, type: 'email' }));
   return Object.assign(c, { me: ok(await c.auth.getUser()).user.id, email });
 };
@@ -32,7 +32,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
 
   await test('signing up by email code makes the parent account with the right time zone', async () => {
     const acc = ok(await a.from('parent_accounts').select('*'));
-    assert.equal(acc.length, 1); assert.equal(acc[0].email, a.email); assert.equal(acc[0].timezone, 'Asia/Riyadh'); assert.equal(acc[0].notification_prefs.preferred_hour, 16);
+    assert.equal(acc.length, 1); assert.equal(acc[0].email, a.email); assert.equal(acc[0].timezone, 'Asia/Riyadh'); assert.equal(acc[0].notification_prefs.preferred_hour, 16); assert.deepEqual(['daily_reminder', 'streak_save', 'weekly_summary'].map((k) => acc[0].notification_prefs[k]), [false, false, false]); ok(await a.from('parent_accounts').update({ notification_prefs: { ...acc[0].notification_prefs, daily_reminder: true, streak_save: true, weekly_summary: true } }).eq('id', a.me));
   });
   await test('children get the buddy for their stage and start off the leaderboard', async () => {
     sam = ok(await a.from('learner_profiles').insert({ parent_id: a.me, display_name: 'Sam', year_group: 4 }).select('*').single());
@@ -124,10 +124,10 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
     for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'Asia/Kolkata']) { ok(await b.from('parent_accounts').update({ timezone: zone }).eq('id', b.me)); const k = await kid(b, 'Zone', 3, false); ok(await play(b, k.id, { topic: 'y3-place' })); assert.equal((await row(b, k.id)).last_active_date, today(zone)); }
     ok(await b.from('parent_accounts').update({ timezone: 'Mars/Base' }).eq('id', b.me)); assert.equal(ok(await b.from('parent_accounts').select('timezone').single()).timezone, 'UTC');
   });
-  await test('guest stars and streak move into the account once, with no XP', async () => {
+  await test('guest stars move into the account, later ones too, with no XP, and the streak only once', async () => {
     const k = await kid(b, 'Guest', 5, false), args = { p_learner_id: k.id, p_stars: { 'y5-place': [3, 0, 1], fake: [3, 3, 3], 'y4-round': [9, 'x', 2] }, p_best: { 'y5-place': [95, null, 40] }, p_streak: 4, p_last: today('UTC', 1) };
     assert.equal(ok(await b.rpc('import_progress', args)), true); let n = await row(b, k.id); assert.deepEqual([n.total_stars, n.total_xp, n.current_streak], [6, 0, 4]);
-    assert.equal(ok(await b.rpc('import_progress', { ...args, p_stars: { 'y5-place': [3, 3, 3] } })), false); assert.equal((await row(b, k.id)).total_stars, 6);
+    assert.equal(ok(await b.rpc('import_progress', { ...args, p_stars: { 'y5-place': [1, 2, 0] }, p_streak: 9 })), true); n = await row(b, k.id); assert.deepEqual([n.total_stars, n.total_xp, n.current_streak], [8, 0, 4]);
     assert.equal(ok(await play(b, k.id, { topic: 'y5-place' })).current_streak, 5); assert.equal(ok(await b.from('streak_days').select('*').eq('learner_id', k.id)).length, 5);
   });
   await test('ranks are right, ties share a place, and last week’s XP does not count', async () => {

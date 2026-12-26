@@ -22,7 +22,7 @@ const open = (body: Buffer) => {
 let due: unknown[] = [], account: unknown[] = [], calls: { url: string; method: string; headers: Headers; body: Buffer }[] = [], mailUp = true;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const req = new Request(input, init), url = req.url; calls.push({ url, method: req.method, headers: req.headers, body: Buffer.from(await req.arrayBuffer()) });
-  if (url.includes('/rpc/function_settings')) return Response.json({ EMAIL_FROM: 'Hop <hop@example.com>', SITE_URL: 'https://wrong.example' });
+  if (url.includes('/rpc/function_settings')) return Response.json({ REMINDER_SECRET: 'let-me-in', EMAIL_FROM: 'Hop <hop@example.com>', SITE_URL: 'https://wrong.example' });
   if (url.includes('/rpc/claim_due')) { const d = due; due = []; return Response.json(d); }
   if (url.includes('/rpc/account_emails_due')) return Response.json(account);
   if (url.includes('gone')) return new Response(null, { status: 410 });
@@ -33,8 +33,10 @@ const send = async (list: unknown[], secret = 'let-me-in') => { due = list; call
 const nudge = { id: 'n1', type: 'routine_nudge', title: 'Maths time for Sam', body: 'Felix spotted a bonus XP round!', email: 'p@example.com', devices: null as unknown, digest: null as unknown };
 const to = (part: string) => calls.filter((c) => c.url.includes(part));
 
-check((await send([nudge], 'wrong')).status === 401 && calls.every((c) => c.url.includes('/rpc/function_settings')), 'a wrong secret does nothing');
-check((await send([], 'wrong')).status === 401 && calls.length === 0, 'the settings are not read on every call');
+Deno.env.delete('REMINDER_SECRET');
+const ask = (secret: string) => handler(new Request('https://x.test', { method: 'POST', headers: { 'x-reminder-secret': secret } })).then((x) => x.status);
+check((await Promise.all([ask('wrong'), ask('let-me-in')])).join() === '401,200', 'two calls at once on a fresh start both wait for the settings'); calls = [];
+check((await send([nudge], 'wrong')).status === 401 && calls.length === 0, 'a wrong secret does nothing, and the settings are not read again');
 let r = await send([{ ...nudge, devices: [device('https://fcm.googleapis.com/fcm/send/abc')] }]);
 check(r.body.web_push === 1 && to('resend').length === 0, 'push goes first, with no email as well');
 const p = to('fcm')[0]; check(open(p.body).title === nudge.title && open(p.body).id === 'n1', 'a browser can open the encrypted message');

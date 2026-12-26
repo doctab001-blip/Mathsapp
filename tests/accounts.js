@@ -1,0 +1,103 @@
+// Plays the whole account journey in a real browser against a real local Supabase:
+// guest play, sign-up, stars moving in, scoring, going offline, two children, leaderboard, calendar, settings, deletion.
+// Needs Playwright and "npx supabase start". Run: node tests/accounts.js [folder for pictures]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { execFileSync } = require('child_process');
+const root = path.join(__dirname, '..'), OUT = process.argv[2], MAIL = 'http://127.0.0.1:55324', DB = 'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
+const bin = process.env.SUPABASE_BIN, env = JSON.parse(execFileSync(bin || 'npx', [...(bin ? [] : ['supabase']), 'status', '-o', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+const sql = (q) => execFileSync('psql', [DB, '-qtAX', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(/^\/$/, '/index.html'); if (f === '/config.js') return r.writeHead(200, { 'content-type': 'text/javascript' }).end(`window.MathsConfig=${JSON.stringify({ supabaseUrl: env.API_URL, supabaseKey: env.PUBLISHABLE_KEY, vapidPublicKey: 'BNgL8nZQ2vJ3m1o9XH8XkqZ3V1rX0p8S0f7wM2p6cVJ8b0Q4x1Yk9Zt5uE6oR7sT8iU9wA0dF1gH2jK3lL4zX5c' })}`); fs.readFile(path.join(root, path.normalize(f)), (e, d) => (e ? r.writeHead(f === '/favicon.ico' ? 204 : 404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'text/plain' }).end(d))); });
+const SIZES = [[360, 640], [390, 844], [820, 1180], [1440, 900]], run = Date.now().toString(36), parent = `parent-${run}@example.com`;
+const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=to:${to}`)).json(); if (messages.length > after) return /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json()).Text)[0]; await new Promise((r) => setTimeout(r, 100)); } throw new Error('no email came'); };
+
+(async () => {
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce', timezoneId: 'Asia/Riyadh' }), page = await context.newPage(), errors = [], faults = [];
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()));
+  await page.addInitScript(() => { window.claude = { hot: { snapshot: (f) => { window.state = f; }, data: null } }; });
+  const step = (s) => console.log('  ok  ' + s), text = (s) => page.locator(s).innerText();
+  // Looks for layout faults at every size, and takes a picture if asked.
+  const look = async (name) => {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      for (const f of await page.evaluate(() => {
+        const bad = [], dlg = [...document.querySelectorAll('dialog[open]')].pop(), area = dlg || document.getElementById('app');
+        if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways scroll'); if (dlg && dlg.scrollWidth > dlg.clientWidth + 1) bad.push('dialog scrolls sideways');
+        for (const b of area.querySelectorAll('button:not(.check .link),select,input:not([type=checkbox])')) { if (!b.offsetParent) continue; const r = b.getBoundingClientRect(), n = (b.textContent || b.name).trim().slice(0, 24); if (r.height < 43.5 || r.width < 43.5) bad.push(`small "${n}" ${Math.round(r.width)}x${Math.round(r.height)}`); if (b.tagName === 'BUTTON' && b.scrollWidth > b.clientWidth + 1 && !b.matches('.bell')) bad.push(`cut off "${n}"`); if (r.left < -0.5 || r.right > innerWidth + 0.5) bad.push(`off screen "${n}"`); }
+        const m = area.textContent.match(/undefined|NaN|null|\[object/); if (m) bad.push(`stray text ${m[0]}`);
+        return bad;
+      })) faults.push(`${name} ${width}x${height}: ${f}`);
+      if (OUT && (width === 390 || width === 1440)) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `${name}-${width}.png`) }); }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
+  // Plays one round with a given number wrong.
+  const round = async (year, topic, level, wrong = 0) => {
+    await page.evaluate(([y, t, l, w]) => {
+      const app = document.getElementById('app'), $ = (s) => app.querySelector(s), S = () => window.state();
+      while ($('[data-topics]') || $('[data-home]')) ($('[data-topics]') || $('[data-home]')).click();
+      $(`[data-year="${y}"]`).click(); $(`[data-topic="${t}"]`).click(); $(`[data-level="${l}"]`).click();
+      const n = S().qs.length;
+      for (let i = 0; i < n; i++) {
+        const q = S().qs[i], put = (v) => { if (q.options) return app.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); for (const c of String(v).replace('-', '−').replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); };
+        if (i < w) { const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; put(bad[0]); if (!$('[data-next]')) put(bad[1] ?? q.answer); }
+        if (!$('[data-next]')) put(q.answer);
+        $('[data-next]').click();
+      }
+    }, [year, topic, level, wrong]);
+  };
+  try {
+    sql(`delete from auth.users where email like '%@board.test'`);
+    // Pretend rivals for the board.
+    sql(`insert into auth.users (id, email, aud, role) select gen_random_uuid(), 'r' || n || '@board.test', 'authenticated', 'authenticated' from generate_series(1, 24) n;
+      insert into learner_profiles (parent_id, display_name, year_group, on_leaderboard, mascot_id) select id, (array['Aisha','Leo','Maya','Noah','Zara','Sami','Ivy','Theo','Hana','Finn','Layla','Max','Ruby','Adam','Nora','Kai','Elsie','Yusuf','Mia','Jack','Sofia','Idris','Poppy','Rayan'])[row_number() over ()], case when row_number() over () <= 14 then 4 else 1 + (row_number() over () % 9) end, true, 'fox' from auth.users where email like '%@board.test';
+      update learner_profiles p set weekly_xp = x.n * 45 + 120, total_xp = x.n * 210 + 300, current_streak = x.n % 12, last_active_date = current_date from (select id, row_number() over (order by created_at, id) n from learner_profiles where parent_id in (select id from auth.users where email like '%@board.test')) x where x.id = p.id`);
+
+    await page.goto(url); await page.locator('.invite').waitFor(); await look('guest-home');
+    await round(4, 'y4-round', 0); assert.equal(await page.locator('#result .invite').count(), 1); await look('guest-finish'); step('a guest can play and sees the invitation');
+    await page.locator('#result [data-acc=up]').click(); await look('sign-up');
+    await page.fill('[name=email]', parent); await page.fill('[name=password]', 'correct horse 9'); await page.check('[name=adult]'); await page.locator('[data-form=up] .btn').click();
+    await page.locator('[data-form=code]').waitFor(); await look('code'); await page.fill('[name=code]', '000000'); await page.locator('[data-form=code] .btn').click(); await page.getByText('That code is wrong or too old').waitFor();
+    await page.fill('[name=code]', await code(parent)); await page.locator('[data-form=code] .btn').click(); await page.locator('[data-form=kid]').waitFor(); step('a parent signs up with a code from the email');
+    assert.equal(await page.locator('[name=zone]').inputValue(), 'Asia/Riyadh'); assert.equal(await page.isChecked('[name=board]'), false); assert.equal(await page.isChecked('[name=bring]'), true); await look('first-child');
+    await page.fill('[name=name]', 'Sam Smith'); await page.locator('[data-form=kid] .btn').click(); await page.getByText('Please use one short first name').waitFor();
+    await page.fill('[name=name]', 'Sam'); await page.selectOption('[name=year]', '4'); await page.check('[name=board]'); await page.locator('[data-form=kid] .btn').click();
+    await page.locator('#accounts').waitFor({ state: 'hidden' });
+    const kid = () => JSON.parse(sql(`select row_to_json(l) from learner_profiles l where display_name = 'Sam' and parent_id = (select id from auth.users where email = '${parent}')`));
+    for (let i = 0; i < 40 && !kid().imported_at; i++) await page.waitForTimeout(100);
+    assert.equal(kid().total_stars, 3); assert.equal(kid().total_xp, 0); assert.equal(kid().current_streak, 1); assert(Object.keys(kid().skills).length); assert.equal(sql(`select timezone from parent_accounts where email = '${parent}'`), 'Asia/Riyadh'); step('stars, streak and skills earned as a guest move into the account');
+
+    await round(4, 'y4-round', 1, 2); await page.locator('#result .xp b').waitFor(); assert.equal(await text('#result .xp b'), '+120 XP'); await look('finish'); step('a round earns XP from the server');
+    await page.reload(); await page.locator('.who').waitFor(); assert.equal(await text('.hometop .chip:nth-child(2)'), '5'); await look('home'); step('stars are still there after a reload');
+    await context.setOffline(true); await round(4, 'y4-round', 2); await page.getByText('We will add your XP').waitFor(); await context.setOffline(false); await page.locator('#result .xp b').waitFor(); step('a round played offline is sent when the connection returns');
+
+    await page.evaluate(() => { document.querySelector('#app .end [data-topics]').click(); document.querySelector('#app [data-home]').click(); });
+    await page.locator('[data-board]').click(); await page.locator('.podium').waitFor(); assert(page.url().endsWith('#/leaderboard')); assert((await text('.pinned')).includes('behind #')); await page.waitForTimeout(200); await look('board-year');
+    await page.locator('[data-acc=lball]').click(); await page.locator('.rows .nm small').first().waitFor(); await look('board-all'); await page.locator('[data-acc=lbever]').click(); await page.waitForTimeout(300); await look('board-ever');
+    await page.goBack(); await page.locator('.bands').waitFor(); await page.goto(url + '#/leaderboard'); await page.locator('.podium').waitFor(); await page.locator('[data-home]').click(); step('the leaderboard shows the podium, the rows and how far to the next place');
+
+    sql(`update learner_profiles set current_streak = 8, longest_streak = 8, last_active_date = (now() at time zone 'Asia/Riyadh')::date - 2 where id = '${kid().id}'; delete from streak_days where learner_id = '${kid().id}'; insert into streak_days select '${kid().id}', (now() at time zone 'Asia/Riyadh')::date - n, 'played' from generate_series(2, 9) n`);
+    await page.reload(); await page.locator('.who').waitFor(); await round(4, 'y4-round', 0); await page.getByText('Felix saved your 8-day streak with a Freeze!').waitFor(); await look('freeze');
+    await page.evaluate(() => { document.querySelector('#app .end [data-topics]').click(); }); await page.locator('.top [data-acc=streak]').click(); await page.locator('.cal .frozen').waitFor(); assert.equal(await page.locator('.cal .frozen').count(), 1); assert((await text('#acctitle')).startsWith('9 days')); await look('calendar'); await page.locator('[data-acc=calweek]').click(); assert.equal(await page.locator('.cal li:not(.hd)').count(), 7); await page.locator('[data-acc=close]').click(); step('a missed day uses a Freeze and shows as a snowflake');
+    await page.locator('.bell em').waitFor(); await page.locator('.bell').click(); await page.locator('.notices .new').waitFor(); await look('notices'); await page.locator('[data-acc=close]').click(); assert.equal(await page.locator('.bell em').count(), 0); step('the bell shows the notice once');
+
+    await page.locator('.who').click(); await page.locator('[data-acc=add]').click(); await page.fill('[name=name]', 'Lily'); await page.selectOption('[name=year]', '7'); await page.locator('[data-form=kid] .btn').click(); await page.locator('.who', { hasText: 'Lily' }).waitFor();
+    assert.equal(await page.evaluate(() => Maths.YEARS.reduce((n, y) => n + Progress.yearStars(y), 0)), 0); await page.locator('.who').click(); await look('switcher'); await page.locator('.kids button', { hasText: 'Sam' }).click(); await page.locator('.who', { hasText: 'Sam' }).waitFor(); assert(await page.evaluate(() => Maths.YEARS.reduce((n, y) => n + Progress.yearStars(y), 0)) > 0); step('two children keep separate stars, and one tap switches');
+
+    await page.locator('[data-home]').click(); await page.locator('.hometop [data-grown]').click(); await page.locator('[data-pref=daily_reminder]').waitFor(); await look('settings');
+    await page.locator('[data-pref=daily_reminder]').uncheck(); await page.selectOption('[data-pref=preferred_hour]', '22'); await page.getByText('inside quiet time').waitFor();
+    assert.deepEqual(JSON.parse(sql(`select notification_prefs from parent_accounts where email = '${parent}'`)), { daily_reminder: false, streak_save: true, weekly_summary: true, preferred_hour: 22, quiet_hours_start: '21:00', quiet_hours_end: '07:00' }); step('reminder settings are saved');
+
+    await page.locator('[data-acc=signout]').click(); await page.locator('.invite').waitFor(); await page.locator('.invite [data-acc=up]').click(); await page.locator('#accounts [data-acc=in]').click(); await page.fill('[name=email]', parent); await page.fill('[name=password]', 'wrong password'); await page.locator('[data-form=in] .btn').click(); await page.getByText('do not match').waitFor();
+    await page.locator('[data-acc=code]').click(); await page.locator('[data-form=sendcode] .btn').click(); await page.locator('[data-form=code]').waitFor(); await page.fill('[name=code]', await code(parent, 1)); await page.locator('[data-form=code] .btn').click(); await page.locator('.who').waitFor(); step('signing out and back in with a code works');
+    const other = await browser.newPage({ viewport: { width: 390, height: 844 } }); await other.goto(url); await other.locator('.invite [data-acc=up]').click(); await other.locator('#accounts [data-acc=in]').click(); await other.fill('[name=email]', parent); await other.fill('[name=password]', 'correct horse 9'); await other.locator('[data-form=in] .btn').click(); await other.locator('.who').waitFor(); await other.waitForFunction(() => Maths.YEARS.reduce((n, y) => n + Progress.yearStars(y), 0) > 0); await other.close(); step('the stars appear on a second device');
+
+    await page.locator('.hometop [data-grown]').click(); await page.locator('[data-acc=goodbye]').click(); await page.fill('[name=word]', 'DELETE'); await look('delete'); await page.locator('[data-form=delete] .btn').click(); await page.locator('.invite').waitFor(); assert.equal(sql(`select count(*) from auth.users where email = '${parent}'`), '0'); step('a parent can delete everything');
+    // The browser itself logs each refused request, so the wrong code and password we typed show up here.
+    const real = errors.filter((e) => !/status of 40[03]/.test(e)); assert.deepEqual(real, []);
+  } catch (e) { if (OUT) await page.screenshot({ path: path.join(OUT, 'failed.png') }); console.error(e.message.slice(0, 900), errors); process.exitCode = 1; }
+  sql(`delete from auth.users where email like '%@board.test' or email = '${parent}'`);
+  if (faults.length) { console.log(`${faults.length} layout faults`); [...new Set(faults)].forEach((f) => console.log('  ' + f)); process.exitCode = 1; } else console.log('0 layout faults');
+  await browser.close(); server.close();
+})();

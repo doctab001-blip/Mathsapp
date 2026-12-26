@@ -1,5 +1,5 @@
 # Stepping Stone Maths
-A maths practice game for Years 1 to 9, following England's national curriculum. Each year has 10 topics, and each topic has three levels: Easy, Medium and Hard. There is no sign-up, and progress is kept only in the browser.
+A maths practice game for Years 1 to 9, following England's national curriculum. Each year has 10 topics, and each topic has three levels: Easy, Medium and Hard. It works without signing up. An optional parent account adds saving across devices, a leaderboard, streak Freezes and reminders.
 
 Open `index.html` in a browser. There is no build step.
 
@@ -8,6 +8,10 @@ Open `index.html` in a browser. There is no build step.
 - `questions/core.js`: builds a round and marks answers.
 - `pictures.js` and `icons.js`: the question pictures, the frog and the topic icons.
 - `app.js` and `style.css`: the screens. `progress.js` keeps stars, streak and skill accuracy. `sound.js` plays sounds and reads questions aloud.
+- `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. While it is empty, accounts are off.
+- `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
+- `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
+- `demo/`: the app with a pretend server, for trying accounts without Supabase.
 - `fonts/`: Fredoka and Nunito, with their licences.
 
 ## Checks
@@ -15,3 +19,6 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 
 - `node tests/check.js` makes rounds for every topic, level and length, works out each answer again from the words and picture alone, and prints a table of question counts for all 90 topics.
 - `node tests/screens.js` plays every topic and level in a browser at phone, tablet and laptop sizes and looks for layout faults. It needs Playwright.
+- `node tests/cloud.js` checks the database rules, scoring, streaks, ranks and reminders, and `node tests/accounts.js` plays the account screens in a browser. Both need Docker and `npx supabase start`. Run them one after the other, because they share a database.
+- `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
+- After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

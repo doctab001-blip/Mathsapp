@@ -1,0 +1,309 @@
+// Parent accounts, children's profiles, the leaderboard, the streak calendar, notices and reminder settings.
+// app.js calls the few functions at the end of this file. If config.js is empty, everything here stays off.
+(function () {
+  const config = window.MathsConfig || {}, on = !!(config.supabaseUrl || config.cloud);
+  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    cup: svg('<path d="M7 5H3c0 5 2 7 5 7M17 5h4c0 5-2 7-5 7" fill="none" stroke="#E9A400" stroke-width="2"/><path d="M6 3h12v6a6 6 0 0 1-12 0Z" fill="#FFC53D"/><path d="M11 14h2v4h-2Z" fill="#E9A400"/><path d="M7 18h10v3H7Z" fill="#B87B2A"/>'),
+    bell: svg('<path d="M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" fill="#FFC53D" stroke="#E9A400" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.500 19a2.500 2.500 0 0 0 5 0Z" fill="#B87B2A"/>'),
+    down: svg('<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+    snow: svg('<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M12 6 9.500 3.500M12 6l2.500-2.500M12 18l-2.500 2.500M12 18l2.500 2.500" fill="none" stroke="#2F78C4" stroke-width="2" stroke-linecap="round"/>'),
+    chest: (open) => svg(open ? '<path d="M3 9 5 3h14l2 6Z" fill="#8A5A20"/><path d="M5 9h14l-2-4H7Z" fill="#FFD25E"/><path d="M3 10h18v10H3Z" fill="#C98A3A"/><path d="M10 10h4v5h-4Z" fill="#FFC53D"/>' : '<path d="M3 11c0-5 3-6 5-6h8c2 0 5 1 5 6Z" fill="#B9C6D3"/><path d="M3 12h18v8H3Z" fill="#CBD5DF"/><path d="M10 10h4v5h-4Z" fill="#8496AB"/>'),
+  };
+  const NAME = { frog: 'Hop', fox: 'Felix', owl: 'Ollie' }, mascotFor = (year) => (year <= 3 ? 'frog' : year <= 6 ? 'fox' : 'owl');
+  const face = (m) => `<img src="mascots/${m}-face.webp" width="144" height="144" alt="">`;
+  const many = (n, w) => `${n.toLocaleString('en-GB')} ${w}${n === 1 ? '' : 's'}`;
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const read = (k, none) => { try { return JSON.parse(localStorage.getItem(k)) ?? none; } catch { return none; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const zoneHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+  let cloud = null, user = null, account = null, kids = [], kid = null, notices = [], hooks = null, last = null, email = '';
+  const board = { all: false, week: true, timer: 0, turn: 0 };
+
+  // What went wrong, in words a parent can use.
+  const explain = (e) => {
+    const m = String(e?.message || e);
+    if (/already registered/i.test(m)) return 'This email already has an account. Choose “Sign in” instead.';
+    if (/invalid login/i.test(m)) return 'That email and password do not match. You can also ask for a code by email.';
+    if (/not confirmed/i.test(m)) return 'Please confirm your email first. Choose “Email me a code”.';
+    if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code is wrong or too old. Check the newest email, or ask for another.';
+    if (/signups not allowed|user not found/i.test(m)) return 'We could not find an account with that email.';
+    if (/password/i.test(m)) return 'Please choose a longer password, at least 8 characters.';
+    if (/rate limit|security purposes|too many/i.test(m)) return 'Too many tries. Please wait a minute, then try again.';
+    if (/display_name/.test(m)) return 'Please use one short first name or nickname, with no spaces, links or long numbers.';
+    if (/too_many_profiles/.test(m)) return 'One account can have up to 8 children.';
+    if (/fetch|network|offline|load failed/i.test(m)) return 'We could not connect. Please check the internet and try again.';
+    return 'Something went wrong. Please try again.';
+  };
+
+  // ---- One dialog, used for everything here ----
+  const box = document.createElement('dialog');
+  box.id = 'accounts'; box.setAttribute('aria-labelledby', 'acctitle');
+  const open = (title, body, cls = '') => { box.className = cls; box.innerHTML = `<div class="acchead"><h2 id="acctitle" tabindex="-1">${title}</h2><button class="chip" data-acc="close" aria-label="Close">${UI.cross}</button></div>${body}<p class="oops" role="alert"></p>`; if (!box.open) box.showModal(); box.scrollTop = 0; $('#acctitle').focus(); };
+  const oops = (e) => { const p = $('.oops', box); if (box.open && p) p.textContent = explain(e); else console.warn(e); };
+  // Runs one job at a time and shows any problem in the dialog.
+  const busy = async (el, job) => { if (el?.disabled) return; if (el) el.disabled = true; if (box.open) $('.oops', box).textContent = ''; try { return await job(); } catch (e) { oops(e); return false; } finally { if (el) el.disabled = false; } };
+
+  // ---- Signing in ----
+  const signIn = (mode = 'up') => {
+    const up = mode === 'up';
+    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? 'This part is for a parent or guardian. It saves your child’s stars, and lets them join the leaderboard if you wish.' : 'Sign in with the parent’s email.'}</p>
+      <form data-form="${mode}"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label>
+      <label>Password<input name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" minlength="8" required></label>
+      ${up ? '<label class="check"><input name="adult" type="checkbox" required><span>I am the child’s parent or guardian, and I agree to the <button type="button" class="link" data-acc="privacy">privacy policy</button>.</span></label>' : ''}
+      <button class="btn teal">${up ? 'Create account' : 'Sign in'}</button></form>
+      <div class="row small">${up ? '<button class="link" data-acc="in">I already have an account</button>' : '<button class="link" data-acc="code">Email me a code instead</button><button class="link" data-acc="up">Create an account</button>'}</div>`);
+  };
+  const askCode = () => open('Sign in with a code', `<p>We will email you a 6-digit code. You don’t need your password.</p><form data-form="sendcode"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label><button class="btn teal">Email me a code</button></form>`);
+  const typeCode = () => open('Check your email', `<p>We sent a 6-digit code to <strong>${esc(email)}</strong>. It can take a minute to arrive.</p><form data-form="code"><label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label><button class="btn teal">Continue</button></form>`);
+
+  // ---- Children ----
+  const zones = (now) => { let all = []; try { all = Intl.supportedValuesOf('timeZone'); } catch {} return [...new Set([now, 'UTC', ...all])].map((z) => `<option value="${esc(z)}" ${z === now ? 'selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join(''); };
+  const guestStars = () => { const g = Progress.guest; return g.moved ? 0 : Object.values(g.stars).flat().reduce((a, b) => a + b, 0); };
+  const kidForm = (k) => {
+    const first = !kids.length, n = guestStars(), bring = n && (!k || !k.imported_at);
+    open(k ? `Edit ${esc(k.display_name)}` : first ? 'Who is learning?' : 'Add a child', `<form data-form="kid" data-id="${k?.id || ''}">
+      <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
+      <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
+      ${first ? `<label>Time zone<select name="zone">${zones(zoneHere())}</select><small>So the streak changes at your own midnight.</small></label>` : ''}
+      <label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Show this nickname on the leaderboard. Anyone who opens the app can see the nickname, year, XP, stars and streak.</span></label>
+      ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} already earned on this device.</span></label>` : ''}
+      <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
+      ${k ? '<div class="row small"><button class="link danger" data-acc="remove">Remove this child</button></div>' : ''}`);
+  };
+  const switcher = () => open('Who is playing?', `<div class="kids">${kids.map((k) => `<button class="card" data-acc="kid" data-id="${k.id}" aria-pressed="${k === kid}">${face(k.mascot_id)}<b>${esc(k.display_name)}</b><small>Year ${k.year_group}</small></button>`).join('')}</div><div class="row small"><button class="link" data-acc="add">Add a child</button>${kid ? `<button class="link" data-acc="edit" data-id="${kid.id}">Edit ${esc(kid.display_name)}</button>` : ''}</div>`);
+  const swap = (k) => { const i = kids.findIndex((x) => x.id === k.id); if (i < 0) kids.push(k); else kids[i] = k; if (!kid || kid.id === k.id) kid = k; };
+
+  // Makes one child the active one, first from this device and then from the server.
+  const choose = async (k) => {
+    kid = k || null; last = null; Progress.use(kid?.id); write(ACTIVE, kid?.id); hooks.render();
+    if (kid) await sync(kid);
+  };
+  const sync = async (k) => {
+    await flush();
+    const [rows, fresh] = await Promise.all([cloud.progress(k.id), cloud.kids()]);
+    kids = fresh; remember(); const now = kids.find((x) => x.id === k.id);
+    if (kid?.id !== k.id || !now) return;
+    kid = now; const stars = {}, best = {};
+    for (const r of rows) { const l = Maths.LEVELS.indexOf(r.difficulty); (stars[r.topic_id] ||= [0, 0, 0])[l] = r.stars; (best[r.topic_id] ||= [0, 0, 0])[l] = r.best_percent; }
+    // Rounds still waiting to be sent know more about the streak than the server does.
+    Progress.merge({ stars, best, skills: now.skills, streak: read(OUTBOX, []).some((r) => r.kid === k.id) ? null : streakOf(now) });
+    hooks.render();
+  };
+  // progress.js writes days without zeros in front, such as 2026-1-5.
+  const streakOf = (k) => ({ days: k.current_streak, last: (k.last_active_date || '').split('-').map(Number).join('-'), freezes: k.streak_freezes });
+
+  // ---- Scores ----
+  // Finished rounds wait in a list until the server has them, so a lost connection loses nothing.
+  let sending = null;
+  const flush = () => (sending ||= (async () => {
+    for (const r of read(OUTBOX, []).filter((x) => x.user === user?.id)) {
+      let result;
+      try { result = await cloud.submit(r); } catch (e) {
+        if (!/^(P0|2[23]|42)/.test(e.code || '')) break;
+        console.warn('A round was not accepted', e.message);
+      }
+      write(OUTBOX, read(OUTBOX, []).filter((x) => x.round !== r.round));
+      if (result) settle(r, result);
+    }
+  })().finally(() => { sending = null; }));
+  const settle = (r, got) => {
+    const k = kids.find((x) => x.id === r.kid);
+    if (k) Object.assign(k, { total_xp: got.total_xp, weekly_xp: got.weekly_xp, current_streak: got.current_streak, longest_streak: Math.max(k.longest_streak, got.current_streak), streak_freezes: got.streak_freezes });
+    if (last?.round === r.round) { last.got = got; drawResult(); }
+    if (kid?.id === r.kid) Progress.merge({ stars: {}, best: {}, streak: { ...streakOf(k), last: Progress.lastDay } });
+    if (got.notice) loadNotices();
+  };
+  const finished = async ({ topic, level, right, total }) => {
+    if (!on || !kid) return;
+    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total }, k = kid;
+    last = { round: r.round }; write(OUTBOX, [...read(OUTBOX, []), r]);
+    // A send may already be running with an older list, so go round once more after it.
+    await flush(); if (read(OUTBOX, []).some((x) => x.round === r.round)) await flush();
+    if (last?.round === r.round && !last.got) { last.got = 'later'; drawResult(); }
+    cloud.saveKid(k.id, { skills: Progress.skills }).catch(() => {});
+  };
+  const resultText = () => {
+    if (!kid) return invite();
+    const g = last?.got;
+    if (!g) return '<p class="xp wait">Adding your XP…</p>';
+    if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
+    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
+      ${g.freeze_used ? `<p class="xp ice">${ICON.snow}<span>${esc(g.notice || 'A Freeze saved your streak!')}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>${g.current_streak} days! You earned a streak Freeze.</span></p>` : ''}`;
+  };
+  const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
+
+  // ---- The bar on the home and topic screens ----
+  const invite = () => `<div class="invite"><span>Save your stars &amp; join the leaderboard!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
+  const unread = () => notices.filter((n) => !n.opened_at).length;
+  const strip = () => {
+    if (!on) return '';
+    const cup = `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span>Leaderboard</span></button>`;
+    if (!user) return `<div class="accbar">${invite()}${cup}</div>`;
+    const n = unread();
+    return `<div class="accbar">${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span>${ICON.down}</button>` : '<button class="chip" data-acc="add">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button></div>`;
+  };
+
+  // ---- Leaderboard ----
+  const boardYear = () => kid?.year_group || hooks.year() || 1;
+  const pick = (label, list) => `<div class="switch" role="group" aria-label="${label}">${list.map(([key, name, now]) => `<button data-acc="${key}" aria-pressed="${now}">${name}</button>`).join('')}</div>`;
+  const boardView = () => `<div class="wrap lb"><div class="title"><h1 tabindex="-1">Leaderboard</h1></div>
+    <div class="lbtabs">${pick('Which years', [['lbyear', `My Year (Year ${boardYear()})`, !board.all], ['lball', 'All Years (1–9)', board.all]])}${pick('Which scores', [['lbweek', 'This Week', board.week], ['lbever', 'All-Time', !board.week]])}</div>
+    <div id="lbrows" aria-live="polite" aria-busy="true"><p class="note">Getting the scores…</p></div></div>`;
+  const flame = (n) => (n ? `<span class="fl" role="img" aria-label="${n}-day streak">${UI.flame}${n}</span>` : '');
+  const xpOf = (r) => `<span class="pts">${r.xp.toLocaleString('en-GB')} XP</span>`;
+  const drawBoard = ({ rows, me, above }) => {
+    const el = $('#lbrows'); if (!el) return;
+    el.setAttribute('aria-busy', 'false');
+    const mine = (r) => kid && r.id === kid.public_id, top = rows.slice(0, 3), gap = me && (above ? `Only ${(above.xp - me.xp).toLocaleString('en-GB')} XP behind #${above.place}!` : 'You are at the top!');
+    const reset = new Date(); reset.setUTCHours(0, 0, 0, 0); reset.setUTCDate(reset.getUTCDate() + ((8 - reset.getUTCDay()) % 7 || 7));
+    const line = (r, cls = '') => `<li class="${mine(r) ? 'mine' : ''} ${cls}"><b class="pl">${r.place}</b>${face(r.mascot)}<span class="nm">${esc(r.name)}${mine(r) ? ' <i>You</i>' : ''}${board.all ? `<small>Year ${r.year}</small>` : ''}</span>${flame(r.streak)}${xpOf(r)}</li>`;
+    el.innerHTML = `${!rows.length ? `<div class="empty"><img src="mascots/${mascotFor(boardYear())}.webp" height="150" alt=""><p>${board.week ? 'Nobody has scored yet this week. Play a round to be first!' : 'No scores here yet. Play a round to be first!'}</p></div>` : ''}
+      ${top.length ? `<ol class="podium">${top.map((r, i) => `<li class="p${i + 1} medal${Math.min(r.place, 3)} ${mine(r) ? 'mine' : ''}"><img src="mascots/${r.mascot}.webp" height="480" alt="${NAME[r.mascot]}"><b>${esc(r.name)}</b>${board.all ? `<small>Year ${r.year}</small>` : ''}${xpOf(r)}${flame(r.streak)}<span class="step"><span class="sr">Place </span>${r.place}</span></li>`).join('')}</ol>` : ''}
+      ${rows.length > 3 ? `<ol class="rows">${rows.slice(3).map((r) => line(r)).join('')}</ol>` : ''}
+      ${me && me.place > 10 ? `<ol class="rows pinned">${line(me)}<li class="gap1">${gap}</li></ol>` : me ? `<p class="note gapnote">${gap}</p>` : ''}
+      ${!user ? invite() : !kid ? '' : !kid.on_leaderboard ? `<p class="note">${esc(kid.display_name)} is not on the board. A grown-up can turn this on. <button class="link" data-acc="edit" data-id="${kid.id}">Change</button></p>` : !me ? '<p class="note">Play a round to join this board.</p>' : ''}
+      ${board.week ? `<p class="note">A new week starts ${reset.toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.</p>` : ''}`;
+  };
+  const loadBoard = async () => {
+    clearTimeout(board.timer); const turn = ++board.turn;
+    if (!$('#lbrows')) return;
+    try { if (!cloud) await ready; const got = await cloud.board({ year: board.all ? null : boardYear(), week: board.week, mine: kid?.on_leaderboard ? kid.public_id : null }); if (turn === board.turn) drawBoard(got); } catch (e) { const el = $('#lbrows'); if (turn === board.turn && el && el.getAttribute('aria-busy') === 'true') { el.innerHTML = `<p class="note">${explain(e)}</p><button class="btn quiet" data-acc="lbagain">Try again</button>`; } }
+    // Keeps the board up to date while someone is looking at it.
+    if (turn === board.turn) board.timer = setTimeout(() => (document.hidden ? (board.timer = 0) : loadBoard()), 30000);
+  };
+
+  // ---- Streak calendar ----
+  let month = true, marks = {};
+  const calendar = () => {
+    const days = Progress.streak(), today = new Date(), start = new Date(today.getFullYear(), today.getMonth(), month ? 1 : today.getDate()), best = Math.max(kid?.longest_streak || 0, days);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const cells = Array.from({ length: month ? 42 : 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)).filter((d, i, all) => !month || i < 28 || all.slice(i - (i % 7), i - (i % 7) + 7).some((x) => x.getMonth() === today.getMonth()));
+    open(`${many(days, 'day')} in a row`, `${pick('Calendar', [['calweek', 'This week', !month], ['calmonth', 'This month', month]])}
+      <h3>${today.toLocaleString('en-GB', { month: 'long', year: 'numeric' })}</h3>
+      <ol class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<li class="hd">${d}</li>`).join('')}${cells.map((d) => { const kind = marks[iso(d)], now = iso(d) === iso(today); return `<li class="${kind || ''} ${now ? 'today' : ''} ${month && d.getMonth() !== today.getMonth() ? 'off' : ''}"><span class="sr">${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}${kind === 'played' ? ', played' : kind === 'frozen' ? ', saved by a Freeze' : ''}</span><span aria-hidden="true">${kind === 'frozen' ? ICON.snow : kind === 'played' ? UI.tick : d.getDate()}</span></li>`; }).join('')}</ol>
+      <div class="chests">${[7, 14, 30].map((n) => `<div class="${best >= n ? 'won' : ''}">${ICON.chest(best >= n)}<b>Day ${n}</b><small>${best >= n ? 'Opened!' : `${many(n - days, 'day')} to go`}</small></div>`).join('')}</div>
+      <p class="xp ice">${ICON.snow}<span>${kid ? `${many(kid.streak_freezes, 'Freeze')} ready. A Freeze saves your streak if you miss a day. Earn one every 7 days, up to 2.` : 'With an account, a Freeze saves your streak if you miss a day.'}</span></p>${kid ? '' : invite()}`, 'cald');
+  };
+  const showCalendar = async () => {
+    marks = {}; const from = new Date(); from.setDate(from.getDate() - 45);
+    if (!kid) { const n = Progress.streak(), [y, m, d] = Progress.lastDay.split('-'); for (let i = 0; i < n; i++) marks[iso(new Date(y, m - 1, d - i))] = 'played'; }
+    calendar();
+    if (kid) try { for (const r of await cloud.days(kid.id, iso(from))) marks[r.day] = r.kind; if (box.open && box.className === 'cald') calendar(); } catch (e) { oops(e); }
+  };
+
+  // ---- Notices and reminders ----
+  const loadNotices = async () => { try { notices = await cloud.notices(); hooks.refresh(); } catch {} };
+  const markOpened = async (ids) => { if (!ids.length) return; notices = notices.map((n) => (ids.includes(n.id) ? { ...n, opened_at: n.opened_at || new Date().toISOString() } : n)); hooks.refresh(); await cloud.markOpened(ids).catch(() => {}); };
+  const showNotices = () => { open('Notices', notices.length ? `<ul class="notices">${notices.map((n) => `<li class="${n.opened_at ? '' : 'new'}"><b>${esc(n.title)}</b><span>${esc(n.body)}</span><small>${new Date(n.sent_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></li>`).join('')}</ul>` : '<p>Nothing new. Streak news and reminders will show here.</p>'); markOpened(notices.filter((n) => !n.opened_at).map((n) => n.id)); };
+
+  const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && !!config.vapidPublicKey;
+  const onPhone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const pushNow = async () => (canPush() ? (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) || null : null);
+  const pushOn = async () => {
+    if ((await Notification.requestPermission()) !== 'granted') { $('#pushnote').textContent = 'Notifications are blocked for this site. You can allow them in the browser’s settings.'; return; }
+    await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(config.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    await cloud.savePush((await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })).toJSON());
+  };
+  const pushOff = async () => { const s = await pushNow().catch(() => null); if (s) { await cloud.removePush(s.endpoint).catch(() => {}); await s.unsubscribe(); } };
+
+  const hour = (h) => `${String(h).padStart(2, '0')}:00`;
+  // The part of "For grown-ups" that belongs to the account.
+  const settings = async () => {
+    const el = $('#grownaccount'); if (!on || !el) return;
+    if (!user) { el.innerHTML = '<h3>Parent account</h3><p>An account saves progress on every device. It also adds a leaderboard and reminders. The game works without one.</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>'; return; }
+    if (!account) { el.innerHTML = '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'; return; }
+    const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> ${more}</span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
+    const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
+    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group} · ${k.on_leaderboard ? 'On the leaderboard' : 'Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
+      <h3>Reminders</h3><p>No child gets more than two a day.</p>
+      ${tick('daily_reminder', 'Daily reminder', 'if your child has not played yet.')}${tick('streak_save', 'Streak alert', 'two hours before quiet time, for streaks of 2 days or more.')}${tick('weekly_summary', 'Weekly summary', 'by email on Sunday evening.')}
+      <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
+      <label>Time zone<select data-zone>${zones(account.timezone)}</select></label>
+      ${canPush() ? `<button class="btn quiet" data-acc="${sub ? 'pushoff' : 'pushon'}">${sub ? 'Turn off notifications on this device' : 'Turn on notifications on this device'}</button>` : ''}<p id="pushnote">${sub ? 'Reminders come to this device.' : canPush() ? 'Until you turn this on, reminders come by email.' : onPhone && config.vapidPublicKey ? 'Reminders come by email. To get them on this device, first add the game to your Home Screen from the Share menu.' : 'Reminders come by email.'}</p>
+      <h3>Your account</h3><p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button><button class="btn quiet" data-acc="goodbye">Delete account</button></div>`;
+  };
+  const goodbye = () => open('Delete your account?', `<p>This deletes your email, your children’s profiles, scores, stars and streaks, and takes them off the leaderboard. It cannot be undone.</p><form data-form="delete"><label>Type DELETE to confirm<input name="word" autocomplete="off" required pattern="[Dd][Ee][Ll][Ee][Tt][Ee]"></label><button class="btn coral">Delete everything</button></form>`);
+  const grown = () => document.getElementById('grown');
+
+  // ---- Buttons and forms ----
+  const act = {
+    close: () => box.close(), up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, code: askCode, privacy: () => document.getElementById('privacy').showModal(),
+    who: switcher, add: () => { grown().close(); kidForm(); }, edit: (d) => { grown().close(); kidForm(kids.find((k) => k.id === d.id)); }, kid: (d) => { box.close(); return choose(kids.find((k) => k.id === d.id)); },
+    async remove(d, b) {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
+      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
+      if (kid?.id === id) await choose(kids[0]);
+    },
+    bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
+    lbyear: () => tab({ all: false }), lball: () => tab({ all: true }), lbweek: () => tab({ week: true }), lbever: () => tab({ week: false }), lbagain: () => loadBoard(),
+    pushon: async () => { await pushOn(); if (await pushNow()) settings(); }, pushoff: async () => { await pushOff(); settings(); },
+    signout: async () => { await pushOff(); await cloud.signOut(); grown().close(); }, goodbye: () => { grown().close(); goodbye(); },
+  };
+  const tab = (change) => { Object.assign(board, change); const key = document.activeElement?.dataset?.acc; hooks.render(); $(`[data-acc="${key}"]`)?.focus(); };
+  const forms = {
+    async up(f) { email = f.email.value.trim(); await cloud.signUp(email, f.password.value, zoneHere()); if (!user) typeCode(); },
+    async in(f) { email = f.email.value.trim(); await cloud.signIn(email, f.password.value); },
+    async sendcode(f) { email = f.email.value.trim(); await cloud.sendCode(email); typeCode(); },
+    async code(f) { await cloud.checkCode(email, f.code.value.replace(/\s/g, '')); },
+    async kid(f) {
+      const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, on_leaderboard: f.board.checked }, first = !kids.length, bring = f.bring?.checked;
+      if (first && f.zone) account = await cloud.saveAccount({ timezone: f.zone.value });
+      const k = id ? await cloud.saveKid(id, want) : await cloud.addKid(want);
+      swap(k);
+      if (bring) {
+        const g = Progress.guest, last = g.streak.last && g.streak.last.split('-').map((x) => x.padStart(2, '0')).join('-');
+        await cloud.importGuest(k.id, { stars: g.stars, best: g.best, days: g.streak.days, last }); Progress.guestMoved(); await cloud.saveKid(k.id, { skills: g.skills }).catch(() => {});
+      }
+      box.close(); await choose(kids.find((x) => x.id === k.id));
+    },
+    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); },
+  };
+  // Two quick changes go one after the other, so the second never undoes the first.
+  let saving = Promise.resolve();
+  const savePref = (el) => (saving = saving.then(async () => {
+    const k = el.dataset.pref, v = el.type === 'checkbox' ? el.checked : k === 'preferred_hour' ? +el.value : el.value;
+    try { account = await cloud.saveAccount(k ? { notification_prefs: { ...account.notification_prefs, [k]: v } } : { timezone: el.value }); remember(); if (el.tagName === 'SELECT') { await settings(); $(k ? `[data-pref="${k}"]` : '[data-zone]')?.focus(); } } catch (e) { await settings(); const p = $('#pushnote'); if (p) p.textContent = explain(e); }
+  }));
+
+  // ---- Starting up ----
+  let ready = Promise.resolve();
+  const remember = () => write(CACHE, { user: user.id, account, kids });
+  const signedIn = async (who) => {
+    if (who?.id === user?.id) return;
+    user = who; account = null; kids = []; notices = [];
+    document.body.classList.toggle('signed', !!user);
+    if (!user) { kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); return hooks.render(); }
+    // Show the last child at once from this device, so playing works offline too. Then check with the server.
+    const id = read(ACTIVE), known = read(CACHE);
+    if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
+    try {
+      const [a, list] = await Promise.all([cloud.account(), cloud.kids()]); if (user !== who) return;
+      account = a; kids = list; remember();
+      if (box.open) box.close();
+      if (!kids.length) { kid = null; Progress.use(); hooks.render(); kidForm(); } else await choose(kids.find((k) => k.id === id) || kids[0]);
+      await loadNotices();
+      const seen = new URLSearchParams(location.search).get('notice'); if (seen) { markOpened([seen]); history.replaceState(null, '', location.pathname + location.hash); }
+    } catch (e) { oops(e); hooks.render(); }
+  };
+  const start = (h) => {
+    hooks = h; if (!on) return;
+    document.body.append(box); document.body.classList.add('cloud');
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; busy(b, () => act[b.dataset.acc](b.dataset, b)); });
+    document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), () => forms[f.dataset.form](f)); });
+    document.addEventListener('change', (e) => { if (e.target.matches('[data-pref],[data-zone]')) savePref(e.target); });
+    addEventListener('online', () => { if (user) flush(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } });
+    navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.notice && user) loadNotices().then(() => markOpened([e.data.notice])); });
+    ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
+  };
+
+  window.Accounts = {
+    on, start, strip, finished, settings, board: boardView, loadBoard,
+    // Goes on the finish screen.
+    result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
+    boardYear, get signedIn() { return !!user; },
+  };
+})();

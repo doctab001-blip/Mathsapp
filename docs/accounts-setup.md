@@ -1,0 +1,102 @@
+# Setting up accounts, the leaderboard and reminders
+
+Until these steps are done, `config.js` is empty and the game works as before, with no sign-up. Parts 1 to 3 turn on accounts, the leaderboard and streaks. Parts 4 and 5 add reminders.
+
+You need [Node.js](https://nodejs.org), a copy of this repository, a web address for the game, and free accounts at [Supabase](https://supabase.com) and [Resend](https://resend.com) (for email).
+
+**Never put a secret key on GitHub.** This repository is public. Secrets go only in `.env` (which Git ignores) and in Supabase.
+
+## 1. Create the database
+
+1. In Supabase, choose **New project**. Pick a region near your families, for example London for the UK. The region cannot be changed later.
+2. In a terminal, in this folder:
+
+   ```
+   npx supabase login
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   npx supabase db push
+   ```
+
+   The project ref is the code in the project's web address. `db push` runs `supabase/migrations/002_social_gamification.sql`. There is no 001, because the app had no database before. Do not run `supabase config push`: `config.jsonc` holds settings for local testing.
+
+## 2. Turn on sign-in
+
+In the Supabase dashboard, under **Authentication**:
+
+1. **Sign In / Providers, Email:** keep it on, keep **Confirm email** on, and set the shortest password to 8. Set the email code length to 6.
+2. **URL Configuration:** set the Site URL to the game's address, and add the same address to Redirect URLs.
+3. **SMTP settings:** connect Resend. Supabase's own email service sends only to your own team, [2 messages an hour](https://supabase.com/docs/guides/auth/auth-smtp), so real parents would get nothing. Resend needs a web domain you own.
+4. **Email templates:** for both **Confirm signup** and **Magic link**, paste in `supabase/templates/code.html`. It shows the 6-digit code that the app asks for.
+
+## 3. Connect the app
+
+1. Copy `.env.example` to `.env`.
+2. From **Project Settings, API Keys**, fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Use the **publishable** key (or the older anon key), never the secret one.
+3. Run `node supabase/make-config.js`. It writes `config.js` and stops if you paste a secret key by mistake.
+4. Put the app on your website and create an account to try it. `config.js` is meant to be public, so you can put it on GitHub.
+
+## 4. Reminders
+
+1. Make the push keys: `npx web-push generate-vapid-keys`. Put the public key in `.env` twice (`NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PUBLIC_KEY`) and the private key in `VAPID_PRIVATE_KEY`. Keep these for good: new keys cancel every device's notifications.
+2. Fill in the rest of `.env`. For `REMINDER_SECRET`, make a long random password.
+3. Make a second file, `supabase/functions/.env`, with only these lines from `.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `REMINDER_SECRET`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.
+4. Send the secrets and the function to Supabase, then update the app:
+
+   ```
+   npx supabase secrets set --env-file supabase/functions/.env
+   npx supabase functions deploy send-notifications --no-verify-jwt
+   node supabase/make-config.js
+   ```
+
+   `--no-verify-jwt` is right here: the function checks `REMINDER_SECRET` itself.
+5. In Supabase, open **SQL Editor** and run this once, with your own values:
+
+   ```sql
+   select vault.create_secret('https://YOUR_PROJECT_REF.supabase.co', 'project_url');
+   select vault.create_secret('THE SAME REMINDER_SECRET', 'reminder_secret');
+   ```
+
+The migration already set up the hourly job (`0 * * * *`). It does nothing until both secrets exist.
+
+**Good to know**
+
+- Each parent turns on browser notifications under For Grown-Ups. Until then, reminders come by email.
+- On an iPhone or iPad, web notifications work only after the parent adds the website to the Home Screen.
+- The App Store and Google Play versions cannot receive web push. Parents who use those get email. Real app notifications there need extra work.
+- Reminders stop by themselves after a child has been away for two weeks.
+
+## 5. Check that it works
+
+Run these in the SQL Editor.
+
+**Weekly reset, without changing anything.** `rollback` undoes it:
+
+```sql
+begin;
+update learner_profiles set week_start = week_start - 7;  -- pretend it is next week
+select private.reset_weekly_xp() as children_reset;
+select display_name, weekly_xp, total_xp from learner_profiles limit 10;  -- weekly 0, total unchanged
+rollback;
+```
+
+The reset is safe at any time, because it touches only scores from an earlier week. The board is also right if the job is late, since it checks the week itself.
+
+**What reminders would go out at a given moment, without sending any:**
+
+```sql
+begin;
+select type, title, body, email from claim_due_notifications('2027-01-10 13:00+00');
+rollback;
+```
+
+**Send whatever is due now:** `select private.call_send_notifications();` and a few seconds later `select status_code, content from net._http_response order by id desc limit 1;`
+
+**See the timed jobs:** `select jobname, schedule, active from cron.job;`
+
+**Take an unsuitable nickname off the board:** `update learner_profiles set board_blocked = true where display_name = 'THE NAME';`
+
+## How scoring is protected, and its limit
+
+XP, stars and streaks change only inside `submit_quiz_score`. The browser cannot write them. The function accepts only real topics and round lengths, counts each round once, and gives no XP past 600 questions in an hour.
+
+The questions are made and marked in the browser, so the server still has to believe how many answers were right. Someone who knows how could send made-up perfect rounds, within those limits. To close that gap, the server would have to mark each answer. Look at this before offering prizes.

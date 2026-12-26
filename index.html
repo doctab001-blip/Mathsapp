@@ -7,22 +7,26 @@
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="accounts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head><body>
 <div id="scenery"></div>
 <main id="app"></main>
 <div id="confetti" aria-hidden="true"></div>
 <dialog id="grown" aria-labelledby="growntitle">
 <h2 id="growntitle">For grown-ups</h2>
+<div id="grownaccount" class="cloudonly"></div>
 <p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p>
 <p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
 <p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
-<p>There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
+<p class="nocloud">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
 <div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
 <p id="wiped" role="status"></p>
 </dialog>
 <dialog id="privacy" aria-labelledby="privacytitle">
 <h2 id="privacytitle">Privacy policy</h2>
-<div id="policy">
+<div id="policy" class="nocloud">
 <p>Last updated 26 December 2026.</p>
 <p><strong>We do not collect any personal information.</strong> This is true for children and for adults. There is no account and no sign-up. The game never asks for a name, age, email address, photo or location.</p>
 <p><strong>What stays on the device.</strong> The game keeps stars, the day streak, how well each skill is going and the sound setting. These stay on the phone, tablet or computer you play on. We cannot see them. If you use your device’s own backup, Apple or Google may include them in it.</p>
@@ -30,6 +34,19 @@
 <p><strong>Reading aloud.</strong> The “Read question” button uses the voice built into your device.</p>
 <p><strong>Deleting progress.</strong> Open “For grown-ups” and choose “Clear all progress”, or delete the app.</p>
 <p><strong>Changes.</strong> If this policy ever changes, the new version and its date will appear here.</p>
+<p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
+</div>
+<div id="policycloud" class="cloudonly">
+<p>Last updated 26 December 2026.</p>
+<p><strong>Playing without an account.</strong> The game asks for nothing. Stars and progress stay on the device.</p>
+<p><strong>What an account stores.</strong> A parent or guardian makes the account. We store:</p>
+<ul><li>the parent’s email address, a scrambled password, the time zone and the reminder settings</li><li>for each child: a first name or nickname, school year, finished rounds, XP, stars, skills practised and the days played</li><li>the reminders we sent, and an address for this browser if you turn on notifications</li></ul>
+<p>We never ask for a child’s surname, birthday, photo, email or location.</p>
+<p><strong>Why.</strong> We use this to save progress on every device, show scores and streaks, and send the reminders you choose. There are no adverts and no tracking, and we do not sell anything about you.</p>
+<p><strong>The leaderboard.</strong> A child is on it only if the parent ticks the box. Then anyone who opens the app can see the nickname, year, buddy, XP, stars and streak. You can take your child off at any time.</p>
+<p><strong>Who holds it.</strong> Supabase stores the data for us. Resend delivers reminder emails. If you turn on notifications, your browser’s maker (such as Google, Apple or Mozilla) delivers them, and cannot read them.</p>
+<p><strong>How long.</strong> We keep it until you delete it. In “For grown-ups” you can remove one child, or delete the account and everything in it.</p>
+<p><strong>Reading aloud.</strong> The “Read question” button uses the voice built into your device.</p>
 <p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
 </div>
 <div class="row"><button class="btn teal" id="privacyclose">Close</button></div>
@@ -52,5 +69,8 @@
 <script src="icons.js"></script>
 <script src="progress.js"></script>
 <script src="sound.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="accounts.js"></script>
 <script src="app.js"></script>
 </body></html>

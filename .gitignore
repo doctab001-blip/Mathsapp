@@ -8,3 +8,8 @@ www/
 keystore.properties
 shots/
 build/
+.env
+.env.local
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env

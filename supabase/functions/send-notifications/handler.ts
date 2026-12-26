@@ -12,7 +12,9 @@ type Device = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Child = { name: string; year: number; rounds: number; accuracy: number | null; xp: number; rank: number | null; streak: number };
 type Notice = { id: string; type: string; title: string; body: string; email: string | null; devices: Device[] | null; digest: Child[] | null };
 
-const env = (name: string) => Deno.env.get(name) ?? '';
+// A value set on the function wins. The rest come from the database's Vault (migration 003).
+let vault: Record<string, string> = {}, vaultAt = 0, reading: Promise<void> | null = null;
+const env = (name: string) => Deno.env.get(name) || vault[name] || '';
 const secretKey = () => { try { return JSON.parse(env('SUPABASE_SECRET_KEYS')).default as string; } catch { return ''; } };
 const site = () => env('SITE_URL').replace(/\/+$/, '');
 const support = 'vitalcaredx@gmail.com';
@@ -97,9 +99,19 @@ async function mail(to: string | null, key: string, content: Mail) {
 
 export async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return new Response('POST only', { status: 405 });
+  const db = createClient(env('SUPABASE_URL'), secretKey() || env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  // Read again at most once a minute, so strangers calling this address cannot keep the database busy.
+  // Calls that arrive during a read wait for it.
+  if (Date.now() - vaultAt > 60_000) {
+    vaultAt = Date.now();
+    reading = (async () => {
+      const { data, error } = await db.rpc('function_settings');
+      if (error) console.error('settings not read', error.message); else vault = data as Record<string, string>;
+    })();
+  }
+  await reading;
   if (!env('REMINDER_SECRET') || !(await same(req.headers.get('x-reminder-secret') ?? '', env('REMINDER_SECRET')))) return new Response('Not allowed', { status: 401 });
 
-  const db = createClient(env('SUPABASE_URL'), secretKey() || env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
   const total = { web_push: 0, email: 0, in_app: 0 };
 
   const deliver = async (n: Notice) => {

@@ -8,11 +8,12 @@ Open `index.html` in a browser. There is no build step.
 - `questions/core.js`: builds a round and marks answers.
 - `pictures.js` and `icons.js`: the question pictures, the frog and the topic icons.
 - `app.js` and `style.css`: the screens. `progress.js` keeps stars, streak and skill accuracy. `sound.js` plays sounds and reads questions aloud.
-- `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. While it is empty, accounts are off.
+- `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. With an empty `supabaseUrl`, accounts are off.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
 - `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
 - `demo/`: the app with a pretend server, for trying accounts without Supabase.
+- `brand/`: the logo with a clear background (`logo.webp`), the name alone for the top bar (`name.webp`) and the browser tab picture.
 - `fonts/`: Fredoka and Nunito, with their licences.
 
 ## Checks

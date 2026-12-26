@@ -3,7 +3,8 @@
 // Needs Playwright. Run: node tests/screens.js [year]
 const { chromium } = require('playwright'), path = require('path');
 const http = require('http'), fs = require('fs'), root = path.join(__dirname, '..'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const server = http.createServer((q, r) => q.url === '/favicon.ico' ? r.writeHead(204).end() : fs.readFile(path.join(root, path.normalize(q.url)), (e, d) => (e ? r.writeHead(404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(q.url)] || 'text/plain' }).end(d))));
+// Accounts are off here, so the test never touches the real project. tests/accounts.js covers them.
+const server = http.createServer((q, r) => q.url === '/favicon.ico' ? r.writeHead(204).end() : q.url === '/config.js' ? r.writeHead(200, { 'content-type': 'text/javascript' }).end('window.MathsConfig = {};') : fs.readFile(path.join(root, path.normalize(q.url)), (e, d) => (e ? r.writeHead(404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(q.url)] || 'text/plain' }).end(d))));
 const ONLY = +process.argv[2] || 0;
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1032, 1376], [1440, 900], [1280, 720]];
 

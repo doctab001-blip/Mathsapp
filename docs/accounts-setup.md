@@ -23,10 +23,12 @@ You need [Node.js](https://nodejs.org), a copy of this repository, a web address
 
 In the Supabase dashboard, under **Authentication**:
 
-1. **Sign In / Providers, Email:** keep it on, keep **Confirm email** on, and set the shortest password to 8. The email code can have 6 to 10 digits.
+1. **Sign In / Providers, Email:** keep it on, keep **Confirm email** on, and set the shortest password to 8. The email code for a forgotten password can have 6 to 10 digits.
 2. **URL Configuration:** set the Site URL to the game's address, and add the same address to Redirect URLs.
 3. **SMTP settings:** connect Resend. Supabase's own email service sends only to your own team, [2 messages an hour](https://supabase.com/docs/guides/auth/auth-smtp), so real parents would get nothing. Resend needs a web domain you own.
-4. **Email templates:** for both **Confirm signup** and **Magic link**, paste in `supabase/templates/code.html`. It shows the code that the app asks for.
+4. **Email templates:** for **Confirm signup**, paste in `supabase/templates/confirm.html`. Its link finishes a sign-up. For **Magic link**, paste in `supabase/templates/code.html`. The app uses that code only for a forgotten password.
+
+Keep **Confirm email** on. The app lets children play before the parent opens the link, but sends nothing about them until then.
 
 ## 3. Connect the app
 
@@ -68,6 +70,7 @@ The migration already set up the hourly job (`0 * * * *`). It does nothing until
 
 **Good to know**
 
+- Reminders are off until a parent ticks them under For Grown-Ups.
 - Each parent turns on browser notifications under For Grown-Ups. Until then, reminders come by email.
 - On an iPhone or iPad, web notifications work only after the parent adds the website to the Home Screen.
 - The App Store and Google Play versions cannot receive web push. Parents who use those get email. Real app notifications there need extra work.

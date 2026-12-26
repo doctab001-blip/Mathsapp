@@ -2,13 +2,12 @@
 // app.js calls the few functions at the end of this file. If config.js is empty, everything here stays off.
 (function () {
   const config = window.MathsConfig || {}, on = !!(config.supabaseUrl || config.cloud);
-  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family';
+  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family', PENDING = 'hopscotch-maths-signup', PIN = 'hopscotch-maths-pin';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICON = {
     cup: svg('<path d="M7 5H3c0 5 2 7 5 7M17 5h4c0 5-2 7-5 7" fill="none" stroke="#E9A400" stroke-width="2"/><path d="M6 3h12v6a6 6 0 0 1-12 0Z" fill="#FFC53D"/><path d="M11 14h2v4h-2Z" fill="#E9A400"/><path d="M7 18h10v3H7Z" fill="#B87B2A"/>'),
     bell: svg('<path d="M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" fill="#FFC53D" stroke="#E9A400" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.500 19a2.500 2.500 0 0 0 5 0Z" fill="#B87B2A"/>'),
-    down: svg('<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
     snow: svg('<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M12 6 9.500 3.500M12 6l2.500-2.500M12 18l-2.500 2.500M12 18l2.500 2.500" fill="none" stroke="#2F78C4" stroke-width="2" stroke-linecap="round"/>'),
     chest: (open) => svg(open ? '<path d="M3 9 5 3h14l2 6Z" fill="#8A5A20"/><path d="M5 9h14l-2-4H7Z" fill="#FFD25E"/><path d="M3 10h18v10H3Z" fill="#C98A3A"/><path d="M10 10h4v5h-4Z" fill="#FFC53D"/>' : '<path d="M3 11c0-5 3-6 5-6h8c2 0 5 1 5 6Z" fill="#B9C6D3"/><path d="M3 12h18v8H3Z" fill="#CBD5DF"/><path d="M10 10h4v5h-4Z" fill="#8496AB"/>'),
   };
@@ -22,16 +21,20 @@
   let cloud = null, user = null, account = null, kids = [], kid = null, notices = [], hooks = null, last = null, email = '';
   // Apple may ask for a higher age rating because of the leaderboard, so config.js can hide it there.
   const hasBoard = !(config.iphoneLeaderboard === false && window.Capacitor?.getPlatform?.() === 'ios');
+  // Whether a grown-up must sign up before a child can start a quiz. config.js has a switch for each kind of app.
+  const signUpFirst = on && !!config[{ ios: 'iphoneSignUpFirst', android: 'androidSignUpFirst' }[window.Capacitor?.getPlatform?.()] || 'webSignUpFirst'];
   const board = { all: false, week: true, timer: 0, turn: 0 };
 
   // What went wrong, in words a parent can use.
   const explain = (e) => {
     const m = String(e?.message || e);
     if (/already registered/i.test(m)) return 'This email already has an account. Choose “Sign in” instead.';
-    if (/invalid login/i.test(m)) return 'That email and password do not match. You can also ask for a code by email.';
-    if (/not confirmed/i.test(m)) return 'Please confirm your email first. Choose “Email me a code”.';
+    if (/invalid login/i.test(m)) return 'That email and password do not match. Try again, or choose “Forgot password?”.';
+    if (/not confirmed/i.test(m)) return 'Please tap the link in our email first, then come back here.';
     if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code is wrong or too old. Check the newest email, or ask for another.';
     if (/signups not allowed|user not found/i.test(m)) return 'We could not find an account with that email.';
+    if (/different from the old/i.test(m)) return 'That is already your password. Please choose a new one.';
+    if (/reauthenticat/i.test(m)) return 'Please sign out, sign in again, and then change it.';
     if (/password/i.test(m)) return 'Please choose a longer password, at least 8 characters.';
     if (/rate limit|security purposes|too many/i.test(m)) return 'Too many tries. Please wait a minute, then try again.';
     if (/display_name/.test(m)) return 'Please use one short first name or nickname, with no spaces, links or long numbers.';
@@ -48,30 +51,67 @@
   // Runs one job at a time and shows any problem in the dialog.
   const busy = async (el, job) => { if (el?.disabled) return; if (el) el.disabled = true; if (box.open) $('.oops', box).textContent = ''; try { return await job(); } catch (e) { oops(e); return false; } finally { if (el) el.disabled = false; } };
 
+  // ---- Is a grown-up there? ----
+  // Settings that belong to the parent ask for a PIN or the password first, then stay open for five minutes.
+  // The PIN is optional and works on this device only. The two actions in STRICT always want the password.
+  const LOCKED = ['unlock', 'add', 'edit', 'signout', 'pushon', 'pushoff'], STRICT = ['password', 'goodbye'];
+  let openUntil = 0, strictUntil = 0, afterGate = null, strict = false;
+  const locked = () => !!user && Date.now() > openUntil, unlock = (full) => { openUntil = Date.now() + 300000; if (full) strictUntil = openUntil; };
+  const scramble = async (pin) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${user.id}:${pin}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const myPin = () => { const p = read(PIN); return p?.user === user?.id ? p : null; };
+  const pinBox = (required) => `<input class="pin" name="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" ${required ? 'required' : ''}>`;
+  const gate = (then, full = false) => { afterGate = then; strict = full; if (myPin() && !full) open('Is a grown-up here?', `<form data-form="pin"><label>Your 4-number PIN${pinBox(true)}</label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="gatepass">Use the password instead</button></div>`); else gatePass(); };
+  const gatePass = () => open('Is a grown-up here?', `<p>Please type the password for ${esc(user.email)}.</p><form data-form="gate"><label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    ${strict ? '' : `<label>Choose a 4-number PIN (optional)${pinBox()}<small>Next time, the PIN opens this part on this device. Keep it secret from children.</small></label>`}<button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="forgot">Forgot password?</button></div>`);
+  const passed = (full) => { unlock(full); const then = afterGate; afterGate = null; box.close(); return then?.(); };
+  const newPassword = () => open('Change your password', '<form data-form="password"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label><button class="btn teal">Save</button></form>');
+
   // ---- Signing in ----
+  // The level a child wanted when we asked for sign-up. It starts by itself once the grown-up is done.
+  let wanted = null;
+  const resume = () => { const level = wanted; wanted = null; if (level !== null) hooks.play(level); };
   const signIn = (mode = 'up') => {
     const up = mode === 'up';
-    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? `This part is for a parent or guardian. It saves your child’s stars${hasBoard ? ', and lets them join the leaderboard if you wish' : ' on every device'}.` : 'Sign in with the parent’s email.'}</p>
+    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? 'For a parent or guardian. It is free and takes one minute.' : 'Sign in with the parent’s email.'}</p>
       <form data-form="${mode}"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label>
-      <label>Password<input name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" minlength="8" required></label>
+      <label>${up ? 'Choose a password' : 'Password'}<input name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" ${up ? 'minlength="8"' : ''} required>${up ? '<small>At least 8 characters.</small>' : ''}</label>
       ${up ? '<label class="check"><input name="adult" type="checkbox" required><span>I am the child’s parent or guardian, and I agree to the <button type="button" class="link" data-acc="privacy">privacy policy</button>.</span></label>' : ''}
       <button class="btn teal">${up ? 'Create account' : 'Sign in'}</button></form>
-      <div class="row small">${up ? '<button class="link" data-acc="in">I already have an account</button>' : '<button class="link" data-acc="code">Email me a code instead</button><button class="link" data-acc="up">Create an account</button>'}</div>`);
+      <div class="row small">${up ? '<button class="link" data-acc="in">I already have an account</button>' : '<button class="link" data-acc="forgot">Forgot password?</button><button class="link" data-acc="up">Create an account</button>'}</div>`);
   };
-  const askCode = () => open('Sign in with a code', `<p>We will email you a code. You don’t need your password.</p><form data-form="sendcode"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label><button class="btn teal">Email me a code</button></form>`);
-  const typeCode = () => open('Check your email', `<p>We sent a code to <strong>${esc(email)}</strong>. It can take a minute to arrive.</p><form data-form="code"><label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label><button class="btn teal">Continue</button></form>`);
+
+  // A new parent opens a link in our email to finish. Until then children can play, but nothing about them leaves this device.
+  let secret = ''; // The password just chosen, kept only while the page is open, so coming back from the email signs in by itself.
+  const pending = () => (user ? null : read(PENDING)), wait = (to, password) => { write(PENDING, { email: to }); secret = password; hooks.render(); };
+  const showPending = (fresh) => open(fresh ? 'You are ready to play!' : 'Finish your sign-up', `<p>We sent an email to <strong>${esc(pending().email)}</strong>. Tap the link in it to keep the stars safe for good${hasBoard ? ' and use the leaderboard' : ''}.</p><p>You can do it later. Until then, children can play and their stars stay on this device only.</p>
+    <div class="row">${fresh ? '<button class="btn teal" data-acc="playnow">Start playing</button>' : '<button class="btn teal" data-acc="tapped">I tapped the link</button>'}</div><div class="row small"><button class="link" data-acc="resend">Send the email again</button><button class="link" data-acc="up">Use another email</button></div><p id="sent" role="status"></p>`);
+  const tryPending = async () => { const p = pending(); if (p && secret && cloud) await cloud.signIn(p.email, secret); };
+
+  // Forgotten password: the only time we email a code.
+  const forgot = () => open('Forgot your password?', `<p>We will email you a code, so you can choose a new password.</p><form data-form="sendcode"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label><button class="btn teal">Email me a code</button></form>`);
+  const resetForm = () => open('Choose a new password', `<p>We sent a code to <strong>${esc(email)}</strong>. It can take a minute to arrive.</p><form data-form="reset"><label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label><button class="btn teal">Save and continue</button></form>`);
+  let reset = Promise.resolve(null);
 
   // ---- Children ----
   const zones = (now) => { let all = []; try { all = Intl.supportedValuesOf('timeZone'); } catch {} return [...new Set([now, 'UTC', ...all])].map((z) => `<option value="${esc(z)}" ${z === now ? 'selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join(''); };
-  const guestStars = () => { const g = Progress.guest; return g.moved ? 0 : Object.values(g.stars).flat().reduce((a, b) => a + b, 0); };
+  const guestStars = () => Object.values(Progress.guest.stars).flat().reduce((a, b) => a + b, 0);
+  // Moves what was earned on this device into one child's profile. It leaves the device only once the server has it.
+  const moveGuest = async (k) => {
+    const g = Progress.guest, last = g.streak.last && g.streak.last.split('-').map((x) => x.padStart(2, '0')).join('-');
+    if (await cloud.importGuest(k.id, { stars: g.stars, best: g.best, days: g.streak.days, last }) === false) throw new Error('not imported');
+    Progress.guestMoved();
+    const skills = JSON.parse(JSON.stringify(k.skills || {}));
+    for (const t in g.skills) for (const s in g.skills[t]) { const now = ((skills[t] ||= {})[s] ||= [0, 0]); g.skills[t][s].forEach((n, i) => { now[i] += n; }); }
+    await cloud.saveKid(k.id, { skills }).catch(() => {});
+  };
+  const offerGuest = () => open('Add the stars on this device?', `<p>${many(guestStars(), 'star')} ${guestStars() === 1 ? 'was' : 'were'} earned here without an account. Who earned ${guestStars() === 1 ? 'it' : 'them'}?</p><div class="kids">${kids.map((k) => `<button class="card" data-acc="bring" data-id="${k.id}">${face(k.mascot_id)}<b>${esc(k.display_name)}</b><small>Year ${k.year_group}</small></button>`).join('')}</div><div class="row small"><button class="link" data-acc="close">Not now</button></div>`);
   const kidForm = (k) => {
-    const first = !kids.length, n = guestStars(), bring = n && (!k || !k.imported_at);
+    const first = !kids.length, n = guestStars(), bring = n > 0;
     open(k ? `Edit ${esc(k.display_name)}` : first ? 'Who is learning?' : 'Add a child', `<form data-form="kid" data-id="${k?.id || ''}">
       <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
       <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
-      ${first ? `<label>Time zone<select name="zone">${zones(zoneHere())}</select><small>So the streak changes at your own midnight.</small></label>` : ''}
-      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'}. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. They never see the nickname.</span></label>`}
-      ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} already earned on this device.</span></label>` : ''}
+      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'} (optional). Anyone can see that name, the year, buddy, XP, stars and streak, but never the nickname.</span></label>`}
+      ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} earned on this device without an account.</span></label>` : ''}
       <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
       ${k ? `<div class="row small">${hasBoard ? '<button class="link" data-acc="rename">Pick another made-up name</button>' : ''}<button class="link danger" data-acc="remove">Remove this child</button></div>` : ''}`);
   };
@@ -130,6 +170,8 @@
   const resultText = () => {
     if (!kid) return invite();
     const g = last?.got;
+    // The round was played before the parent signed in.
+    if (!last) return '<p class="xp wait">You are signed in. Your next round earns XP!</p>';
     if (!g) return '<p class="xp wait">Adding your XP…</p>';
     if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
     return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
@@ -138,15 +180,26 @@
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
 
   // ---- The bar on the home and topic screens ----
-  const invite = () => `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
-  const unread = () => notices.filter((n) => !n.opened_at).length;
-  const strip = () => {
-    if (!on) return '';
-    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span>Leaderboard</span></button>`;
-    if (!user) return `<div class="accbar">${invite()}${cup}</div>`;
-    const n = unread();
-    return `<div class="accbar">${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span>${ICON.down}</button>` : '<button class="chip" data-acc="add">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button></div>`;
+  const invite = () => pending() ? '<div class="invite"><span>Check your email to save your stars</span><button class="btn teal" data-acc="pending">Show me</button></div>' : signUpFirst ? '<div class="invite"><span>Sign up to start playing!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>' : `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
+  // Called when a child presses Play. While a family that is known on this device is still loading, they can play.
+  const stopsPlay = (level) => {
+    if (!signUpFirst || kid || pending() || (!user && read(CACHE)?.kids?.length)) return false;
+    wanted = level;
+    if (user) { busy(null, act.addFirst); return true; }
+    const n = guestStars();
+    open('Ask a grown-up to sign up', `<p>You need an account to play. It is free, and a grown-up makes it.</p>${n ? `<p>The ${many(n, 'star')} already on this device can move into it.</p>` : ''}<div class="row"><button class="btn teal" data-acc="up">Sign up</button><button class="btn quiet" data-acc="in">I have an account</button></div>`);
+    return true;
   };
+  const unread = () => notices.filter((n) => !n.opened_at).length;
+  // The buttons for the top bar, and the invitation that sits under it while nobody is signed in.
+  const chips = () => {
+    if (!on) return '';
+    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span class="word">Leaderboard</span></button>`;
+    if (!user) return cup;
+    const n = unread();
+    return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
+  };
+  const strip = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '');
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;
@@ -213,26 +266,39 @@
 
   const hour = (h) => `${String(h).padStart(2, '0')}:00`;
   // The part of "For grown-ups" that belongs to the account.
+  let shown = false;
   const settings = async () => {
     const el = $('#grownaccount'); if (!on || !el) return;
-    if (!user) { el.innerHTML = `<h3>Parent account</h3><p>An account saves progress on every device. It also adds ${hasBoard ? 'a leaderboard and ' : ''}reminders. The game works without one.</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
+    if (pending()) { el.innerHTML = `<h3>Parent account</h3><p>Nearly done. Tap the link we sent to ${esc(pending().email)}.</p><div class="row"><button class="btn teal" data-acc="pending">Show me</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
+    if (!user) { el.innerHTML = `<h3>Parent account</h3><p>An account saves progress on every device. It also adds ${hasBoard ? 'a leaderboard and ' : ''}reminders. ${signUpFirst ? 'You need one to play.' : 'The game works without one.'}</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
+    // Once the settings are open they stay open until the parent closes them.
+    if (locked() && !shown) { el.innerHTML = '<h3>Parent settings</h3><p>Children, reminders and your account.</p><button class="btn teal" data-acc="unlock">Open settings</button>'; return; }
+    shown = true;
     if (!account) { el.innerHTML = '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'; return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> ${more}</span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
     el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group}${!hasBoard ? '' : k.on_leaderboard ? ` · ${esc(k.board_name)} on the leaderboard` : ' · Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
-      <h3>Reminders</h3><p>No child gets more than two a day.</p>
+      <h3>Reminders</h3><p>${p.daily_reminder || p.streak_save || p.weekly_summary ? 'No child gets more than two a day.' : 'All reminders are off. Tick the ones you want.'}</p>
       ${tick('daily_reminder', 'Daily reminder', 'if your child has not played yet.')}${tick('streak_save', 'Streak alert', 'two hours before quiet time, for streaks of 2 days or more.')}${tick('weekly_summary', 'Weekly summary', 'by email on Sunday evening.')}
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
       <label>Time zone<select data-zone>${zones(account.timezone)}</select></label>
       ${canPush() ? `<button class="btn quiet" data-acc="${sub ? 'pushoff' : 'pushon'}">${sub ? 'Turn off notifications on this device' : 'Turn on notifications on this device'}</button>` : ''}<p id="pushnote">${sub ? 'Reminders come to this device.' : canPush() ? 'Until you turn this on, reminders come by email.' : onPhone && config.vapidPublicKey ? 'Reminders come by email. To get them on this device, first add the game to your Home Screen from the Share menu.' : 'Reminders come by email.'}</p>
-      <h3>Your account</h3><p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button><button class="btn quiet" data-acc="goodbye">Delete account</button></div>`;
+      <h3>Your account</h3><p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="signout">Sign out</button><button class="btn quiet" data-acc="goodbye">Delete account</button></div>`;
   };
   const goodbye = () => open('Delete your account?', `<p>This deletes your email, your children’s profiles, scores, stars and streaks, and takes them off the leaderboard. It cannot be undone.</p><form data-form="delete"><label>Type DELETE to confirm<input name="word" autocomplete="off" required pattern="[Dd][Ee][Ll][Ee][Tt][Ee]"></label><button class="btn coral">Delete everything</button></form>`);
   const grown = () => document.getElementById('grown');
 
   // ---- Buttons and forms ----
   const act = {
-    close: () => box.close(), up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, code: askCode, privacy: () => document.getElementById('privacy').showModal(),
+    close: () => { wanted = null; box.close(); }, up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, privacy: () => document.getElementById('privacy').showModal(),
+    unlock: () => settings(), password: () => { grown().close(); newPassword(); },
+    pending: () => { grown().close(); showPending(); }, playnow: () => { box.close(); resume(); },
+    async tapped() { if (!secret) { email = pending().email; return signIn('in'); } try { await tryPending(); } catch (e) { if (!/invalid login/i.test(e.message)) throw e; email = pending().email; signIn('in'); throw e; } },
+    async resend() { await cloud.resendLink(pending().email); $('#sent', box).textContent = 'Sent. It can take a minute to arrive.'; },
+    gatepass: gatePass, async forgot() { if (!user) return forgot(); email = user.email; await cloud.sendCode(email); resetForm(); },
+    // The first child may have been added in another tab or on another device.
+    async addFirst() { kids = await cloud.kids(); remember(); if (kids.length) { await choose(kids[0]); return resume(); } if (locked()) gate(() => kidForm()); else kidForm(); },
+    async bring(d) { const k = kids.find((x) => x.id === d.id); await moveGuest(k); box.close(); await choose(k); },
     who: switcher, add: () => { grown().close(); kidForm(); }, edit: (d) => { grown().close(); kidForm(kids.find((k) => k.id === d.id)); }, kid: (d) => { box.close(); return choose(kids.find((k) => k.id === d.id)); },
     async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
@@ -247,20 +313,32 @@
   };
   const tab = (change) => { Object.assign(board, change); const key = document.activeElement?.dataset?.acc; hooks.render(); $(`[data-acc="${key}"]`)?.focus(); };
   const forms = {
-    async up(f) { email = f.email.value.trim(); await cloud.signUp(email, f.password.value, zoneHere()); if (!user) typeCode(); },
-    async in(f) { email = f.email.value.trim(); await cloud.signIn(email, f.password.value); },
-    async sendcode(f) { email = f.email.value.trim(); await cloud.sendCode(email); typeCode(); },
-    async code(f) { await cloud.checkCode(email, f.code.value.replace(/\s/g, '')); },
+    async gate(f) { await cloud.signIn(user.email, f.password.value); if (f.pin?.value) write(PIN, { user: user.id, pin: await scramble(f.pin.value), wrong: 0 }); else if (myPin()) write(PIN, { ...myPin(), wrong: 0 }); return passed(true); },
+    async pin(f) {
+      const p = myPin(), right = p?.pin === await scramble(f.pin.value);
+      if (right) { write(PIN, { ...p, wrong: 0 }); return passed(); }
+      // After five wrong tries the PIN is gone, and only the password works.
+      if (!p || p.wrong >= 4) { write(PIN, null); gatePass(); $('.oops', box).textContent = 'Too many wrong tries. Please use the password.'; return; }
+      write(PIN, { ...p, wrong: p.wrong + 1 }); f.pin.value = ''; $('.oops', box).textContent = 'That PIN is not right.';
+    },
+    async password(f) { await cloud.savePassword(f.password.value); open('Password changed', '<p>Use the new password next time you sign in. Your other devices are signed out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>'); },
+    async up(f) { email = f.email.value.trim(); const now = await cloud.signUp(email, f.password.value, zoneHere()); if (!now) { wait(email, f.password.value); showPending(true); } },
+    async in(f) { email = f.email.value.trim(); try { await cloud.signIn(email, f.password.value); } catch (e) { if (!/not confirmed/i.test(e.message)) throw e; wait(email, f.password.value); showPending(); } },
+    async sendcode(f) { email = f.email.value.trim(); await cloud.sendCode(email); resetForm(); },
+    async reset(f) {
+      const password = f.password.value, here = !!user;
+      await cloud.checkCode(email, f.code.value.replace(/\s/g, ''));
+      // Typing the old password again is fine.
+      const bad = await (reset = cloud.savePassword(password).then(() => null, (e) => (/different from the old/i.test(e.message) ? null : e)));
+      if (bad) { newPassword(); throw bad; }
+      if (here) return passed(true);
+    },
     async kid(f) {
-      const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, ...(f.board && { on_leaderboard: f.board.checked }) }, first = !kids.length, bring = f.bring?.checked;
-      if (first && f.zone) account = await cloud.saveAccount({ timezone: f.zone.value });
+      const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, ...(f.board && { on_leaderboard: f.board.checked }) }, bring = f.bring?.checked;
       const k = id ? await cloud.saveKid(id, want) : await cloud.addKid(want);
       swap(k);
-      if (bring) {
-        const g = Progress.guest, last = g.streak.last && g.streak.last.split('-').map((x) => x.padStart(2, '0')).join('-');
-        await cloud.importGuest(k.id, { stars: g.stars, best: g.best, days: g.streak.days, last }); Progress.guestMoved(); await cloud.saveKid(k.id, { skills: g.skills }).catch(() => {});
-      }
-      box.close(); await choose(kids.find((x) => x.id === k.id));
+      if (bring) await moveGuest(k);
+      box.close(); await choose(kids.find((x) => x.id === k.id)); resume();
     },
     async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); },
   };
@@ -275,18 +353,19 @@
   let ready = Promise.resolve();
   const remember = () => write(CACHE, { user: user.id, account, kids });
   const signedIn = async (who) => {
-    if (who?.id === user?.id) return;
+    if (who?.id === user?.id) { if (!who && read(CACHE)) { write(CACHE, null); hooks.render(); } return; }
     user = who; account = null; kids = []; notices = [];
     document.body.classList.toggle('signed', !!user);
-    if (!user) { kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); return hooks.render(); }
+    if (user) { write(PENDING, null); secret = ''; }
+    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); return hooks.render(); }
     // Show the last child at once from this device, so playing works offline too. Then check with the server.
-    const id = read(ACTIVE), known = read(CACHE);
+    const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) unlock(true);
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
     try {
       const [a, list] = await Promise.all([cloud.account(), cloud.kids()]); if (user !== who) return;
       account = a; kids = list; remember(); cloud.seen().catch(() => {});
-      if (box.open) box.close();
-      if (!kids.length) { kid = null; Progress.use(); hooks.render(); kidForm(); } else await choose(kids.find((k) => k.id === id) || kids[0]);
+      const bad = await reset; if (box.open && !bad) box.close();
+      if (!kids.length) { kid = null; Progress.use(); hooks.render(); if (!locked() && !bad && !hooks.playing()) kidForm(); } else { await choose(kids.find((k) => k.id === id) || kids[0]); if (fresh && !bad && guestStars() && !hooks.playing()) offerGuest(); else resume(); }
       await loadNotices();
       const seen = new URLSearchParams(location.search).get('notice'); if (seen) { markOpened([seen]); history.replaceState(null, '', location.pathname + location.hash); }
     } catch (e) { oops(e); hooks.render(); }
@@ -294,17 +373,21 @@
   const start = (h) => {
     hooks = h; if (!on) return;
     document.body.append(box); document.body.classList.add('cloud');
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; busy(b, () => act[b.dataset.acc](b.dataset, b)); });
-    document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), () => forms[f.dataset.form](f)); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
+    box.addEventListener('cancel', () => { wanted = null; });
+    grown().addEventListener('close', () => { shown = false; });
+    document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), async () => { if (!cloud) await ready; return forms[f.dataset.form](f); }); });
     document.addEventListener('change', (e) => { if (e.target.matches('[data-pref],[data-zone]')) savePref(e.target); });
     addEventListener('online', () => { if (user) flush(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } else tryPending().catch(() => {}); });
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.notice && user) loadNotices().then(() => markOpened([e.data.notice])); });
+    // The link in our email was too old, or already used.
+    if (/error_code=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (pending()) { showPending(); $('.oops', box).textContent = 'That link is too old or was already used. Try “I tapped the link”, or ask for another email.'; } }
     ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
   };
 
   window.Accounts = {
-    on, start, strip, finished, settings, board: boardView, loadBoard,
+    on, start, strip, chips, finished, settings, stopsPlay, drawResult, board: boardView, loadBoard,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, get signedIn() { return !!user; },

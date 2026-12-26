@@ -7,13 +7,13 @@
   const child = (display_name, year_group, more = {}) => ({ id: id(), public_id: id(), display_name, board_name: fun(), year_group, mascot_id: mascot(year_group), on_leaderboard: false, total_xp: 0, weekly_xp: 0, total_stars: 0, current_streak: 0, longest_streak: 0, streak_freezes: 1, last_active_date: null, skills: {}, imported_at: null, ...more });
   const sam = child('Sam', 4, { on_leaderboard: true, total_xp: 1240, weekly_xp: 310, total_stars: 11, current_streak: 8, longest_streak: 8, last_active_date: iso(2) }), lily = child('Lily', 7, { on_leaderboard: true, total_xp: 900, weekly_xp: 450, total_stars: 5, current_streak: 3, longest_streak: 6, last_active_date: iso(1) });
   const rivals = Array.from({ length: 24 }, (_, i) => child('x', i < 13 ? 4 : i < 18 ? 7 : 1 + (i % 9), { on_leaderboard: true, weekly_xp: 180 + ((i * 7) % 24) * 55, total_xp: 900 + ((i * 11) % 24) * 310, current_streak: (i * 5) % 13, total_stars: 9 + i }));
-  let user = null, tell = () => {}, kids = [sam, lily], account = { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', notification_prefs: { daily_reminder: true, streak_save: true, weekly_summary: true, quiet_hours_start: '21:00', quiet_hours_end: '07:00', preferred_hour: 16 } };
+  let user = null, tell = () => {}, kids = [sam, lily], account = { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', notification_prefs: { daily_reminder: false, streak_save: false, weekly_summary: false, quiet_hours_start: '21:00', quiet_hours_end: '07:00', preferred_hour: 16 } };
   const stars = { [sam.id]: { 'y4-round|easy': 3, 'y4-round|medium': 2, 'y4-tables|easy': 3 }, [lily.id]: { 'y7-int|easy': 3, 'y7-int|medium': 2 } }, days = { [sam.id]: [2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ day: iso(n), kind: 'played' })), [lily.id]: [1, 2, 3].map((n) => ({ day: iso(n), kind: 'played' })) };
   let notices = [{ id: id(), type: 'routine_nudge', title: 'Maths time for Lily', body: 'Quick warm-up? Ollie’s got your next mastery challenge ready.', sent_at: new Date(Date.now() - 864e5).toISOString(), opened_at: null }];
   const enter = async (email) => { user = { id: 'demo', email: email || 'parent@example.com' }; setTimeout(() => tell(user)); }, find = (k) => kids.find((x) => x.id === k), leave = async () => { user = null; setTimeout(() => tell(null)); };
 
   window.MathsConfig = { cloud: async () => ({
-    watch(f) { tell = f; enter(); }, signUp: enter, signIn: enter, sendCode: async () => {}, checkCode: enter, signOut: leave,
+    watch(f) { tell = f; enter(); }, signUp: async (e) => { enter(e); return true; }, resendLink: async () => {}, signIn: enter, sendCode: async () => {}, checkCode: enter, savePassword: async () => {}, signOut: leave,
     async deleteAccount() { kids = []; notices = []; await leave(); },
     seen: async () => {}, account: async () => copy(account), saveAccount: async (p) => copy(Object.assign(account, p)), kids: async () => copy(kids),
     async addKid(k) { const x = child(k.display_name, k.year_group, { on_leaderboard: k.on_leaderboard }); kids.push(x); return copy(x); },

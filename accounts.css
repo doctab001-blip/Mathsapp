@@ -19,6 +19,8 @@ body.cloud .nocloud,body:not(.cloud) .cloudonly,body.signed #wipe{display:none}
 #accounts :is(input,select):focus-visible,#grownaccount :is(input,select):focus-visible{outline:4px solid #4A90E2;outline-offset:2px}
 #accounts label.check,#grownaccount label.check{grid-template-columns:auto 1fr;gap:12px;align-items:start;font-weight:600;color:var(--text);padding:6px 0;cursor:pointer}
 .check input{width:26px;height:26px;margin:0;accent-color:var(--teal)}
+#accounts .pin{max-width:8em;letter-spacing:.4em;-webkit-text-security:disc}
+#sent{margin:8px 0 0;color:var(--teal-dark);font-weight:800}#sent:empty{display:none}
 .row.small{gap:4px 18px;margin-top:12px}
 .oops{margin:12px 0 0;color:var(--coral-dark);font-weight:800}.oops:empty{display:none}
 .kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:4px}
@@ -66,4 +68,6 @@ body.cloud .nocloud,body:not(.cloud) .cloudonly,body.signed #wipe{display:none}
 #grownaccount{margin-bottom:16px;padding-bottom:18px;border-bottom:2px solid var(--line)}#grownaccount h3:first-child{margin-top:4px}
 .mykids{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}.mykids li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px}.mykids img{width:44px;height:44px;border-radius:50%}.mykids small{display:block;color:var(--soft)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 12px}#grownaccount .btn{margin-top:4px}#pushnote{margin:10px 0 0;font-size:15px}.warn{color:var(--coral-dark);font-weight:800}
-@media(max-width:620px){.top:not(.play):not(.hometop){grid-template-columns:auto auto}.accbar{gap:8px;margin-top:10px}.lbtabs .switch{max-width:420px}.rows li:not(.gap1){grid-template-columns:1.8em 34px 1fr auto auto;gap:7px;padding:6px 10px 6px 6px}.rows img{width:34px;height:34px}.podium{gap:6px}.podium img{height:88px}.podium .p1 img{height:112px}.step{font-size:32px}.p1 .step{height:92px}.p2 .step{height:68px}.p3 .step{height:52px}#accounts{padding:20px 18px}}
+@media(max-width:620px){.top:not(.play):not(.hometop){grid-template-columns:auto auto}.accbar{gap:8px;margin-top:10px}.lbtabs .switch{max-width:420px}.rows li:not(.gap1){grid-template-columns:1.8em 34px 1fr auto auto;gap:7px;padding:6px 10px 6px 6px}.rows img{width:34px;height:34px}.podium{gap:6px}.podium img{height:88px}.podium .p1 img{height:112px}.step{font-size:32px}.p1 .step{height:92px}.p2 .step{height:68px}.p3 .step{height:52px}#accounts{padding:20px 18px}
+/* One row, so the years show without scrolling */
+.hometop~.accbar{flex-wrap:nowrap}.hometop~.accbar .invite{flex:1;flex-wrap:nowrap;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;font-size:15px;line-height:1.2;text-align:left}.hometop~.accbar .invite .btn{flex:none;padding:4px 12px;font-size:15px;white-space:nowrap}.hometop~.accbar .invite~.chip span{display:none}}

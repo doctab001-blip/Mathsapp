@@ -4,3 +4,8 @@
 window.MathsConfig = { supabaseUrl: '', supabaseKey: '', vapidPublicKey: '' };
 // Set this to false to hide the leaderboard in the iPhone and iPad app only. The website and the Android app keep it.
 window.MathsConfig.iphoneLeaderboard = true;
+// true means a grown-up must sign up before a child can start a quiz. Each kind of app has its own switch.
+// With accounts off (an empty supabaseUrl above), nobody is ever asked.
+window.MathsConfig.webSignUpFirst = true;
+window.MathsConfig.androidSignUpFirst = true;
+window.MathsConfig.iphoneSignUpFirst = false;

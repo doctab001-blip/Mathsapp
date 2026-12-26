@@ -39,8 +39,8 @@ button.chip:active{transform:translateY(2px);box-shadow:0 0 0 #d3e0e6}
 
 /* Home */
 .wrap{width:100%;max-width:1080px;margin:0 auto}
-.hometop{display:flex;justify-content:flex-end}
-.hero{text-align:center;padding:4px 0 14px}.hero h1 img{display:block;height:clamp(150px,24vw,210px);width:auto;margin:2px auto 4px}.hero p{font-size:20px;text-wrap:balance}
+.hometop{display:flex;justify-content:space-between}
+.logo img{display:block;height:124px;width:auto}.hero{text-align:center;padding:4px 0 14px}.hero p{font-size:20px;text-wrap:balance}
 /* Three stages, each with its buddy sitting over the top edge */
 .bands{display:grid;gap:22px}
 .band{display:grid;gap:12px;align-content:start;margin-top:62px;padding:0 16px 14px;border:2px solid var(--e);border-radius:32px;background:linear-gradient(var(--t),color-mix(in srgb,var(--t) 70%,#fff));box-shadow:var(--shadow),inset 0 0 0 3px #ffffffb3}
@@ -59,7 +59,9 @@ button.card:active{transform:translateY(2px)}
 @media(min-width:1040px){.wrap:has(.bands){max-width:1180px}}
 /* An upright tablet has room for the three years of a stage side by side */
 @media(min-width:680px) and (max-width:1039px) and (orientation:portrait){.years{grid-template-columns:repeat(3,minmax(0,1fr))}.years .block{width:60px}.years button{padding:14px 12px;gap:1px 10px}.years b{font-size:23px}}
-@media(max-width:960px) and (orientation:landscape),(max-height:800px) and (min-width:900px){.buddy{height:122px}.years{gap:9px}.years button{padding:8px 14px}.band{gap:9px;padding-bottom:10px}.hero{padding-bottom:0}.hero h1 img{height:130px}}
+@media(max-width:960px) and (orientation:landscape),(max-height:800px) and (min-width:900px){.buddy{height:122px}.years{gap:9px}.years button{padding:8px 14px}.band{gap:9px;padding-bottom:10px}.hero{padding-bottom:0}.logo img{height:104px}}
+/* Wide screens have room for the logo beside the row under the top bar. */
+@media(min-width:1100px){.logo{margin-bottom:-60px}}
 
 /* Topics */
 .badge{align-self:center;width:58px;height:58px;border-radius:50%;overflow:hidden;background:var(--t);border:3px solid var(--a)}.badge img{display:block;width:100%;height:100%}
@@ -172,7 +174,7 @@ dialog::backdrop{background:#1d346180}dialog h2{font-size:27px;margin-bottom:12p
 @media(max-width:1120px){.top.play{grid-template-columns:1fr auto}.top.play .now{grid-column:1/-1;grid-row:2}}
 @media(max-width:960px){.top:not(.play):not(.hometop){grid-template-columns:auto auto auto;justify-content:space-between}.level{padding:16px 14px}.levels{gap:14px}}
 @media(max-width:720px){.levels{grid-template-columns:1fr}.level .btn{margin-top:4px}}
-@media(max-width:620px){.hero p{font-size:min(19px,4.6vw)}
+@media(max-width:620px){.logo img{height:92px}.hometop .r{flex-wrap:wrap}.hero p{font-size:min(19px,4.6vw)}
 .brand{display:none}.top{gap:8px}.top .l,.top .r{gap:7px}.chip{padding:0 11px;font-size:15px;gap:5px}.top .wide{display:none}.avatar{width:44px;height:44px}
 .band{padding:0 12px 12px;border-radius:28px}.band h2{font-size:21px}.badge{width:50px;height:50px}
 .topics{grid-template-columns:1fr 1fr;gap:12px}.topics button:last-child{grid-column:auto}.topics button{padding:12px 7px 10px;border-radius:22px}.topics .pic1{width:68px;height:68px}.topics b{font-size:17px}.badges{gap:3px}.badges span{padding:4px 3px}.badges .star{width:13px;height:13px}

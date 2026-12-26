@@ -5,7 +5,7 @@ const url = 'file://' + path.join(root, 'index.html'), NAME = JSON.parse(fs.read
 // Name, screen in points, pixels per point.
 const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 360, 720, 3], ['android-tablet', 800, 1280, 2]];
 const SCENES = [
-  { say: 'Maths for Years 1 to 9' },
+  { say: 'A buddy for every stage' },
   { say: '10 topics for every year', year: 4 },
   { say: 'Hop along and win stars', year: 2, topic: 'y2-tables', level: 0, skill: 'Times tables with rows', skip: 3, right: true },
   { say: 'Hints, one step at a time', year: 4, topic: 'y4-area', level: 1, skill: 'Add Rectangle A and B', skip: 5, hint: true },
@@ -46,7 +46,7 @@ const SCENES = [
     }
   }));
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 } }); await page.goto(url);
-  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:50px"><div style="width:360px">${Pictures.logo().replace('<svg', '<svg style="width:100%"')}</div><div style="font:600 84px/1.02 Fredoka;color:#1D3461;max-width:520px">${name}<p style="font:700 32px/1.3 Nunito;margin-top:16px">Years 1 to 9</p></div></div>`; return document.fonts.ready; }, NAME);
+  await page.evaluate((name) => { document.body.innerHTML = `<div style="position:fixed;inset:0;background:linear-gradient(120deg,#FFF3CF,#CDEBE4);display:flex;align-items:center;justify-content:center;gap:26px"><div style="display:flex;align-items:flex-end">${['frog', 'fox', 'owl'].map((b) => `<img src="mascots/${b}.webp" style="height:${b === 'frog' ? 300 : 250}px;margin:0 -8px">`).join('')}</div><div style="font:600 62px/1.05 Fredoka;color:#1D3461;width:300px">${name}<p style="font:700 32px/1.3 Nunito;margin-top:16px">Years 1 to 9</p></div></div>`; return Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]); }, NAME);
   await page.screenshot({ path: path.join(OUT, 'google-play-banner.png') });
   await browser.close();
 })();

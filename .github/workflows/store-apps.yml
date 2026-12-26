@@ -53,6 +53,7 @@ jobs:
       - run: npm run sync
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
       - run: bash store/try-ios.sh
+        timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios, path: shots/ }

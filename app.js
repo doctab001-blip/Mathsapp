@@ -13,6 +13,9 @@
 
   let S = { v: 2, view: 'home' };
   const yearOf = () => YEARS[S.year - 1], topicOf = () => yearOf().topics.find((t) => t.id === S.topic);
+  // Quick is only offered when it is shorter than Full Mastery at some level.
+  const hasQuick = (t) => [0, 1, 2].some((l) => countFor(t, l, 'full') > countFor(t, l, 'quick'));
+  const lengthOf = (t) => (Progress.length === 'quick' && !hasQuick(t) ? 'full' : Progress.length);
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
   // Written maths as HTML: fractions are stacked and powers are raised.
@@ -36,11 +39,11 @@
     <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${TINT[i % 7]};--b:${STONE[i % 7][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(t.name)}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<em>${threeStars(s[l])}</em></span>`).join('')}</span></button>`; }).join('')}</nav></div>`;
 
   const picker = () => {
-    const t = topicOf(), s = Progress.stars(t.id);
+    const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);
     return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p></div></div>
-      <div class="switch" role="group" aria-label="How many questions">${LENGTH.map(([k, name]) => `<button data-length="${k}" aria-pressed="${Progress.length === k}">${name}</button>`).join('')}</div>
+      <div class="switch" role="group" aria-label="How many questions">${LENGTH.filter(([k]) => k !== 'quick' || hasQuick(t)).map(([k, name]) => `<button data-length="${k}" aria-pressed="${length === k}">${name}</button>`).join('')}</div>
       <div class="levels">${LEVEL.map(([name, nick, ico, tint, edge], l) => `<section class="card level" style="--t:${tint};--b:${edge}"><header>${ico}<h2>${name}</h2><p>${nick}</p></header>
-        <div class="info"><span>${countFor(t, l, Progress.length)} questions</span><span class="three" role="img" aria-label="${s[l]} of 3 stars">${threeStars(s[l])}</span></div>
+        <div class="info"><span>${countFor(t, l, length)} questions</span><span class="three" role="img" aria-label="${s[l]} of 3 stars">${threeStars(s[l])}</span></div>
         <ul class="skills" aria-label="You will practise">${Object.keys(t.levels[l]).map((k) => { const [r, n] = Progress.skill(t.id, k), pc = Math.round((r / n) * 100); return `<li><span>${maths(k)}</span>${n ? `<em class="${pc >= 80 ? 'good' : ''}">${pc}%</em>` : ''}</li>`; }).join('')}</ul>
         <button class="btn ${l === 2 ? 'coral' : 'teal'}" data-level="${l}" aria-label="Play ${name}">Play ${UI.next}</button></section>`).join('')}</div></div>`;
   };
@@ -128,7 +131,7 @@
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
   const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); };
-  const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: Progress.length }) }); };
+  const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----

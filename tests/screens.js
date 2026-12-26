@@ -27,7 +27,9 @@ const playAll = (years) => {
     $(`[data-year="${y.year}"]`).click(); look();
     for (const t of y.topics) for (let l = 0; l < 3; l++) {
       $(`[data-topic="${t.id}"]`).click(); look();
-      $(`[data-length="${['full', 'extended', 'quick'][l]}"]`).click(); $(`[data-level="${l}"]`).click();
+      const quick = $('[data-length=quick]'), long = [0, 1, 2].some((k) => Maths.YEARS[y.year - 1].topics.find((x) => x.id === t.id).questionCount[Maths.LEVELS[k]] > 10);
+      if (!!quick !== long) note('Quick shown or hidden wrongly');
+      (l === 2 && quick ? quick : $(`[data-length="${l === 1 ? 'extended' : 'full'}"]`)).click(); $(`[data-level="${l}"]`).click();
       const n = S().qs.length;
       for (let i = 0; i < n; i++) {
         const q = S().qs[i], miss = i % 3 === 2 ? (i % 2 ? 2 : 1) : 0;

@@ -22,7 +22,7 @@ const playAll = (years) => {
       if (r.left < -0.5 || r.right > innerWidth + 0.5) note(`button off screen "${b.textContent.slice(0, 20)}"`);
     }
     // Things in the top bar must not touch each other.
-    const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.logo,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.logo img,.ride,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
     if (top.some((a, i) => top.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))) note('top bar overlaps');
     const board = $('.board');
     if (board) for (const el of board.querySelectorAll('h2,.vis>*,.entry')) { const a = el.getBoundingClientRect(), b = board.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) note(`${el.tagName} wider than the card`); }

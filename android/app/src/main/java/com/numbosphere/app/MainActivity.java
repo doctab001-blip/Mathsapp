@@ -1,4 +1,4 @@
-package com.frogstones.maths;
+package com.numbosphere.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

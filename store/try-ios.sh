@@ -12,10 +12,10 @@ id=$(xcrun simctl list devices available | grep -E "$([ "$kind" = iPhone ] && ec
 app=$(find build/Build/Products -name App.app -maxdepth 3 | head -1)
 step "start $kind $id"; limit 1200 xcrun simctl bootstatus "$id" -b
 step install; limit 240 xcrun simctl install "$id" "$app"
-step open; limit 240 xcrun simctl launch "$id" com.frogstones.maths
+step open; limit 240 xcrun simctl launch "$id" com.numbosphere.app
 sleep 30
 bad=0
 step picture; limit 120 xcrun simctl io "$id" screenshot "shots/$kind.png" || bad=1
-step 'still running?'; limit 60 xcrun simctl spawn "$id" launchctl list | grep com.frogstones.maths || { echo "The app is not running on $kind"; bad=1; }
+step 'still running?'; limit 60 xcrun simctl spawn "$id" launchctl list | grep com.numbosphere.app || { echo "The app is not running on $kind"; bad=1; }
 step done
 exit $bad

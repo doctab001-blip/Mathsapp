@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Stepping Stone Maths</string>
     <string name="title_activity_main">Stepping Stone Maths</string>
-    <string name="package_name">com.frogstones.maths</string>
-    <string name="custom_url_scheme">com.frogstones.maths</string>
+    <string name="package_name">com.numbosphere.app</string>
+    <string name="custom_url_scheme">com.numbosphere.app</string>
 </resources>

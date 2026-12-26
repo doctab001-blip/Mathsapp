@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "com.frogstones.maths"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // Every upload to Google Play needs a higher number, so the upload workflow passes one in.
+        versionCode((System.getenv("BUILD_NUMBER") ?: "1").toInteger())
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +23,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The upload key never goes in this public repository. The upload workflow reads it from GitHub's secrets.
+    def uploadKey = System.getenv("ANDROID_KEYSTORE_FILE")
+    if (uploadKey) {
+        signingConfigs {
+            release {
+                storeFile = file(uploadKey)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKey) { signingConfig = signingConfigs.release }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

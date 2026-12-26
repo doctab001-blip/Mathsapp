@@ -6,7 +6,7 @@ Open `index.html` in a browser. There is no build step.
 ## Where things are
 - `questions/year1.js` to `year9.js`: the topics, their sub-skills and how many questions each level has (`questionCount`). Questions are made fresh each round.
 - `questions/core.js`: builds a round and marks answers.
-- `pictures.js` and `icons.js`: the question pictures, the frog and the topic icons.
+- `pictures.js` and `icons.js`: the question pictures and the 90 topic pictures. `mascots/`: the buddies, and for each stage the scene (`-scene`), the lower corners (`-foot-l`, `-foot-r`) and the buddy behind the topic cards (`-peek`).
 - `app.js` and `style.css`: the screens. `progress.js` keeps stars, streak and skill accuracy. `sound.js` plays sounds and reads questions aloud.
 - `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. With an empty `supabaseUrl`, accounts are off.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.

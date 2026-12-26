@@ -2,8 +2,8 @@
 // Needs Playwright. Run: node store/make-shots.js [output folder]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(__dirname, 'shots');
 const url = 'file://' + path.join(root, 'index.html'), NAME = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'))).appName;
-// Name, screen in points, pixels per point.
-const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 360, 720, 3], ['android-tablet', 800, 1280, 2]];
+// Name, screen in points, pixels per point. Google Play takes only 9:16.
+const SIZES = [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2], ['android-phone', 432, 768, 2.5], ['android-tablet', 720, 1280, 2]];
 const SCENES = [
   { say: 'A buddy for every stage' },
   { say: '10 topics for every year', year: 4 },
@@ -28,7 +28,7 @@ const SCENES = [
         if (s.year) $(`[data-year="${s.year}"]`).click();
         if (s.topic) $(`[data-topic="${s.topic}"]`).click();
         if (s.level !== undefined) {
-          const wanted = (q) => (!s.skill || q.skill === s.skill) && (!s.visual || q.visual?.t === s.visual);
+          const wanted = (q) => q.visual?.rows !== 1 && (!s.skill || q.skill === s.skill) && (!s.visual || q.visual?.t === s.visual);
           for (let tries = 0; tries < 50; tries++) { $(`[data-level="${s.level}"]`).click(); if (state().qs.some(wanted)) break; $('[data-topics]').click(); $(`[data-topic="${s.topic}"]`).click(); }
           const S = state(), at = S.qs.findIndex(wanted), put = () => { const q = S.qs[S.i]; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(q.answer)].click(); else { for (const c of q.answer.replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } };
           [S.qs[at], S.qs[s.skip]] = [S.qs[s.skip], S.qs[at]];

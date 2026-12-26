@@ -120,7 +120,7 @@
     array({ rows, cols }) {
       const k = Math.min(34, 330 / cols), x0 = 78, W = cols * k, H = rows * k, stars = k > 26;
       return svg(x0 + W + 8, H + 48, rep(rows * cols, (i) => { const x = x0 + k / 2 + (i % cols) * k, y = 4 + k / 2 + Math.floor(i / cols) * k; return stars ? thing('star', x, y, k / 44) : C(x, y, k * 0.36, Math.floor(i / cols) % 2 ? AMBER : BLUE); })
-        + P(`M${x0 - 6} 6q-9 0-9 9V${4 + H / 2 - 9}q0 9-7 9q7 0 7 9V${H - 7}q0 9 9 9M${x0 + 2} ${H + 9}q0 9 9 9H${x0 + W / 2 - 9}q9 0 9 7q0-7 9-7H${x0 + W - 11}q9 0 9-9`, { c: '#8096B0', w: 2 }) + T(x0 - 27, 10 + H / 2, `${rows} rows`, { a: 'end', s: 14 }) + T(x0 + W / 2, H + 42, `${cols} in each row`, { s: 14 }), `${rows} rows with ${cols} in each row`);
+        + P(`M${x0 - 6} 6q-9 0-9 9V${4 + H / 2 - 9}q0 9-7 9q7 0 7 9V${H - 7}q0 9 9 9M${x0 + 2} ${H + 9}q0 9 9 9H${x0 + W / 2 - 9}q9 0 9 7q0-7 9-7H${x0 + W - 11}q9 0 9-9`, { c: '#8096B0', w: 2 }) + T(x0 - 27, 10 + H / 2, `${rows} ${rows === 1 ? 'row' : 'rows'}`, { a: 'end', s: 14 }) + T(x0 + W / 2, H + 42, `${cols} in each row`, { s: 14 }), `${rows} ${rows === 1 ? 'row' : 'rows'} with ${cols} in each row`);
     },
     mix({ items: L }) { const [w, h, s] = lay(L.length, 6, (x, y, i) => thing(L[i], x, y, 1.15), 54); return svg(w, h, s, `Shapes: ${L.join(', ')}`); },
     pattern({ items: L }) { const n = L.length + 1, [w, h, s] = lay(n, 10, (x, y, i) => i === L.length ? `${R(x - 20, y - 20, 40, 40, '#fff', '#8096B0', 10)}${T(x, y + 9, '?', { s: 26 })}` : thing(L[i], x, y, 1.05), 50); return svg(w, h, s, `Pattern: ${L.join(', ')}, then what?`); },

@@ -34,7 +34,7 @@
 
   // ---- Screens ----
   const pills = (year) => `<span class="chip" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
-  const streak = () => { const d = Progress.streak(); return `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span></span>`; };
+  const streak = () => { const d = Progress.streak(); const face = `${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span>`; return Accounts.on ? `<button class="chip" data-acc="streak" aria-label="${plural(d, 'day')} in a row. Open the calendar">${face}</button>` : `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${face}</span>`; };
   const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
   const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
   const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
@@ -44,12 +44,12 @@
   const yearCard = (y) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[(y.year - 1) % 7][0]}" data-year="${y.year}"><span class="block">${stone(y.year - 1, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; };
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><div class="r">${streak()}<span class="chip" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown>For Grown-Ups</button></div></div>
+    return `<div class="top hometop"><div class="r">${streak()}<span class="chip" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown>For Grown-Ups</button></div></div>${Accounts.strip()}
     <div class="wrap"><header class="hero"><h1 tabindex="-1">Stepping Stone Maths</h1><p>Pick your year and learn with your buddy!</p></header>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="--t:${m.tint};--e:${m.edge}" aria-labelledby="band${i}">${fullPic(m, 'buddy')}<h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><p>Buddy: ${m.name}</p></section>`).join('')}</nav></div>`;
   };
 
-  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}<div class="wrap"><div class="title"><span class="badge" style="--a:${buddy().accentColor};--t:${buddy().tint}">${facePic(buddy())}</span><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
+  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}${Accounts.strip()}<div class="wrap"><div class="title"><span class="badge" style="--a:${buddy().accentColor};--t:${buddy().tint}">${facePic(buddy())}</span><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
     <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${TINT[i % 7]};--b:${STONE[i % 7][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(t.name)}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<em>${threeStars(s[l])}</em></span>`).join('')}</span></button>`; }).join('')}</nav></div>`;
 
   const picker = () => {
@@ -76,7 +76,7 @@
     const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
     S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
     return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
-      <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>
+      <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>${Accounts.result()}
       <section class="card sum"><h2>What you practised</h2><ul class="skills">${Object.entries(by).map(([k, [r, m]]) => `<li><span>${maths(k)}</span><em class="${r / m >= 0.8 ? 'good' : ''}">${r} of ${m}</em></li>`).join('')}</ul></section>
       <div class="row">${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`;
   };
@@ -139,12 +139,25 @@
     }
   };
 
+  const board = () => `${top('data-home', 'years', 'Years', streak())}${Accounts.board()}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end }[S.view]();
+    app.innerHTML = { home, topics, picker, play, end, board }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
+    if (S.view === 'board') Accounts.loadBoard();
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); };
+  const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
+  // The leaderboard has its own address, #/leaderboard, so the back button and links work.
+  const BOARD = '#/leaderboard', route = () => { const want = S.view === 'board' ? BOARD : ''; if (Accounts.on && location.hash !== want && (want || location.hash === BOARD)) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  const follow = () => {
+    if (!Accounts.on) return;
+    if (location.hash === BOARD) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
+    else if (S.view === 'board') go('home');
+    // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
+    const open = { '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
+    if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
+  };
+  const openGrown = () => { Accounts.settings(); grown.showModal(); };
   const start = (level) => { S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
@@ -183,6 +196,7 @@
     }
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
     Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
+    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n });
     S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
   };
   // Leaving part way through loses the round, so check first.
@@ -212,7 +226,8 @@
     else if ('hint' in d) { S.hint = true; drawBoard(); near($('#say').firstElementChild); $('#board h2').focus({ preventScroll: true }); }
     else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
-    else if ('grown' in d) grown.showModal();
+    else if ('grown' in d) openGrown();
+    else if ('board' in d) go('board', { year: S.year || Accounts.boardYear() });
   });
   addEventListener('keydown', (e) => {
     if (S.view !== 'play' || S.phase === 'done' || ask.open || grown.open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -241,7 +256,13 @@
   document.getElementById('scenery').innerHTML = P.scenery;
 
   // If the page updates while a child is playing, carry on from the same question.
-  const boot = (saved) => { if (saved?.v === 2 && saved.view) S = saved; show(); };
+  const boot = (saved) => {
+    if (saved?.v === 2 && saved.view) S = saved; show();
+    // An account can load at any moment, so only the screens without a round on them are drawn again.
+    const refresh = () => { if (['home', 'topics', 'picker', 'board'].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); if (grown.open) Accounts.settings(); };
+    Accounts.start({ year: () => S.year, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
+  };
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => S);
   hot?.ready ? hot.ready(boot) : boot(hot?.data);

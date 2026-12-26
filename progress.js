@@ -1,12 +1,13 @@
-// What a child has done so far, kept in this browser only.
+// What a child has done so far, kept in this browser. With an account, each child has a separate copy
+// here, and accounts.js keeps it in step with the server.
 (function () {
   const KEY = 'hopscotch-maths-v2', OLD = 'hopscotch-stars';
   const fresh = () => ({ stars: {}, best: {}, skills: {}, streak: { last: '', days: 0 }, muted: false, length: 'full' });
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-  let data = Object.assign(fresh(), read(KEY));
+  let key = KEY, data = Object.assign(fresh(), read(KEY));
   // The first version kept one score out of 8 for each topic. Count it as the Easy level.
   if (!read(KEY)) for (const [id, n] of Object.entries(read(OLD) || {})) data.stars[id] = [n >= 8 ? 3 : n >= 5 ? 2 : n > 0 ? 1 : 0, 0, 0];
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(data)); } catch {} };
   const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
   window.Progress = {
@@ -18,7 +19,8 @@
     yearStars: (year) => year.topics.reduce((n, t) => n + (data.stars[t.id] || []).reduce((a, b) => a + b, 0), 0),
     // How often a sub-skill was right first time: [right, asked].
     skill: (id, name) => (data.skills[id] || {})[name] || [0, 0],
-    streak: () => ([day(), day(1)].includes(data.streak.last) ? data.streak.days : 0),
+    streak: () => ([day(), day(1), ...(data.streak.freezes ? [day(2)] : [])].includes(data.streak.last) ? data.streak.days : 0),
+    get lastDay() { return data.streak.last; },
     answered(id, skill, first) {
       const s = ((data.skills[id] ||= {})[skill] ||= [0, 0]);
       s[0] += first ? 1 : 0; s[1]++;
@@ -30,9 +32,23 @@
       const s = [...this.stars(id)], b = data.best[id] || [];
       s[level] = Math.max(s[level], stars); b[level] = Math.max(b[level] || 0, percent);
       data.stars[id] = s; data.best[id] = b;
-      if (data.streak.last !== day()) data.streak = { days: this.streak() + 1, last: day() };
+      if (data.streak.last !== day()) data.streak = { ...data.streak, days: this.streak() + 1, last: day() };
       keep();
     },
+    // Switches to one child's copy, or back to the copy for playing without an account.
+    use(id) { const { muted, length } = data; key = id ? `${KEY}:${id}` : KEY; data = { ...Object.assign(fresh(), read(key)), muted, length }; },
+    // Takes in what the server knows. The better score wins, so a round played offline is not lost.
+    merge({ stars, best, skills, streak }) {
+      for (const [mine, theirs] of [[data.stars, stars], [data.best, best]]) for (const id in theirs) mine[id] = [0, 1, 2].map((l) => Math.max((mine[id] || [])[l] || 0, theirs[id][l] || 0));
+      if (skills && Object.keys(skills).length) data.skills = skills;
+      if (streak) data.streak = streak;
+      keep();
+    },
+    get skills() { return data.skills; },
+    // The stars earned without an account, and whether they already moved into one.
+    get guest() { const g = key === KEY ? data : read(KEY) || fresh(); return { stars: g.stars, best: g.best, skills: g.skills, streak: g.streak, moved: !!g.moved }; },
+    guestMoved() { if (key === KEY) { data.moved = true; keep(); } else { try { localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), moved: true })); } catch {} } },
+    forget(id) { try { localStorage.removeItem(`${KEY}:${id}`); } catch {} },
     clear() { const { muted, length } = data; data = { ...fresh(), muted, length }; keep(); try { localStorage.removeItem(OLD); } catch {} },
   };
 })();

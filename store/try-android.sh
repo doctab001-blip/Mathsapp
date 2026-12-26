@@ -1,0 +1,16 @@
+# Installs the test build on an Android emulator, opens it, and takes pictures.
+set -e
+mkdir -p shots
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb logcat -c
+adb shell am start -W -n com.frogstones.maths/.MainActivity
+sleep 20
+adb exec-out screencap -p > shots/android-home.png
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${size%x*}; h=${size#*x}
+adb shell input tap $((w / 2)) $((h / 2)); sleep 3
+adb exec-out screencap -p > shots/android-tapped.png
+adb shell input keyevent BACK; sleep 3
+adb exec-out screencap -p > shots/android-back.png
+adb logcat -d > shots/android-log.txt
+adb shell pidof com.frogstones.maths
+! grep -E 'FATAL EXCEPTION|Capacitor/Console.*(E|Error).*Uncaught' shots/android-log.txt

@@ -5,9 +5,19 @@
   const LEVEL = [['Easy', 'Warm-up', UI.seed, '#E8F7EE', '#A9DFC2'], ['Medium', 'Explorer', UI.rocket, '#EAF3FD', '#AFCFF2'], ['Hard', 'Champion', UI.star, '#FFF6DE', '#F3D183']];
   const LENGTH = [['quick', 'Quick (10)'], ['full', 'Full Mastery (Auto)'], ['extended', 'Extended (+5)']];
   const PRAISE = ['Spot on!', 'Well done!', 'You got it!', 'Brilliant!', 'That’s right!', 'Super work!'];
-  // Face, lower edge and number colour of each hopscotch stone.
+  // Face, lower edge and number colour of each stepping stone.
   const STONE = [['#CFE3F9', '#8DB4DE', '#2F6399'], ['#FBD9BF', '#E5A273', '#A85213'], ['#D3EFDC', '#8FCBA4', '#2A7A4B'], ['#FBEBB4', '#E3C05A', '#8A6400'], ['#DAD0F5', '#A995DE', '#5B41A6'], ['#CDEDEA', '#84C8C1', '#1C716A'], ['#F9D3DC', '#DE95A8', '#A63C5A']];
   const TINT = ['#EAF3FD', '#FFF1E5', '#E9F7EE', '#FFF8E0', '#F2EDFD', '#E7F6F5', '#FDEEF2'];
+  // Each stage of three years has a buddy, who follows the learner from screen to screen.
+  // image is the full picture, hop the one that stands on the stones, face the round badge.
+  const STAGES = [['frog', 'Hop the Frog', 'Foundation Stage', '#2BA88F', '#E3F5EC', '#A9DCC6', UI.seed, 388, 220], ['fox', 'Felix the Fox', 'Explorer Stage', '#E8714A', '#FFEBE2', '#F5BDA6', UI.rocket, 367, 168], ['owl', 'Ollie the Owl', 'Mastery Stage', '#3F7FB8', '#E4EFFB', '#AECBEA', UI.star, 428, 196]]
+    .map(([id, name, stageLabel, accentColor, tint, edge, ico, w, hopW]) => ({ id, name, stageLabel, accentColor, tint, edge, ico, w, hopW, image: `mascots/${id}.webp`, hop: `mascots/${id}-hop.webp`, face: `mascots/${id}-face.webp` }));
+  const getStageMascot = (year) => STAGES[Math.floor((year - 1) / 3)];
+  const buddy = () => getStageMascot(S.year);
+  const fullPic = (m, cls) => `<img class="${cls}" src="${m.image}" width="${m.w}" height="480" alt="${m.name}">`;
+  const facePic = (m) => `<img src="${m.face}" width="144" height="144" alt="" decoding="sync">`;
+  // Fetch the small pictures early, so the buddy is there as soon as a round starts.
+  for (const m of STAGES) for (const src of [m.hop, m.face]) new Image().src = src;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const stone = (i, text) => { const [f, e, c] = STONE[i % 7]; return `<svg class="stone" viewBox="0 0 84 54" aria-hidden="true"><path d="M13 12Q15 5 22 5H62Q69 5 71 12L80 36Q83 50 72 50H12Q1 50 4 36Z" fill="${e}"/><path d="M14 9Q16 3 22 3H62Q68 3 70 9L79 32Q82 42 72 42H12Q2 42 5 32Z" fill="${f}" stroke="${e}" stroke-width="2"/><text x="42" y="31" text-anchor="middle" font-size="24" font-weight="600" fill="${c}">${text}</text></svg>`; };
 
@@ -25,27 +35,31 @@
   // ---- Screens ----
   const pills = (year) => `<span class="chip" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
   const streak = () => { const d = Progress.streak(); return `<span class="chip" role="img" aria-label="${plural(d, 'day')} in a row">${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span></span>`; };
-  const avatar = '<button class="avatar" data-grown aria-label="For grown-ups">' + P.frog() + '</button>';
-  const muteButton = (cls = '') => `<button class="chip ${cls}" data-mute aria-pressed="${Progress.muted}">${cls ? '' : `<span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>`}${Progress.muted ? UI.mute : UI.sound}</button>`;
-  const brand = `<span class="brand">${P.logo()}<span>Hopscotch<br>Maths</span></span>`;
-  const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar}</div></div>`;
+  const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
+  const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
+  const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
+  const brand = '<span class="brand">Stepping Stone<br>Maths</span>';
+  const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar()}</div></div>`;
 
-  const home = () => `<div class="wrap"><div class="top"><div class="l"></div><span></span><div class="r">${streak()}${avatar}</div></div>
-    <header class="hero"><div class="pic1">${P.logo()}</div><h1 tabindex="-1">Hopscotch Maths</h1><p>Pick your year and hop in</p></header>
-    <nav class="years" aria-label="School years">${YEARS.map((y, i) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[i % 7][0]}" data-year="${y.year}"><span class="block">${stone(i, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; }).join('')}</nav>
-    <footer class="below"><button class="chip" data-grown>For grown-ups</button>${muteButton()}</footer></div>`;
+  const yearCard = (y) => { const n = Progress.yearStars(y); return `<button class="card" style="--b:${STONE[(y.year - 1) % 7][0]}" data-year="${y.year}"><span class="block">${stone(y.year - 1, y.year)}</span><b>Year ${y.year}</b><small>Ages ${y.ages}</small><span class="bar"><i style="--p:${(n / 90) * 100}%"></i>${n} / 90</span></button>`; };
+  const home = () => {
+    const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
+    return `<div class="top hometop"><div class="r">${streak()}<span class="chip" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown>For Grown-Ups</button></div></div>
+    <div class="wrap"><header class="hero"><h1 tabindex="-1">Stepping Stone Maths</h1><p>Pick your year and learn with your buddy!</p></header>
+    <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="--t:${m.tint};--e:${m.edge}" aria-labelledby="band${i}">${fullPic(m, 'buddy')}<h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><p>Buddy: ${m.name}</p></section>`).join('')}</nav></div>`;
+  };
 
-  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}<div class="wrap"><div class="title"><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
+  const topics = () => `${top('data-home', 'years', 'Years', pills(yearOf()))}<div class="wrap"><div class="title"><span class="badge" style="--a:${buddy().accentColor};--t:${buddy().tint}">${facePic(buddy())}</span><h1 tabindex="-1">Year ${S.year}</h1><p>10 topics, all open. Pick any one.</p></div>
     <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${TINT[i % 7]};--b:${STONE[i % 7][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(t.name)}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<em>${threeStars(s[l])}</em></span>`).join('')}</span></button>`; }).join('')}</nav></div>`;
 
   const picker = () => {
     const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);
-    return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p></div></div>
+    return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p></div>${fullPic(buddy(), 'cheer small')}</div>
       <div class="switch" role="group" aria-label="How many questions">${LENGTH.filter(([k]) => k !== 'quick' || hasQuick(t)).map(([k, name]) => `<button data-length="${k}" aria-pressed="${length === k}">${name}</button>`).join('')}</div>
-      <div class="levels">${LEVEL.map(([name, nick, ico, tint, edge], l) => `<section class="card level" style="--t:${tint};--b:${edge}"><header>${ico}<h2>${name}</h2><p>${nick}</p></header>
+      <div class="beside"><div class="levels">${LEVEL.map(([name, nick, ico, tint, edge], l) => `<section class="card level" style="--t:${tint};--b:${edge}"><header>${ico}<h2>${name}</h2><p>${nick}</p></header>
         <div class="info"><span>${countFor(t, l, length)} questions</span><span class="three" role="img" aria-label="${s[l]} of 3 stars">${threeStars(s[l])}</span></div>
         <ul class="skills" aria-label="You will practise">${Object.keys(t.levels[l]).map((k) => { const [r, n] = Progress.skill(t.id, k), pc = Math.round((r / n) * 100); return `<li><span>${maths(k)}</span>${n ? `<em class="${pc >= 80 ? 'good' : ''}">${pc}%</em>` : ''}</li>`; }).join('')}</ul>
-        <button class="btn ${l === 2 ? 'coral' : 'teal'}" data-level="${l}" aria-label="Play ${name}">Play ${UI.next}</button></section>`).join('')}</div></div>`;
+        <button class="btn ${l === 2 ? 'coral' : 'teal'}" data-level="${l}" aria-label="Play ${name}">Play ${UI.next}</button></section>`).join('')}</div>${fullPic(buddy(), 'cheer')}</div></div>`;
   };
 
   const play = () => {
@@ -61,7 +75,7 @@
   const end = () => {
     const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
     S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
-    return `<div class="wrap end"><div class="big">${P.frog('happy')}</div><h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
+    return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
       <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>
       <section class="card sum"><h2>What you practised</h2><ul class="skills">${Object.entries(by).map(([k, [r, m]]) => `<li><span>${maths(k)}</span><em class="${r / m >= 0.8 ? 'good' : ''}">${r} of ${m}</em></li>`).join('')}</ul></section>
       <div class="row">${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`;
@@ -83,10 +97,10 @@
   const feedback = (q) => {
     if (S.phase === 'done') {
       const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
-      return `<div class="fb"><span class="face ${miss ? 'frogface' : ''}">${miss ? P.frog('think') : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${last ? 'See my stars' : 'Next question'} ${UI.next}</button></div>`;
+      return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${last ? 'See my stars' : 'Next question'} ${UI.next}</button></div>`;
     }
-    if (S.phase === 'retry') return `<div class="fb try"><span class="face frogface">${P.frog('think')}</span><div><strong>Not quite. Have another go!</strong>${steps(q)}</div></div>`;
-    return S.hint ? `<div class="fb try"><span class="face frogface">${P.frog()}</span><div><strong>Here is a hint</strong>${steps(q)}</div></div>` : '';
+    if (S.phase === 'retry') return `<div class="fb try"><span class="face buddyface">${facePic(buddy())}</span><div><strong>Not quite. Have another go!</strong>${steps(q)}</div></div>`;
+    return S.hint ? `<div class="fb try"><span class="face buddyface">${facePic(buddy())}</span><div><strong>Here is a hint</strong>${steps(q)}</div></div>` : '';
   };
   const drawBoard = () => {
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
@@ -101,18 +115,18 @@
   const drawTrack = (from) => {
     const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && S.marks[S.i] !== 'miss';
     el.setAttribute('aria-label', `Question ${S.i + 1} of ${n}`); $('#count').textContent = `Question ${S.i + 1} of ${n}`; el.style.setProperty('--n', n);
-    const frog = `<div class="hopper" style="left:${spot(S.i)}%">${cheer ? streamers : ''}${P.frog(cheer ? 'happy' : S.phase === 'retry' ? 'think' : 'calm')}</div>`;
+    const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
     const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
     el.innerHTML = n <= 12
-      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${frog}`
-      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${frog}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
+      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
+      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
     const h = el.querySelector('.hopper');
     if (from !== undefined && !calm.matches) {
       const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(S.i)) / 100) * w;
       h.animate([{ transform: `translate(${dx}px,0) scale(1,.86)` }, { transform: `translate(${dx * 0.5}px,-46px) scale(.94,1.1)`, offset: 0.5 }, { transform: 'translate(0,0) scale(1.08,.88)', offset: 0.86 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
-    } else if (cheer && !calm.matches) h.animate([{ transform: 'none' }, { transform: 'translateY(-22px)', offset: 0.4 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    }
   };
-  const drawPills = () => { $('#pills').innerHTML = `${pills(yearOf())}${avatar}`; };
+  const drawPills = () => { $('#pills').innerHTML = `${pills(yearOf())}${avatar()}`; };
 
   const confetti = (n, el) => {
     if (calm.matches) return;
@@ -197,7 +211,7 @@
     else if ('next' in d) next();
     else if ('hint' in d) { S.hint = true; drawBoard(); near($('#say').firstElementChild); $('#board h2').focus({ preventScroll: true }); }
     else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
-    else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
+    else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) grown.showModal();
   });
   addEventListener('keydown', (e) => {
@@ -220,6 +234,9 @@
     Progress.clear(); settle(); wiped.textContent = 'All progress is cleared.';
     if (S.view === 'play') drawPills(); else show();
   });
+  const privacy = document.getElementById('privacy');
+  document.getElementById('privacyopen').addEventListener('click', () => privacy.showModal());
+  document.getElementById('privacyclose').addEventListener('click', () => privacy.close());
   document.getElementById('askno').addEventListener('click', () => ask.close());
   document.getElementById('scenery').innerHTML = P.scenery;
 

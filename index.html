@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<title>Hopscotch Maths</title>
-<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A frog hops along numbered hopscotch stones as they answer. Soft cream and mint look with white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
+<title>Stepping Stone Maths</title>
+<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A buddy for each stage, Hop the Frog, Felix the Fox or Ollie the Owl, hops along numbered stones as they answer. Soft cream and mint look with white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F8FCFB">
+<link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div id="scenery"></div>
@@ -15,8 +17,22 @@
 <p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
 <p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
 <p>There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
-<div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
+<div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
 <p id="wiped" role="status"></p>
+</dialog>
+<dialog id="privacy" aria-labelledby="privacytitle">
+<h2 id="privacytitle">Privacy policy</h2>
+<div id="policy">
+<p>Last updated 26 December 2026.</p>
+<p><strong>We do not collect any personal information.</strong> This is true for children and for adults. There is no account and no sign-up. The game never asks for a name, age, email address, photo or location.</p>
+<p><strong>What stays on the device.</strong> The game keeps stars, the day streak, how well each skill is going and the sound setting. These stay on the phone, tablet or computer you play on. We cannot see them. If you use your device’s own backup, Apple or Google may include them in it.</p>
+<p><strong>Nothing is shared.</strong> There are no adverts, no tracking, no analytics and no links to other sites. The game sends no information to us or to anyone else.</p>
+<p><strong>Reading aloud.</strong> The “Read question” button uses the voice built into your device.</p>
+<p><strong>Deleting progress.</strong> Open “For grown-ups” and choose “Clear all progress”, or delete the app.</p>
+<p><strong>Changes.</strong> If this policy ever changes, the new version and its date will appear here.</p>
+<p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
+</div>
+<div class="row"><button class="btn teal" id="privacyclose">Close</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="asktext">
 <h2 id="asktext"></h2>

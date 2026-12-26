@@ -8,7 +8,7 @@ const check = (ok: unknown, what: string) => { if (!ok) { console.error('FAIL ' 
 
 const vapid = webpush.generateVAPIDKeys(), browser = crypto.createECDH('prime256v1'); browser.generateKeys(); const auth = crypto.randomBytes(16);
 const device = (endpoint: string) => ({ endpoint, keys: { p256dh: browser.getPublicKey('base64url'), auth: auth.toString('base64url') } });
-for (const [k, v] of Object.entries({ SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_SECRET_KEYS: '', REMINDER_SECRET: 'let-me-in', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:help@example.com', RESEND_API_KEY: 'mailkey', EMAIL_FROM: 'Hop <hop@example.com>', SITE_URL: 'https://maths.example/' })) Deno.env.set(k, v);
+for (const [k, v] of Object.entries({ SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_SECRET_KEYS: '', REMINDER_SECRET: 'let-me-in', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:help@example.com', RESEND_API_KEY: 'mailkey', SITE_URL: 'https://maths.example/' })) Deno.env.set(k, v);
 
 // Undoes the push encryption the way a browser does (RFC 8291).
 const open = (body: Buffer) => {
@@ -22,6 +22,7 @@ const open = (body: Buffer) => {
 let due: unknown[] = [], account: unknown[] = [], calls: { url: string; method: string; headers: Headers; body: Buffer }[] = [], mailUp = true;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const req = new Request(input, init), url = req.url; calls.push({ url, method: req.method, headers: req.headers, body: Buffer.from(await req.arrayBuffer()) });
+  if (url.includes('/rpc/function_settings')) return Response.json({ EMAIL_FROM: 'Hop <hop@example.com>', SITE_URL: 'https://wrong.example' });
   if (url.includes('/rpc/claim_due')) { const d = due; due = []; return Response.json(d); }
   if (url.includes('/rpc/account_emails_due')) return Response.json(account);
   if (url.includes('gone')) return new Response(null, { status: 410 });
@@ -32,7 +33,8 @@ const send = async (list: unknown[], secret = 'let-me-in') => { due = list; call
 const nudge = { id: 'n1', type: 'routine_nudge', title: 'Maths time for Sam', body: 'Felix spotted a bonus XP round!', email: 'p@example.com', devices: null as unknown, digest: null as unknown };
 const to = (part: string) => calls.filter((c) => c.url.includes(part));
 
-check((await send([nudge], 'wrong')).status === 401 && calls.length === 0, 'a wrong secret does nothing');
+check((await send([nudge], 'wrong')).status === 401 && calls.every((c) => c.url.includes('/rpc/function_settings')), 'a wrong secret does nothing');
+check((await send([], 'wrong')).status === 401 && calls.length === 0, 'the settings are not read on every call');
 let r = await send([{ ...nudge, devices: [device('https://fcm.googleapis.com/fcm/send/abc')] }]);
 check(r.body.web_push === 1 && to('resend').length === 0, 'push goes first, with no email as well');
 const p = to('fcm')[0]; check(open(p.body).title === nudge.title && open(p.body).id === 'n1', 'a browser can open the encrypted message');
@@ -41,6 +43,7 @@ r = await send([{ ...nudge, devices: [device('https://fcm.googleapis.com/gone')]
 check(r.body.email === 1 && to('push_subscriptions').some((c) => c.method === 'DELETE'), 'a cancelled browser is forgotten and email is used');
 r = await send([{ ...nudge, devices: [device('https://169.254.169.254/latest'), device('https://fcm.googleapis.com.evil.test/x')] }]);
 check(!calls.some((c) => /169\.254|evil/.test(c.url) && !c.url.includes('push_subscriptions')), 'addresses that are not push services are never called');
+r = await send([nudge]); check(JSON.parse(to('resend')[0].body.toString()).from === 'Hop <hop@example.com>', 'a setting that is only in the Vault is used');
 mailUp = false; r = await send([nudge]); check(r.body.in_app === 1 && to('notification_logs').some((c) => c.body.toString().includes('in_app')), 'if email fails, the notice stays in the app');
 mailUp = true; await send([{ ...nudge, type: 'weekly_parent_digest', title: 'This week in maths', digest: [{ name: '<b>Sam', year: 4, rounds: 3, accuracy: 80, xp: 240, rank: 2, streak: 5 }, { name: 'Lily', year: 7, rounds: 0, accuracy: null, xp: 0, rank: null, streak: 0 }] }]);
 const m = JSON.parse(to('resend')[0].body.toString()); check(m.text.includes('3 rounds finished') && m.text.includes('80% right') && m.text.includes('Number 2 in Year 4') && m.text.includes('Lily, Year 7\nNo rounds') && !m.html.includes('<b>Sam'), 'the weekly email has rounds, accuracy, streak and place');

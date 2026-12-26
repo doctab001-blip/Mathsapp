@@ -17,7 +17,7 @@ You need [Node.js](https://nodejs.org), a copy of this repository, a web address
    npx supabase db push
    ```
 
-   The project ref is the code in the project's web address. `db push` runs `supabase/migrations/002_social_gamification.sql`. There is no 001, because the app had no database before. Do not run `supabase config push`: `config.jsonc` holds settings for local testing.
+   The project ref is the code in the project's web address. `db push` runs the files in `supabase/migrations`. There is no 001, because the app had no database before. Do not run `supabase config push`: `config.jsonc` holds settings for local testing.
 
 ## 2. Turn on sign-in
 
@@ -38,27 +38,33 @@ In the Supabase dashboard, under **Authentication**:
 ## 4. Reminders
 
 1. Make the push keys: `npx web-push generate-vapid-keys`. Put the public key in `.env` twice (`NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PUBLIC_KEY`) and the private key in `VAPID_PRIVATE_KEY`. Keep these for good: new keys cancel every device's notifications.
-2. Fill in the rest of `.env`. For `REMINDER_SECRET`, make a long random password.
-3. Make a second file, `supabase/functions/.env`, with only these lines from `.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `REMINDER_SECRET`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.
-4. Send the secrets and the function to Supabase, then update the app:
+2. Fill in the rest of `.env` if you want to run the function on your own computer. The live project does not need it.
+3. Send the function to Supabase, then update the app:
 
    ```
-   npx supabase secrets set --env-file supabase/functions/.env
    npx supabase functions deploy send-notifications --no-verify-jwt
    node supabase/make-config.js
    ```
 
    `--no-verify-jwt` is right here: the function checks `REMINDER_SECRET` itself.
-5. In Supabase, open **SQL Editor** and run this once, with your own values:
+4. In Supabase, open **SQL Editor** and run this once, with your own values. The function reads them from the Vault, and the hourly job uses the first two:
 
    ```sql
    select vault.create_secret('https://YOUR_PROJECT_REF.supabase.co', 'project_url');
-   select vault.create_secret('THE SAME REMINDER_SECRET', 'reminder_secret');
+   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'reminder_secret');
+   select vault.create_secret('https://YOUR-SITE', 'site_url');
+   select vault.create_secret('MathsRide <hello@YOUR-SITE>', 'email_from');
+   select vault.create_secret('THE RESEND KEY', 'resend_api_key');
+   select vault.create_secret('mailto:YOUR SUPPORT EMAIL', 'vapid_subject');
+   select vault.create_secret('THE PUBLIC PUSH KEY', 'vapid_public_key');
+   select vault.create_secret('THE PRIVATE PUSH KEY', 'vapid_private_key');
    ```
 
-The same job sends each new parent a record of their consent, and warns parents before an unused account is deleted. So `RESEND_API_KEY` and `EMAIL_FROM` must be filled in before real families sign up.
+   A secret set on the function itself, with the same name in capitals, wins over the Vault.
 
-The migration already set up the hourly job (`0 * * * *`). It does nothing until both secrets exist.
+The same job sends each new parent a record of their consent, and warns parents before an unused account is deleted. So `resend_api_key` and `email_from` must be filled in before real families sign up.
+
+The migration already set up the hourly job (`0 * * * *`). It does nothing until `project_url` and `reminder_secret` exist.
 
 **Good to know**
 

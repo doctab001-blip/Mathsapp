@@ -51,9 +51,11 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run sync
+      - run: bash store/try-ios.sh start
+        timeout-minutes: 4
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
       - run: bash store/try-ios.sh
-        timeout-minutes: 20
+        timeout-minutes: 17
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios, path: shots/ }

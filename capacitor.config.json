@@ -1,6 +1,6 @@
 {
   "appId": "com.frogstones.maths",
-  "appName": "Stepping Stone Maths",
+  "appName": "Numbosphere",
   "webDir": "www",
   "backgroundColor": "#F8FCFB",
   "plugins": { "SystemBars": { "style": "LIGHT" } }

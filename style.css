@@ -155,8 +155,10 @@ dialog::backdrop{background:#1d346180}dialog h2{font-size:27px;margin-bottom:12p
 @keyframes pop{from{transform:scale(0)}}@keyframes rise{from{transform:translateY(16px);opacity:0}}@keyframes blink{50%{opacity:0}}@keyframes twinkle{50%{opacity:.35;transform:scale(.8)}}
 
 @media(max-width:1020px){.topics{grid-template-columns:repeat(3,minmax(0,1fr))}.topics button:last-child{grid-column:2}.play .brand{display:none}}
-@media(max-width:900px){.top{grid-template-columns:auto auto auto;justify-content:space-between}.top.play{grid-template-columns:1fr auto}.top.play .now{grid-column:1/-1;grid-row:2}.level{padding:16px 14px}.levels,.years{gap:14px}.years button{padding:14px 12px;gap:2px 12px}.block{width:66px}}
+@media(max-width:1120px){.top.play{grid-template-columns:1fr auto}.top.play .now{grid-column:1/-1;grid-row:2}}
+@media(max-width:960px){.top:not(.play){grid-template-columns:auto auto auto;justify-content:space-between}.level{padding:16px 14px}.levels,.years{gap:14px}.years button{padding:14px 12px;gap:2px 12px}.block{width:66px}}
 @media(max-width:720px){.levels{grid-template-columns:1fr}.level .btn{margin-top:4px}}
+@media(max-width:480px){.top:not(.play) .brand{display:none}}
 @media(max-width:620px){
 .brand>span{display:none}.brand{font-size:18px}.brand svg{width:50px}.top{gap:8px}.top .l,.top .r{gap:7px}.chip{padding:0 11px;font-size:15px;gap:5px}.top .wide{display:none}.avatar{width:44px;height:44px}
 .years{grid-template-columns:1fr;gap:12px}.years button{padding:13px 16px}.block{width:74px}
@@ -167,6 +169,7 @@ dialog::backdrop{background:#1d346180}dialog h2{font-size:27px;margin-bottom:12p
 svg.pic{max-height:var(--tall,190px)}.vis.tall{--tall:260px}.fb{flex-wrap:wrap;padding:12px 14px;gap:10px}.fb>div{flex-basis:calc(100% - 74px)}.fb.try>div{flex-basis:0}.fb .btn{width:100%;min-height:50px}.say{width:calc(100% - 14px)}.read{min-height:44px;font-size:16px}.mile .hopper .frogpic{width:50px}
 .pad{gap:9px 7px}.pad button{min-height:48px}.entry output{height:54px;min-width:130px}}
 @media(max-width:620px) and (max-height:700px){.track{margin-top:42px}.count{margin-top:2px}svg.pic{--tall:140px}.vis.tall{--tall:220px}.board h2{font-size:23px}}
+@media(max-width:350px){.top .l,.top .r{gap:5px}.top .chip{padding:0 7px}.top .avatar{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .gap{display:inline-block;width:1.5em;height:1.3em;border:3px dashed #8DB4DE;border-radius:.3em;vertical-align:middle;margin:0 .25em}
 /* iPads held upright have room to spare */

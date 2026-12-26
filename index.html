@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Hopscotch Maths</title>
+<meta name="claude:search" content="A maths practice game for primary school children in Years 1 to 6, following England's national curriculum. A child picks a year on a painted hopscotch court, picks a topic, and answers eight questions while a frog hops along the squares. Bright yellow, red and blue playground look with big buttons, hints and spoken questions. Also known as a times tables, fractions and number quiz for kids.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Andika;src:url(fonts/andika-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Andika;src:url(fonts/andika-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Londrina;src:url(fonts/londrina-solid-latin-900-normal.woff2) format('woff2');font-weight:900;font-display:swap;unicode-range:U+20-7E}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffc91f,#12224f);--far:light-dark(#ffdc6b,#1b3070);--mid:light-dark(#f5a800,#0c183b);--ink:light-dark(#14265c,#fff6da);
+--card:light-dark(#fff,#22397f);--edge:light-dark(#14265c,#060d24);--red:#e5391f;--blue:#1c4fc4;--blueon:light-dark(#1c4fc4,#8fb4ff);--good:light-dark(#0b7a3b,#127a40);
+--court:light-dark(#fff,#fff6da);--sun:light-dark(#fff3c4,#fff6da)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Andika,'Trebuchet MS',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{min-height:100%;display:flex;flex-direction:column}
+h1,h2,.num{font-family:Londrina,Andika,sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.01em}
+h1:focus,h2:focus{outline:none}
+p{margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+svg{display:block}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;font-size:.78em;margin:0 .12em}
+.frac i{font-style:normal;padding:0 .2em}.frac i:last-child{border-top:.09em solid currentColor}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Home: the court is the menu */
+.home{flex:1;position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:22px 16px 14px;overflow:hidden;isolation:isolate}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.home header{text-align:center}
+.home h1{font-size:clamp(40px,10vw,64px)}
+.home header p{font-size:19px;font-weight:700}
+.court{align-self:center;justify-self:center;display:grid;grid-template-areas:"e e f f" ". d d ." "b b c c" ". a a .";grid-template-columns:repeat(4,1fr);width:min(100%,360px,42vh);gap:0;filter:drop-shadow(0 7px 0 var(--mid))}
+.court button{aspect-ratio:1.18;background:var(--red);color:#fff;border:5px solid var(--court);margin:-2.5px;display:grid;place-content:center;text-align:center;position:relative;transition:transform .12s}
+.court button.b{background:var(--blue)}
+.court button:active{transform:scale(.96)}
+.court .num{font-size:clamp(48px,16vw,76px);line-height:.85}
+.court small{font-size:15px;font-weight:700}
+.court .hop{position:absolute;width:44%;right:-34%;bottom:4%;pointer-events:none}
+.home footer{text-align:center}
+.link{background:none;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 14px;font-weight:700}
+@media(min-width:760px) and (min-height:420px){
+.court{grid-template-areas:"a b d e" "a c d f";grid-template-columns:repeat(4,1fr);width:min(100%,860px,130vh)}
+.court button{aspect-ratio:auto;min-height:min(170px,26vh)}
+.court .y1,.court .y4{margin-block:22%}
+.court .hop{width:52%;right:auto;left:24%;bottom:-62%}
+}
+/* Topics */
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;max-width:1040px;width:100%;margin:0 auto}
+.round{background:var(--card);min-width:52px;height:52px;border-radius:26px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;padding:0 14px;box-shadow:0 4px 0 var(--mid)}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 var(--mid)}
+.round svg{width:24px;height:24px}
+.wrap{width:100%;max-width:1040px;margin:0 auto;padding:6px 16px 28px;flex:1}
+.topics h1{font-size:clamp(38px,8vw,58px);margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--court);border:3px solid var(--court);box-shadow:0 8px 0 var(--mid)}
+.tiles button{background:var(--red);color:#fff;border:3px solid var(--court);min-height:min(33vh,250px);padding:14px 10px 12px;display:grid;grid-template-rows:1fr auto auto;gap:6px;justify-items:center;text-align:center}
+.tiles button:nth-child(4n+2),.tiles button:nth-child(4n+3){background:var(--blue)}
+.tiles button:active{filter:brightness(1.12)}
+.tiles .icon{font-size:clamp(50px,13vw,84px);align-self:center;line-height:1;white-space:nowrap}
+.tiles .icon svg{width:clamp(66px,17vw,100px)}
+.tiles b{font-size:clamp(17px,4.4vw,22px);line-height:1.2}
+.best{font-size:15px;font-weight:700;display:flex;gap:5px;align-items:center;min-height:22px}
+.best svg{width:18px}
+/* Play */
+.track{flex:1;display:grid;grid-template-columns:repeat(8,1fr);position:relative;margin-top:26px;max-width:560px;margin-inline:auto}
+.track span{aspect-ratio:1;max-height:44px;width:100%;border:3px solid var(--court);margin-right:-3px;background:var(--mid);display:grid;place-items:center}
+.track span.star,.track span.ok,.track span.miss{background:var(--blue)}
+.track span svg{width:62%}
+.frog{position:absolute;bottom:34%;width:12.5%;left:0;transition:left .5s;pointer-events:none;display:grid;justify-items:center}
+.frog svg{width:min(128%,60px);min-width:min(128%,60px)}
+.jump svg{animation:jump .5s}
+@keyframes jump{45%{transform:translateY(-22px) scale(.94,1.08)}85%{transform:scale(1.1,.88)}}
+.play{display:grid;gap:14px;align-content:start;max-width:620px}
+.ask{text-align:center}
+.ask h2{font:700 clamp(30px,8.4vw,48px)/1.25 Andika,sans-serif;letter-spacing:0;text-wrap:balance}
+.ask h2.mid{font-size:clamp(20px,5.8vw,40px)}
+.ask h2.long{font-size:clamp(21px,5.4vw,28px);line-height:1.4}
+.askrow{display:flex;align-items:center;justify-content:center;gap:12px}
+.vis{display:grid;place-items:center;margin-top:10px}
+.vis svg{width:100%;max-width:400px;max-height:min(32vh,270px)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts button,.pad button{background:var(--card);border-radius:16px;box-shadow:0 5px 0 var(--mid);font-weight:700}
+.opts button{min-height:80px;font-size:clamp(26px,7vw,36px);padding:8px}
+.opts button.words{font-size:clamp(18px,4.8vw,24px)}
+.opts svg{width:100%;max-width:130px;margin:auto}
+.opts button:not(:disabled):active,.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--mid)}
+.opts button:disabled{cursor:default}
+.opts .no{opacity:.45;box-shadow:none;text-decoration:line-through}
+.opts .yes{background:var(--good);color:#fff}
+.opts .dim{opacity:.55}
+.entry{display:flex;justify-content:center;align-items:center;gap:8px;font-size:32px;font-weight:700}
+.entry output{background:var(--card);min-width:130px;height:62px;padding:0 16px;border-radius:14px;border:4px solid var(--ink);display:grid;place-items:center}
+.entry.yes output{background:var(--good);color:#fff;border-color:var(--good)}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;width:100%;margin:auto}
+.pad button{min-height:54px;font-size:26px}
+.pad .go,.next{background:var(--red)!important;color:#fff}
+.pad .go{grid-area:3/4/5/5;font-size:20px;padding:0}
+.pad .del{grid-area:1/4/3/5}.pad .del svg{width:32px;margin:auto}
+.pad .zero{grid-column:span 2}.pad .zero.wide{grid-column:span 3}
+.say{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;gap:10px;text-align:center;font-size:19px}
+.say:empty{display:none}
+.say strong{font-size:24px;line-height:1.2}
+.say svg{max-width:300px;width:100%;max-height:150px;margin:auto}
+.next{border-radius:16px;min-height:62px;font-weight:700;font-size:24px;padding:8px 28px;box-shadow:0 5px 0 var(--mid);width:100%}
+.next:active{transform:translateY(4px);box-shadow:0 1px 0 var(--mid)}
+/* Finish */
+.end{display:grid;justify-items:center;align-content:center;gap:16px;text-align:center;max-width:520px}
+.end .big{width:min(52vw,230px)}
+.end h1{font-size:clamp(44px,11vw,68px)}
+.end p{font-size:21px}
+.stars{display:flex;gap:4px;justify-content:center}.stars svg{width:clamp(30px,9vw,46px)}.stars path{stroke:var(--ink)}.stars path:not([fill=none]){fill:#fff}
+.end .round{min-height:56px;width:100%}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);max-width:min(560px,calc(100vw - 32px));padding:24px;max-height:86vh;overflow:auto}
+dialog::backdrop{background:#0a1433b8}
+dialog h2{font-size:34px;margin-bottom:10px}dialog p{margin-bottom:12px}
+dialog .round{background:var(--red);color:#fff;box-shadow:none;margin-right:8px}
+dialog .plain{background:none;color:inherit;border:3px solid currentColor}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles button{min-height:320px}.tiles button:nth-child(n){background:var(--red)}.tiles button:nth-child(even){background:var(--blue)}}
+@media(min-width:820px) and (max-height:760px){.play{max-width:1040px;grid-template-columns:1fr 1fr;column-gap:32px;align-items:center}.play>.say{grid-column:2}.play .ask{grid-row:1/span 3}}
+@media(max-height:700px){.pad{gap:7px}.pad button{min-height:46px}.entry output{height:50px;min-width:110px}.vis svg{max-height:25vh}.play{gap:10px}.track{margin-top:18px}.vis{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="app"></main>
+<dialog id="grown" aria-labelledby="growntitle">
+<h2 id="growntitle">For grown-ups</h2>
+<p>Pick a school year, then a topic. Each round has 8 questions that get a little harder. A right answer first time earns a star. After a miss there is a hint and another try, then the answer is shown.</p>
+<p>Topics follow England’s national curriculum for Years 1 to 6. This first version has 4 topics for each year, so it does not cover everything a child learns.</p>
+<p>There is no sign-up. The game does not ask for a name, age or any other details. Stars are kept only in this browser.</p>
+<button class="round" id="grownclose">Close</button><button class="round plain" id="wipe">Clear all stars</button>
+<p id="wiped" role="status"></p>
+</dialog>
+<script src="questions.js"></script>
+<script src="pictures.js"></script>
+<script src="app.js"></script>
+</body></html>

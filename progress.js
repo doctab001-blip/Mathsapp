@@ -45,9 +45,10 @@
       keep();
     },
     get skills() { return data.skills; },
-    // The stars earned without an account, and whether they already moved into one.
-    get guest() { const g = key === KEY ? data : read(KEY) || fresh(); return { stars: g.stars, best: g.best, skills: g.skills, streak: g.streak, moved: !!g.moved }; },
-    guestMoved() { if (key === KEY) { data.moved = true; keep(); } else { try { localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), moved: true })); } catch {} } },
+    // What was earned on this device without an account.
+    get guest() { const g = key === KEY ? data : read(KEY) || fresh(); return { stars: g.stars, best: g.best, skills: g.skills, streak: g.streak }; },
+    // Those stars now belong to a child, so playing without an account starts from nothing again.
+    guestMoved() { const none = { ...fresh(), muted: data.muted, length: data.length }; if (key === KEY) { data = none; keep(); } else { try { localStorage.setItem(KEY, JSON.stringify(none)); } catch {} } },
     forget(id) { try { localStorage.removeItem(`${KEY}:${id}`); } catch {} },
     clear() { const { muted, length } = data; data = { ...fresh(), muted, length }; keep(); try { localStorage.removeItem(OLD); } catch {} },
   };

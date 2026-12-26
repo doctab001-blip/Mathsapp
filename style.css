@@ -1,7 +1,7 @@
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-wght-normal.woff2) format('woff2');font-weight:300 700;font-display:swap}
 @font-face{font-family:Nunito;src:url(fonts/nunito-latin-wght-normal.woff2) format('woff2');font-weight:200 1000;font-display:swap}
 :root{color-scheme:light;
---navy:#1D3461;--text:#33496B;--soft:#5A6E8A;--teal:#0B7A75;--teal-dark:#075953;--mint:#A5D3CB;--line:#DCE8EC;--coral:#D9432F;--coral-dark:#A92E1D;--amber:#FFB938;--green:#1E8A5F;
+--navy:#1D3461;--text:#33496B;--soft:#5A6E8A;--teal:#0B7A75;--teal-dark:#075953;--mint:#A5D3CB;--line:#DCE8EC;--coral:#D03E2B;--coral-dark:#A92E1D;--amber:#FFB938;--green:#1E8A5F;
 --shadow:0 2px 4px #1d34610f,0 10px 26px #1d346114;--head:Fredoka,Nunito,'Trebuchet MS',sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;-webkit-text-size-adjust:100%}

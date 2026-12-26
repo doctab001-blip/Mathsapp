@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/privacy.html", "destination": "/store/privacy.html" },
+    { "source": "/support.html", "destination": "/store/support.html" }
+  ]
+}

@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), path = require('path');
 const url = 'file://' + path.join(__dirname, '..', 'index.html');
 const ONLY = +process.argv[2] || 0;
-const SIZES = [[360, 640], [390, 844], [820, 1180], [1440, 900], [1280, 720]];
+const SIZES = [[360, 640], [390, 844], [820, 1180], [1032, 1376], [1440, 900], [1280, 720]];
 
 const playAll = (years) => {
   const app = document.getElementById('app'), $ = (s) => app.querySelector(s), bad = {}, tall = {}, S = () => window.state();
@@ -19,6 +19,9 @@ const playAll = (years) => {
       if (!b.querySelector('.ribbon') && b.scrollWidth > b.clientWidth + 1) note(`text cut off in button "${b.textContent.slice(0, 30)}"`);
       if (r.left < -0.5 || r.right > innerWidth + 0.5) note(`button off screen "${b.textContent.slice(0, 20)}"`);
     }
+    // Things in the top bar must not touch each other.
+    const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    if (top.some((a, i) => top.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))) note('top bar overlaps');
     const board = $('.board');
     if (board) for (const el of board.querySelectorAll('h2,.vis>*,.entry')) { const a = el.getBoundingClientRect(), b = board.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) note(`${el.tagName} wider than the card`); }
     const m = app.textContent.match(/undefined|NaN|null|\[object|\^\{|\^\(|\$\{/); if (m) note(`stray text ${m[0]}`);

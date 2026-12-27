@@ -189,7 +189,7 @@
   };
   const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
   // These three have their own addresses, so the back button and links work.
-  const HUB = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (v === 'rewards' || Accounts.hasBoard));
+  const HUB = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)));
   const openHub = (v) => go(v, { year: S.year || Accounts.boardYear() });
   const route = () => { const want = HUB[S.view] || ''; if (Accounts.on && location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
   const follow = () => {

@@ -46,7 +46,7 @@ button.chip:active{transform:translateY(2px);box-shadow:0 0 0 #d3e0e6}
 /* The rollercoaster and the name together on the left, the buttons on the right. On smaller screens the buttons go underneath. */
 /* Computers. Tablets, phones and very big screens have their own sizes below. */
 .hometop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}.hometop .r{flex-wrap:wrap}
-.logo{flex:none}.logo img{display:block;height:104px;width:auto}
+.logo{flex:none}.logo img{display:block;height:110px;width:auto}
 .headline{width:min(700px,100%);height:auto;margin:6px auto 0;overflow:visible;font:600 34px var(--head)}.headline text{fill:var(--navy)}
 /* Three stages. Each has a picture whose buddy looks out over the top edge. */
 .bands{display:grid;gap:24px}

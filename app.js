@@ -103,7 +103,7 @@
     const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
     S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
     return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
-      <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>${Accounts.result()}
+      <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>${S.brain ? Brain.summary(S.brain, first, n, Accounts.earning, Accounts.lastResult) : ''}${Accounts.result()}
       <section class="card sum"><h2>What you practised</h2><ul class="skills">${Object.entries(by).map(([k, [r, m]]) => `<li><span>${maths(k)}</span><em class="${r / m >= 0.8 ? 'good' : ''}">${r} of ${m}</em></li>`).join('')}</ul></section>
       <div class="row">${S.race ? '<button class="btn coral" data-hub="races">More races</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>' : `${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`}`;
   };
@@ -132,8 +132,11 @@
   // The hint bulb. S.usedHint lists the questions it was opened on, and the score takes 2 XP off for each. Pit Stops earn no XP, so it is free there.
   const hintCosts = () => Accounts.earning && !S.pit && !inDetour();
   const inDetour = () => !!S.detour?.main;
+  // The brain puzzles (logic-card.js) come halfway and at the end. They sit beside the round in S.brain, so they never touch S.qs or S.marks. Races, Pit Stops and detours have none.
+  const inPuzzle = () => !!S.brain?.puzzle;
   const drawBoard = () => {
     if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = ''; return; }
+    if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); return; }
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
     $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q);
@@ -143,10 +146,12 @@
   const streamers = `<svg class="party" viewBox="0 0 150 70" aria-hidden="true"><path d="${P.starD(75, 14, 13)}" fill="#FFC53D" stroke="#E9A400" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M34 18q-10 6-2 12t-4 12" stroke="#F48FB1"/><path d="M116 18q10 6 2 12t4 12" stroke="#5EC4B6"/><path d="M50 8l-6-5M22 52l-9 2M128 52l9 2" stroke="#A98BE8"/><path d="M100 8l6-5M16 34l-6-3M134 34l6-3" stroke="#FFB938"/></g></svg>`;
   const spot = (i) => (S.qs.length <= 12 ? (i / S.qs.length) * 100 : ((i + 0.5) / S.qs.length) * 100);
   const drawTrack = (from) => {
-    const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && S.marks[S.i] !== 'miss';
-    el.classList.toggle('indetour', inDetour());
+    const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && !inPuzzle() && S.marks[S.i] !== 'miss';
+    el.classList.toggle('indetour', inDetour()); el.classList.toggle('inpuzzle', inPuzzle());
     if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${S.i + 1} of ${n}`); $('#count').textContent = `Detour ${S.i + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, S.i, S.marks, name); return; }
-    el.setAttribute('aria-label', `Question ${S.i + 1} of ${n}`); $('#count').textContent = `Question ${S.i + 1} of ${n}`; el.style.setProperty('--n', n);
+    el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${S.i + 1} of ${n}`);
+    if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${S.i + 1} of ${n}`;
+    el.style.setProperty('--n', n);
     const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
     const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
     el.innerHTML = n <= 12
@@ -202,7 +207,7 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Brain.fresh(), began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
   const startPit = () => {
     const qs = PitStop.begin(); if (!qs) return go('home');
@@ -261,6 +266,9 @@
 
   const next = () => {
     if (S.detour?.state === 'detour_active' && SmartDetour.registerDetourAnswer(S.detour) === 'detour_complete') { redraw(); Sound.play('finish'); confetti(40); return; }
+    // A puzzle comes first. Its Next button comes back here, and then the round goes on as usual.
+    const slot = !inDetour() && Brain.slotAfter(S.brain, S.i, S.qs.length);
+    if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
     if (S.i < S.qs.length - 1) {
       const from = S.i++;
       S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false;
@@ -271,13 +279,26 @@
       return;
     }
     if (S.pit) { S.view = 'end'; show(true); Sound.play('finish'); confetti(60); PitStop.finish(); return; }
+    record();
+    S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
+  };
+  // Saves a finished round. Only the maths questions make the score. The puzzles are sent apart from it, for the Bonus Stars.
+  const record = () => {
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
     Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
-    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, detour: !!S.detour?.completed, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
-    S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
+    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, detour: !!S.detour?.completed, brain: S.brain, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
+  };
+  // The clock moves on by the time a puzzle took, as it does for a detour.
+  const closePuzzle = () => { S.began += Brain.close(S.brain, Date.now()); };
+  const pickPuzzle = (given) => {
+    if (S.brain.picked !== null) return;
+    const right = Brain.pick(S.brain, given); drawBoard(); Sound.play(right ? 'right' : 'hop'); if (right) confetti(26, $('.opts .yes'));
+    $('[data-brain=next]').focus({ preventScroll: true }); near($('#say').firstElementChild);
   };
   // Leaving part way through loses the round, so check first. A Pit Stop keeps every answer, so it can stop at any time.
   const leave = (text, yes, then) => {
+    // At the last puzzle all the maths is done, so the round is saved, not lost.
+    if (S.view === 'play' && S.brain?.puzzle?.slot === 'final') { closePuzzle(); record(); return then(); }
     if (S.view !== 'play' || !(S.marks.length || inDetour()) || S.pit) return then();
     document.getElementById('asktext').textContent = text;
     const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
@@ -299,17 +320,20 @@
     else if (d.swap) { if (+d.swap !== S.level) leave(`Start a new ${LEVEL[d.swap][0]} round?`, `Start ${LEVEL[d.swap][0]}`, () => start(+d.swap)); }
     else if (d.opt) answer(S.qs[S.i].options[d.opt]);
     else if (d.key) key(d.key);
+    else if (d.pick) pickPuzzle(S.brain.puzzle.options[d.pick]);
+    else if (d.brain) { closePuzzle(); next(); }
     else if ('next' in d) next();
     else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
     else if ('pit' in d) startPit();
-    else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
+    else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[S.i]).prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();
     else if ('board' in d) openHub('board');
     else if (d.hub) openHub(d.hub);
   });
   addEventListener('keydown', (e) => {
+    if (S.view === 'play' && inPuzzle() && /^[1-4]$/.test(e.key) && !document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) return pickPuzzle(S.brain.puzzle.options[e.key - 1]);
     if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     const q = S.qs[S.i];
     if (q.options) { const b = /^[1-6]$/.test(e.key) && $(`[data-opt="${e.key - 1}"]:not(:disabled)`); if (b) answer(q.options[e.key - 1]); return; }

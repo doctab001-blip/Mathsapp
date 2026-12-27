@@ -1,0 +1,15 @@
+/* The brain puzzles: the gold badges, the card, the Aha! panel and the totals at the end. Teal, navy and gold. */
+.brainpill{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 16px 6px 11px;border:2px solid #E9B93B;border-radius:99px;background:linear-gradient(#FFFBEA,#FFE9A3);color:var(--navy);font:700 16px/1.25 Nunito,sans-serif;text-align:center}.brainpill .star{width:21px;height:21px}
+.count .brainpill{font-size:15px;padding:3px 14px 3px 9px}.count .brainpill .star{width:18px;height:18px}
+.board:has(.puzzle){border-color:#F0C75E}
+.puzzle{display:grid;gap:14px;justify-items:center;width:100%}
+.puzzle .vis{--tall:230px}.puzzle .opts button:not(:disabled){cursor:pointer}.puzzle .opts button:disabled{opacity:.6}.puzzle .opts button.yes{opacity:1}.puzzle .opts:not(.pics) button{justify-content:center}.puzzle .opts:not(.pics) .n{position:absolute;left:14px}
+.skip{min-height:44px;min-width:88px;color:var(--soft);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.fb.aha{border-color:#F0C75E;background:#FFFDF4}.fb.aha .face{background:#FFF1C4}.fb.aha .face .ico{width:26px;height:26px}
+.brainsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;margin:0;padding:12px;border-color:#8CC9C2}
+.brainsum div{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:10px 8px;border-radius:16px;background:#E6F4F2;text-align:center}.brainsum .gold1{background:linear-gradient(#FFFBEA,#FFEDB4)}
+.brainsum dt{font-size:15px;line-height:1.25;color:var(--text)}.brainsum dd{margin:0;font:600 26px/1.1 var(--head);color:var(--navy)}.brainsum .gold1 dd{color:#7A5200}
+@media(max-width:620px){.puzzle{gap:10px}.puzzle .vis{--tall:170px}.puzzle>.brainpill{font-size:clamp(12.5px,3.6vw,16px);gap:5px;padding:5px 11px 5px 7px}.puzzle>.brainpill .star{width:18px;height:18px}.brainsum{grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}.brainsum:not(:has(.gold1)){grid-template-columns:1fr 1fr}.brainsum dt{font-size:13.5px}.brainsum dd{font-size:21px}.brainsum div{padding:8px 4px}}
+/* Room for the buddy under the taller badge */
+@media(min-width:621px){.track.inpuzzle{margin-top:80px}}
+@media(min-width:1040px) and (max-height:920px){.puzzle{gap:9px}.puzzle .vis{--tall:22vh}}

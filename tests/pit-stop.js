@@ -28,7 +28,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   // Answers one question. wrong is how many wrong tries come first.
   const reply = (wrong = 0) => page.evaluate((w) => {
     const app = document.getElementById('app'), $ = (s) => app.querySelector(s), s = window.state(), q = s.qs[s.i], put = (v) => { if (q.options) return app.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); for (const c of String(v).replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); };
-    const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (let k = 0; k < w && !$('[data-next]'); k++) put(bad[k]); if (!$('[data-next]')) put(q.answer); $('[data-next]').click();
+    const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (let k = 0; k < w && !$('[data-next]'); k++) put(bad[k]); if (!$('[data-next]')) put(q.answer); $('[data-next]').click(); while ($('.puzzle')) $('[data-brain=next]') ? $('[data-brain=next]').click() : $('[data-pick]').click();
   }, wrong);
   const start = async (topic, level) => { await page.locator('[data-year="4"]').click(); await page.locator(`[data-topic="${topic}"]`).click(); await page.locator(`[data-level="${level}"]`).click(); await page.locator('#track').waitFor(); };
   const text = (s) => page.locator(s).innerText(), rows = () => +sql(`select count(*) from repair_garage_items where rider_id = '${id}' and status = 'pending'`), until = async (f, what) => { for (let i = 0; i < 60; i++) { if (await f()) return; await page.waitForTimeout(100); } assert.fail(what); };
@@ -65,7 +65,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await page.goto('about:blank'); await page.goto(url + '#/pit-stop'); await page.locator('.against', { hasText: 'Fix-It' }).waitFor(); await context.setOffline(true); await reply(); await reply(); await page.locator('#pitresult', { hasText: 'offline' }).waitFor(); await context.setOffline(false); await until(() => rows() === 0, 'sent once back online'); step('#/pit-stop opens it, and answers given offline are sent later');
 
     // A database without migration 007: rounds still work, even with a hint.
-    await page.route('**/rpc/*', (r) => (/my_garage|save_missed|answer_repair|with_hints/.test(r.request().url()) ? r.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":"PGRST202","message":"not found"}' }) : r.continue()));
+    await page.route('**/rpc/*', (r) => (/my_garage|save_missed|answer_repair|with_(hints|puzzles)/.test(r.request().url()) ? r.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":"PGRST202","message":"not found"}' }) : r.continue()));
     await page.goto('about:blank'); await page.goto(url); await page.locator('.hubbar').waitFor(); await start('y4-round', 1); await page.locator('[data-hint]').click(); for (let i = 0; i < 10; i++) await reply(i < 1 ? 2 : 0); await page.locator('#result .xp b').waitFor(); assert.equal(await text('#result .xp b'), '+180 XP'); step('before the database is updated, a round still counts as it always did');
     assert.deepEqual(errors.filter((e) => !/status of 404|ERR_INTERNET_DISCONNECTED/.test(e)), []);
   } catch (e) { console.error(e.message.slice(0, 1200), errors); if (OUT) await page.screenshot({ path: path.join(OUT, 'failed.png') }).catch(() => {}); process.exitCode = 1; }

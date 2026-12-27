@@ -48,6 +48,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      - run: |
+          grep -q "supabaseUrl: 'https://" config.js || { echo "::error::Accounts are off in config.js, so this is not the version for Apple."; exit 1; }
       - run: npm ci && npm run check && npm run sync
       - name: Build, sign and send
         env:

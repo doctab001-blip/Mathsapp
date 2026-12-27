@@ -1,0 +1,10 @@
+/* The Pit Stop banner, the hint bulb and its drawer. Teal, navy and gold. */
+.pitstop{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 18px 8px 14px;border:2px solid #E9B93B;border-radius:99px;background:linear-gradient(#FFFBEA,#FFEDB4);box-shadow:0 3px 0 #E9B93B,0 8px 18px #1d34611a;color:var(--navy);font-size:17px;line-height:1.25;text-align:left}
+.pitstop:active{transform:translateY(2px);box-shadow:0 1px 0 #E9B93B}
+.pitstop>.ico:first-child{width:36px;height:36px;padding:6px;border-radius:50%;background:var(--teal)}.pitstop b{font:600 19px/1.2 var(--head)}.pitstop strong{color:var(--teal-dark)}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.tools:empty{display:none}
+.bulb{color:#7A5200;background:linear-gradient(#FFFBEA,#FFEDB4);border-color:#F6CF6B;border-radius:99px;box-shadow:0 2px 0 #EBC25A;font-size:17px;min-height:48px}.bulb[aria-expanded=true]{background:#FFDF82}
+.hintbox{display:grid;justify-items:center;gap:6px;width:100%;padding:10px 14px;border:2px solid #F0D48E;border-radius:18px;background:#FFFDF5;color:var(--navy);text-align:center;font-family:var(--head);--tall:150px;animation:rise .2s ease-out}
+.hintbox p{font:700 17px/1.35 Nunito,sans-serif;text-wrap:balance}.hintbox small{font:600 14px/1.3 Nunito,sans-serif;color:var(--soft)}
+.board .hintbox svg.pic{max-height:var(--tall)}
+@media(max-width:620px){.pitstop{width:100%;font-size:16px;border-radius:26px}.hintbox{padding:8px;--tall:120px}.bulb{min-height:44px;font-size:16px}}

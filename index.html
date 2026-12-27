@@ -8,6 +8,9 @@
 <link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="accounts.css">
+<link rel="stylesheet" href="riders.css">
+<link rel="stylesheet" href="pit-stop.css">
+<link rel="stylesheet" href="smart-detour.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="brand/tab.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,7 +22,7 @@
 <h2 id="growntitle">For grown-ups</h2>
 <div id="grownaccount" class="cloudonly"></div>
 <p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p>
-<p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
+<p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. After two missed questions in a row, the buddy offers 3 easier ones, once a round. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
 <p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
 <p class="nocloud">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
 <div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
@@ -38,14 +41,16 @@
 <p><strong>Questions.</strong> A grown-up can email us at vitalcaredx@gmail.com.</p>
 </div>
 <div id="policycloud" class="cloudonly">
-<p>Last updated 26 December 2026.</p>
+<p>Last updated 27 December 2026.</p>
 <p><strong>Before there is an account.</strong> You can look around without one, and the game asks for nothing. On our website and in our Android app, a grown-up needs to make a free account before a child can play. Any stars earned without an account stay on the device until you move them into one.</p>
 <p><strong>Finishing the sign-up.</strong> A parent or guardian makes the account with an email address and a password. We email them a link. Until they open it, children can play, but nothing about them is sent to us. Their stars stay on the device.</p>
 <p><strong>What an account stores.</strong> After that, we store:</p>
-<ul><li>the parent’s email address, a scrambled password, the time zone, the reminder settings, when you agreed to this policy and when the account was last used</li><li>for each child: a first name or nickname, a made-up name for the leaderboard, school year, finished rounds, XP, stars, skills practised and the days played</li><li>the reminders we sent, and an address for this browser if you turn on notifications</li></ul>
+<ul><li>the parent’s email address, a scrambled password, the time zone, the reminder settings, when you agreed to this policy and when the account was last used</li><li>for each child: a first name or nickname, two made-up names (one for the leaderboard, one for leagues and races), school year, finished rounds, XP, stars, skills practised and the days played</li><li>for each child: up to 5 questions they got wrong, so they can try them again later. Fixed ones are deleted within about a month if your child keeps playing</li><li>for each child: races, the stickers sent after a race, trophies, unlocked rewards, and any rewards or family goals you add yourself</li><li>the reminders we sent, and an address for this browser if you turn on notifications</li></ul>
 <p>We never ask for a child’s surname, birthday, photo, email or location.</p>
-<p><strong>Why.</strong> We use this to save progress on every device, show scores and streaks, and send the reminders you choose. All reminders are off until you turn them on. There are no adverts and no tracking, and we do not sell anything about you.</p>
+<p><strong>Why.</strong> We use this to save progress on every device, show scores and streaks, and send the reminders you choose. All reminders are off until you turn them on. News about a finished race shows under the bell in the app, and goes to a device only if you turned notifications on there. You can switch it off for each child. There are no adverts and no tracking, and we do not sell anything about you.</p>
 <p><strong>The leaderboard.</strong> A child is on it only if the parent ticks the box. The app gives each child a made-up name, such as Speedy Otter. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. Other people who use the app never see the nickname. You can take your child off at any time.</p>
+<p><strong>Leagues and races.</strong> Each week, up to 20 children in the same school year share a league. Children who are signed in to MathsRide can see each other’s second made-up name (such as SwiftFox42), buddy, title, year and XP for the week. A child is shown in a league, and matched with other children for a race, only if you ticked the leaderboard box. Otherwise your child races only our bots, which are always marked “Bot Rival”. A child can also race a friend with a 6-letter code. The two then see each other’s made-up name, buddy, title, score and time, even if the box is not ticked. Children cannot write messages or search for anyone. After a race they can only send one of four ready-made stickers. We delete races after 90 days. The iPhone and iPad app has leagues but no races.</p>
+<p><strong>Your own rewards.</strong> If you add a reward, such as a film night, only your family sees it. You give that reward yourself, not MathsRide.</p>
 <p><strong>Who holds it.</strong> Supabase stores the data for us. Resend delivers our emails: the link that finishes your sign-up, codes for a forgotten password, your record of consent, reminders and notices about your account. If you turn on notifications, your browser’s maker (such as Google, Apple or Mozilla) delivers them, and cannot read them.</p>
 <p><strong>Your consent.</strong> After you sign up, we email you a record of what you agreed to. You can withdraw your consent at any time by deleting the account.</p>
 <p><strong>How long.</strong> We keep it while you use the account. If nobody uses the account for 12 months, we delete it and everything in it. We email you a warning at least 30 days before. If a sign-up is never confirmed, we delete it after 30 days.</p>
@@ -58,6 +63,7 @@
 </div>
 <div class="row"><button class="btn teal" id="privacyclose">Close</button></div>
 </dialog>
+<dialog id="detour" aria-labelledby="detourtitle"></dialog>
 <dialog id="ask" aria-labelledby="asktext">
 <h2 id="asktext"></h2>
 <div class="row"><button class="btn teal" id="askno">Keep playing</button><button class="btn quiet" id="askyes"></button></div>
@@ -72,12 +78,17 @@
 <script src="questions/year7.js"></script>
 <script src="questions/year8.js"></script>
 <script src="questions/year9.js"></script>
+<script src="questions/detours.js"></script>
 <script src="pictures.js"></script>
 <script src="icons.js"></script>
 <script src="progress.js"></script>
 <script src="sound.js"></script>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
+<script src="riders.js"></script>
+<script src="hint-bulb.js"></script>
+<script src="pit-stop.js"></script>
+<script src="smart-detour.js"></script>
 <script src="accounts.js"></script>
 <script src="app.js"></script>
 </body></html>

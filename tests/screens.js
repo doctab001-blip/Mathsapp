@@ -22,7 +22,7 @@ const playAll = (years) => {
       if (r.left < -0.5 || r.right > innerWidth + 0.5) note(`button off screen "${b.textContent.slice(0, 20)}"`);
     }
     // Things in the top bar must not touch each other.
-    const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.logo img,.ride,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.logo img,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
     if (top.some((a, i) => top.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))) note('top bar overlaps');
     const board = $('.board');
     if (board) for (const el of board.querySelectorAll('h2,.vis>*,.entry')) { const a = el.getBoundingClientRect(), b = board.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) note(`${el.tagName} wider than the card`); }
@@ -49,7 +49,7 @@ const playAll = (years) => {
           $('[data-key=go]').click();
         };
         const wrong = q.options ? q.options.filter((o) => o !== q.answer) : ['9876', '9875'];
-        if (i % 4 === 1) { $('[data-hint]').click(); look(); if (!$('.steps li')) note('empty hint'); }
+        if (i % 4 === 1) { $('[data-hint]').click(); look(); if (!$('#hint p')?.textContent.trim()) note('empty hint'); if ($('#hint p').textContent.split(/\s+/).length > 15) note('long hint'); }
         for (let k = 0; k < miss && !$('[data-next]'); k++) { put(wrong[k % wrong.length]); look(); }
         if (!$('[data-next]')) put(q.answer);
         look();

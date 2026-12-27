@@ -9,6 +9,15 @@ concurrency:
   group: store-apps-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # The branch for Google's test has accounts off. It must never be merged into main.
+  accounts-on:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          grep -q "supabaseUrl: 'https://" config.js || { echo "::error::Accounts are off in config.js. Do not merge this into main."; exit 1; }
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 40

@@ -6,6 +6,13 @@
 !/accounts.css
 !/app.js
 !/accounts.js
+!/riders.js
+!/riders.css
+!/hint-bulb.js
+!/pit-stop.js
+!/pit-stop.css
+!/smart-detour.js
+!/smart-detour.css
 !/cloud.js
 !/config.js
 !/icons.js
@@ -24,3 +31,5 @@
 /store/*
 !/store/privacy.html
 !/store/support.html
+!/api
+!/types

@@ -62,7 +62,7 @@
   };
 
   // ---- The way in, on the home and topic screens ----
-  const TABS = () => [...(api.hasBoard ? [['board', 'League', ICON.trophy], ['races', 'Races', ICON.flag]] : []), ['rewards', 'Rewards', ICON.gift]];
+  const TABS = () => [...(api.hasBoard ? [['board', 'League', ICON.trophy]] : []), ...(api.hasRaces ? [['races', 'Races', ICON.flag]] : []), ['rewards', 'Rewards', ICON.gift]];
   const strip = () => (ready() ? `<nav class="accbar hubbar" aria-label="League, races and rewards">${TABS().map(([k, name, ico]) => `<button class="chip" data-hub="${k}">${ico}<span>${name}</span></button>`).join('')}</nav>` : '');
   const tabs = (now) => `<nav class="hubtabs switch" aria-label="League, races and rewards">${TABS().map(([k, name, ico]) => `<button data-hub="${k}" aria-pressed="${k === now}">${ico} ${name}</button>`).join('')}</nav>`;
   const pick = (label, list) => `<div class="switch" role="group" aria-label="${label}">${list.map(([k, name, now]) => `<button data-rd="${k}" aria-pressed="${now}">${name}</button>`).join('')}</div>`;
@@ -82,7 +82,7 @@
       ${levels()}<div class="racepick"><section class="card"><h2>Quick Match</h2><p>${kid().on_leaderboard ? 'Race a rider in your year, or a bot if nobody is waiting.' : 'Race a friendly bot from your year.'}</p><button class="btn coral" data-rd="quick">${ICON.flag} Quick Match (Same Year)</button></section>
       <section class="card"><h2>Play with a Friend</h2><p>Make a code and tell your friend, or type theirs.</p><button class="btn teal" data-rd="room">Make a code</button><form data-rdform="join"><label for="roomcode" class="sr">Your friend’s code</label><input id="roomcode" name="code" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" pattern="[A-Za-z0-9]{6}"><button class="btn quiet">Join</button></form></section></div>
       <p class="oops" id="raceoops" role="alert"></p><div id="hub"><p class="note">Getting your races…</p></div></div>`;
-    return `<div class="wrap hub">${tabs(view)}<div class="title"><h1 tabindex="-1">Rewards</h1><p>Every right answer is 1 Reward Star. A perfect round gives 5 more.</p></div><div class="hubpills">${starChip()}<span class="chip">${UI.flame}<span>${many(kid().current_streak, 'day')} in a row</span></span>${api.hasBoard ? `<span class="chip">${ICON.trophy}<span>${many(me.total_trophies, 'race')} won</span></span>` : ''}</div><div id="hub"><p class="note">Getting your rewards…</p></div></div>`;
+    return `<div class="wrap hub">${tabs(view)}<div class="title"><h1 tabindex="-1">Rewards</h1><p>Every right answer is 1 Reward Star. A perfect round gives 5 more.</p></div><div class="hubpills">${starChip()}<span class="chip">${UI.flame}<span>${many(kid().current_streak, 'day')} in a row</span></span>${api.hasRaces ? `<span class="chip">${ICON.trophy}<span>${many(me.total_trophies, 'race')} won</span></span>` : ''}</div><div id="hub"><p class="note">Getting your rewards…</p></div></div>`;
   };
 
   let turn = 0;
@@ -161,7 +161,7 @@
   const rewardsView = (r) => {
     shelf = r;
     const bar = (now, target) => `<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(now, target)}"><i style="width:${Math.min(100, (now / target) * 100)}%"></i></div>`;
-    const list = [...r.catalog.filter((x) => api.hasBoard || x.won || x.unlock_type !== 'challenges_won').map((x) => ({ x, unit: x.unlock_type, target: x.threshold, won: x.won })), ...r.own.map((x) => ({ x, own: true, unit: 'stars', target: x.star_threshold, won: x.status !== 'active' }))];
+    const list = [...r.catalog.filter((x) => api.hasRaces || x.won || x.unlock_type !== 'challenges_won').map((x) => ({ x, unit: x.unlock_type, target: x.threshold, won: x.won })), ...r.own.map((x) => ({ x, own: true, unit: 'stars', target: x.star_threshold, won: x.status !== 'active' }))];
     const near = (a) => a.target - NEED[a.unit][1](), order = [...list].sort((a, b) => b.won - a.won || (a.unit === 'stars' ? 0 : 1) - (b.unit === 'stars' ? 0 : 1) || a.target - b.target || near(a) - near(b));
     return `<ol class="shelf">${order.map(({ x, own, unit, target, won }) => { const now = NEED[unit][1](); return `<li class="card ${won ? 'won' : 'locked'} ${own ? 'own' : ''}">${prize(own ? 'gift' : x.slug)}<div><b>${esc(own ? x.title : x.name)}</b><small>${own ? `${ICON.gift} From your grown-up` : KIND[x.category]} · ${need(unit, target)}</small>
       ${won ? own ? `<p class="got1">${x.status === 'redeemed' ? 'Enjoyed!' : 'You earned it! Tell your grown-up.'}</p>` : '' : `${bar(now, target)}<p class="tally"><b>${num(Math.min(now, target))} / ${num(target)}</b></p>`}</div>${won && !own ? equipButton(x) : ''}${won ? '' : `<span class="locked1">${ICON.lock}<span class="sr">Locked</span></span>`}</li>`; }).join('')}</ol>`;
@@ -172,7 +172,7 @@
     const share = Math.min(1, p.current / p.target), c = 2 * Math.PI * 42, more = p.target - p.current, unit = p.unit === 'streak' ? `more ${more === 1 ? 'day' : 'days'} in a row` : p.unit === 'challenges_won' ? `more race ${more === 1 ? 'win' : 'wins'}` : `more Reward ${more === 1 ? 'Star' : 'Stars'}`;
     return `<div class="ring"><svg viewBox="0 0 100 100" role="img" aria-label="${p.current} of ${p.target}"><circle cx="50" cy="50" r="42" fill="none" stroke="#DCEBEC" stroke-width="11"/><circle class="arc" cx="50" cy="50" r="42" fill="none" stroke="#0B7A75" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c}" style="--from:${c};stroke-dashoffset:${c * (1 - share)}" transform="rotate(-90 50 50)"/><text x="50" y="48" text-anchor="middle">${num(p.current)}</text><text class="of" x="50" y="66" text-anchor="middle">of ${num(p.target)}</text></svg><p>${p.is_parent_reward ? ICON.gift : ''}<b>${num(more)} ${unit}</b> to unlock ${esc(p.name)}!</p></div>`;
   };
-  const showable = (p) => p && (api.hasBoard || p.unit !== 'challenges_won');
+  const showable = (p) => p && (api.hasRaces || p.unit !== 'challenges_won');
   // What the round gave, under the XP. m is the "more" from cloud.js.
   const result = (m) => {
     if (!m) return '';
@@ -203,8 +203,8 @@
     let all, goals; try { [all, goals] = await Promise.all([Promise.all(kids.map(async (k) => ({ k, r: await cloud().rider(k.id), own: (await cloud().rewards(k.id)).own }))), cloud().goals(kids[0].year_group, week())]); } catch (e) { console.warn('Rewards settings', e.message); return; }
     if (!el.isConnected) return;
     const f = goals.family, state = (w) => (w.status === 'earned' ? `<button class="btn teal" data-rd="redeem" data-id="${w.id}">Mark as Redeemed</button>` : w.status === 'redeemed' ? '<em>Redeemed</em>' : `<button class="link danger" data-rd="unreward" data-id="${w.id}">Remove</button>`);
-    el.innerHTML = `<h3>${api.hasBoard ? 'Races and rewards' : 'Rewards'}</h3>${all.map(({ k, r, own }) => `<section class="kidset"><h4>${esc(k.display_name)} <small>${many(r.total_stars, 'Reward Star')}${api.hasBoard ? ` · races as ${esc(r.display_handle)}` : ''}</small></h4>
-        ${api.hasBoard ? `<label class="check"><input type="checkbox" data-rdpref="${k.id}" ${r.notifications_enabled ? 'checked' : ''}><span><b>Race news</b> when a rival finishes a race. It shows under the bell, and on devices where you turned notifications on. Never sent after 8:00 PM.</span></label>` : ''}
+    el.innerHTML = `<h3>${api.hasRaces ? 'Races and rewards' : 'Rewards'}</h3>${all.map(({ k, r, own }) => `<section class="kidset"><h4>${esc(k.display_name)} <small>${many(r.total_stars, 'Reward Star')}${api.hasBoard ? ` · ${api.hasRaces ? 'races' : 'rides'} as ${esc(r.display_handle)}` : ''}</small></h4>
+        ${api.hasRaces ? `<label class="check"><input type="checkbox" data-rdpref="${k.id}" ${r.notifications_enabled ? 'checked' : ''}><span><b>Race news</b> when a rival finishes a race. It shows under the bell, and on devices where you turned notifications on. Never sent after 8:00 PM.</span></label>` : ''}
         ${own.length ? `<ul class="ownlist">${own.map((w) => `<li class="${w.status}">${ICON.gift}<span><b>${esc(w.title)}</b><small>${many(w.star_threshold, 'Reward Star')}${w.status === 'earned' ? ' · Earned!' : ''}</small></span>${state(w)}</li>`).join('')}</ul>` : ''}
         <div class="row">${[300, 1000].map((n) => `<button class="btn quiet" data-rd="certificate" data-id="${k.id}" data-n="${n}" data-has="${r.total_stars}">${num(n)}-star certificate</button>`).join('')}</div></section>`).join('')}
       <form data-rdform="reward" class="rdform"><h4>Add your own reward</h4>${kids.length > 1 ? `<label>For<select name="kid">${kids.map((k) => `<option value="${k.id}">${esc(k.display_name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="kid" value="${kids[0].id}">`}<label>Reward<input name="title" required maxlength="60" placeholder="Movie Night" autocomplete="off"></label><label>Reward Stars needed<input name="stars" type="number" inputmode="numeric" required min="1" max="100000" value="300"></label><button class="btn teal">Add reward</button><p class="small1">${DISCLAIMER}</p></form>

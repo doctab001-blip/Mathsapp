@@ -20,7 +20,7 @@
 
   let cloud = null, user = null, account = null, kids = [], kid = null, notices = [], hooks = null, last = null, email = '';
   // Apple may ask for a higher age rating because of the leaderboard, so config.js can hide it there.
-  const hasBoard = !(config.iphoneLeaderboard === false && window.Capacitor?.getPlatform?.() === 'ios');
+  const onIphone = window.Capacitor?.getPlatform?.() === 'ios', hasBoard = !(config.iphoneLeaderboard === false && onIphone), hasRaces = hasBoard && !(config.iphoneRaces === false && onIphone);
   // Whether a grown-up must sign up before a child can start a quiz. config.js has a switch for each kind of app.
   const signUpFirst = on && !!config[{ ios: 'iphoneSignUpFirst', android: 'androidSignUpFirst' }[window.Capacitor?.getPlatform?.()] || 'webSignUpFirst'];
   const board = { all: false, week: true, timer: 0, turn: 0 };
@@ -110,7 +110,7 @@
     open(k ? `Edit ${esc(k.display_name)}` : first ? 'Who is learning?' : 'Add a child', `<form data-form="kid" data-id="${k?.id || ''}">
       <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
       <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
-      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'} (optional). Anyone can see that name, the year, buddy, XP, stars and streak, but never the nickname. Your child also joins a league and races with other riders in the same year, under a second made-up name such as SwiftFox42.</span></label>`}
+      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'} (optional). Anyone can see that name, the year, buddy, XP, stars and streak, but never the nickname. Your child also joins a league${hasRaces ? ' and races' : ''} with other riders in the same year, under a second made-up name such as SwiftFox42.</span></label>`}
       ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} earned on this device without an account.</span></label>` : ''}
       <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
       ${k ? `<div class="row small">${hasBoard ? '<button class="link" data-acc="rename">Pick another made-up name</button>' : ''}<button class="link danger" data-acc="remove">Remove this child</button></div>` : ''}`);
@@ -379,7 +379,7 @@
   };
   const start = (h) => {
     hooks = h; if (!on) return;
-    Riders.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, hasBoard, open, closeBox: () => box.close(), explain, invite, oldBoard: boardView, loadOldBoard: () => loadBoard(), render: () => hooks.render(), show: h.show, play: h.race, confetti: h.confetti });
+    Riders.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, hasBoard, hasRaces, open, closeBox: () => box.close(), explain, invite, oldBoard: boardView, loadOldBoard: () => loadBoard(), render: () => hooks.render(), show: h.show, play: h.race, confetti: h.confetti });
     PitStop.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, refresh: () => hooks.refresh() });
     document.body.append(box); document.body.classList.add('cloud');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
@@ -399,7 +399,7 @@
     on, start, strip, chips, finished, settings, stopsPlay, drawResult,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
-    boardYear, hasBoard, get signedIn() { return !!user; },
+    boardYear, hasBoard, hasRaces, get signedIn() { return !!user; },
     // Whether the next finished round earns XP.
     get earning() { return !!kid; },
   };

@@ -13,7 +13,7 @@ const SCENES = [
   { say: 'Hop along and win stars', year: 2, topic: 'y2-tables', level: 0, skill: 'Times tables with rows', skip: 3, right: true },
   { say: 'Hints, one step at a time', year: 4, topic: 'y4-area', level: 1, skill: 'Add Rectangle A and B', skip: 5, hint: true },
   { say: 'Algebra and graphs too', year: 8, topic: 'y8-graphs', level: 0, skip: 6, visual: 'plane' },
-  { say: 'Easy, Medium and Hard', year: 7, topic: 'y7-ratio' },
+  { say: 'Stuck? Take an easier detour', year: 5, topic: 'y5-frac', level: 1, skip: 3, miss: 2 },
   { say: 'Clocks, coins and shapes', year: 3, topic: 'y3-time', level: 0, skip: 2, visual: 'clock' },
   { say: 'A cheer after every round', year: 5, topic: 'y5-frac', level: 0, all: true },
 ];
@@ -40,6 +40,7 @@ const SCENES = [
           const S = state(), at = S.qs.findIndex(wanted), put = () => { const q = S.qs[S.i]; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(q.answer)].click(); else { for (const c of q.answer.replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } };
           if (!s.all) [S.qs[at], S.qs[s.skip]] = [S.qs[s.skip], S.qs[at]];
           for (let j = 0; j < (s.all ? S.qs.length : s.skip); j++) { put(); $('[data-next]').click(); }
+          for (let j = 0; j < (s.miss || 0); j++) { const q = state().qs[state().i], bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (const v of bad.slice(0, 2)) { if ($('[data-next]')) break; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); else { for (const c of v) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } } $('[data-next]').click(); }
           if (s.right) put();
           if (s.hint) $('[data-hint]').click();
         }

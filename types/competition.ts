@@ -89,6 +89,35 @@ export interface Challenge {
   rival_reaction: ReactionSlug | null;
 }
 
+/** One row of the challenges table. Database functions turn it into a Challenge, so the app never sees riders' ids. */
+export interface ChallengeRow {
+  id: string;
+  room_code: string | null;
+  challenger_id: string;
+  opponent_id: string | null;
+  year_level: YearLevel;
+  topic_slug: string;
+  difficulty: Difficulty;
+  question_seed: number;
+  challenger_score: number | null;
+  challenger_time_sec: number | null;
+  opponent_score: number | null;
+  opponent_time_sec: number | null;
+  winner_id: string | null;
+  status: ChallengeStatus;
+  expires_at: string;
+  created_at: string;
+}
+
+/** One row of the challenge_reactions table. */
+export interface ChallengeReaction {
+  id: string;
+  challenge_id: string;
+  sender_id: string;
+  reaction_slug: ReactionSlug;
+  created_at: string;
+}
+
 export interface Reward {
   id: string;
   slug: string;

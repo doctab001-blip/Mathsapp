@@ -320,13 +320,13 @@ begin
   -- A child who changes year starts again in the new year's league.
   on conflict (rider_id, week_start) do update set weekly_xp = case when e.year_level = excluded.year_level then e.weekly_xp else 0 end + excluded.weekly_xp, year_level = excluded.year_level, league_bucket_id = excluded.league_bucket_id;
 
-  -- The three bots keep company in a bucket with room. Once it is full of real riders they move to the next one.
+  -- The three bots keep company in a bucket with room. Once it is full of real riders, or has none left, they move to the next one.
   -- Their XP grows a little each day of the week and never goes down.
   if shown then
     insert into public.weekly_league_entries as e (rider_id, year_level, league_bucket_id, week_start, weekly_xp)
     select b.id, p_year, bucket, week, round(b.bot_difficulty_rating * 130 * extract(isodow from now() at time zone 'UTC'))::int from public.rider_profiles b where b.is_bot and b.year_level = p_year
     on conflict (rider_id, week_start) do update set weekly_xp = greatest(e.weekly_xp, excluded.weekly_xp),
-      league_bucket_id = case when (select count(*) from public.weekly_league_entries x join public.rider_profiles r on r.id = x.rider_id where x.league_bucket_id = e.league_bucket_id and x.week_start = week and not r.is_bot) >= full_at then excluded.league_bucket_id else e.league_bucket_id end;
+      league_bucket_id = case when (select count(*) from public.weekly_league_entries x join public.rider_profiles r on r.id = x.rider_id where x.league_bucket_id = e.league_bucket_id and x.week_start = week and not r.is_bot) not between 1 and full_at - 1 then excluded.league_bucket_id else e.league_bucket_id end;
   end if;
 end $$;
 

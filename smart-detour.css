@@ -1,0 +1,10 @@
+/* The Smart Detour: the buddy's question, the bar with 3 dots, and the finish card. */
+#detour{max-width:min(430px,calc(100vw - 32px))}
+.detourask,.detourdone{display:grid;justify-items:center;gap:12px;text-align:center}.detourask p,.detourask h2,.detourdone p{margin:0}.detourask p{font-size:19px;color:var(--navy);text-wrap:balance}.detourask small{font:600 15px/1.3 Nunito,sans-serif;color:var(--soft)}
+.detourask img,.detourdone img{width:auto;height:120px}.detourask .btn{width:100%}
+.detourbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;width:fit-content;max-width:100%;margin:0 auto;padding:9px 20px;border:2px solid #E9B93B;border-radius:26px;background:linear-gradient(#FFFBEA,#FFEDB4);color:var(--navy)}
+.detourbar b{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--head)}.dots{display:flex;gap:9px}
+.dots i{display:grid;place-items:center;width:24px;height:24px;border:3px solid #C98A00;border-radius:50%;background:#fff;color:#fff}.dots i.now1{background:var(--amber);box-shadow:0 0 0 4px #FFB93855}.dots i.got{background:var(--green);border-color:var(--green)}.dots i.tried{background:#C98A00}.dots .ico{width:14px;height:14px}
+.track.indetour{margin-top:18px}
+.boost{display:flex;align-items:center;gap:8px;padding:9px 20px;border:2px solid #F6CF6B;border-radius:99px;background:linear-gradient(#FFFBEA,#FFEDB4)}.boost strong{font:600 21px/1.2 var(--head);color:#7A5200}
+@media(max-width:620px){.detourask img,.detourdone img{height:92px}.boost strong{font-size:19px}}

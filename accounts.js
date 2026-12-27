@@ -162,9 +162,9 @@
     if (kid?.id === r.kid) Progress.merge({ stars: {}, best: {}, streak: { ...streakOf(k), last: Progress.lastDay } });
     if (got.notice) loadNotices();
   };
-  const finished = async ({ topic, level, right, total, hints, race, seconds }) => {
+  const finished = async ({ topic, level, right, total, hints, detour, race, seconds }) => {
     if (!on || !kid) return;
-    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, hints, race, seconds }, k = kid;
+    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, hints, detour, race, seconds }, k = kid;
     last = { round: r.round }; write(OUTBOX, [...read(OUTBOX, []), r]);
     // A send may already be running with an older list, so go round once more after it.
     await flush(); if (read(OUTBOX, []).some((x) => x.round === r.round)) await flush();
@@ -180,7 +180,7 @@
     if (!last) return '<p class="xp wait">You are signed in. Your next round earns XP!</p>';
     if (!g) return '<p class="xp wait">Adding your XP…</p>';
     if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
-    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.more?.hint_xp ? `<span>${g.more.hint_xp} XP less for using hints</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
+    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.more?.hint_xp ? `<span>${g.more.hint_xp} XP less for using hints</span>` : ''}${g.more?.detour_xp ? `<span>includes ${g.more.detour_xp} for your detour</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
       ${g.freeze_used ? `<p class="xp ice saved">${ICON.snow}<span>${esc(shield(g.notice || 'A Freeze saved your streak!'))}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>You earned a Streak Shield!</span></p>` : ''}${Riders.result(g.more)}`;
   };
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };

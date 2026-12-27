@@ -44,9 +44,11 @@
       // Gives back XP and the streak, and in more: stars for rewards, the race, new rewards and the next one.
       async submit(r) {
         const quiz = { p_difficulty: r.level, p_correct_count: r.right, p_total_questions: r.total, p_challenge_id: r.race || null, p_time_sec: r.seconds || null, p_rider_id: r.kid, p_round_id: r.round, p_topic_slug: r.topic };
-        let got = r.hints ? await db.rpc('complete_quiz_with_hints', { p_hints_used: r.hints, ...quiz }) : null;
-        // Without hints, or if the database does not have migration 007 yet, the round is saved in the usual way.
-        if (!got || got.error?.code === 'PGRST202') got = await db.rpc('complete_quiz_and_award_rewards', quiz);
+        // A database that does not have a function yet (migration 009, then 007) says PGRST202. Then the round is saved the next simplest way.
+        const missing = () => !got || got.error?.code === 'PGRST202'; let got = null;
+        if (r.detour) got = await db.rpc('complete_quiz_with_detour', { p_hints_used: r.hints || 0, ...quiz });
+        if (r.hints && missing()) got = await db.rpc('complete_quiz_with_hints', { p_hints_used: r.hints, ...quiz });
+        if (missing()) got = await db.rpc('complete_quiz_and_award_rewards', quiz);
         const more = ok(got);
         const extra = more.earned_xp - more.score.xp;
         return { ...more.score, xp: more.earned_xp, bonus: 0, total_xp: more.score.total_xp + extra, weekly_xp: more.score.weekly_xp + extra, more };

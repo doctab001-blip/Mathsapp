@@ -10,6 +10,7 @@ Open `index.html` in a browser. There is no build step.
 - `app.js` and `style.css`: the screens. `progress.js` keeps stars, streak and skill accuracy. `sound.js` plays sounds and reads questions aloud.
 - `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. With an empty `supabaseUrl`, accounts are off.
 - `hint-bulb.js`: the gold hint bulb on the question card and its drawings. `pit-stop.js`: the Pit Stop, which brings missed questions back a day later. `pit-stop.css`: the look of both. Their types are in `types/repair-garage.ts`.
+- `smart-detour.js` and `smart-detour.css`: the Smart Detour, 3 easier questions offered after 2 misses in a row. `questions/detours.js` says which easier topic helps with each topic. The types are in `types/smart-detour.ts`.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
 - `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
@@ -26,6 +27,7 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/competition.js` checks races, leagues, rewards, team goals and `/api/challenges/quick-match`, with the same local Supabase. `supabase/verify/competition_master.sql` is a quick check that can also run in Supabase's SQL Editor, because it undoes itself. `npx -p typescript@5 tsc -p .` checks the types.
 - `node tests/riders.js` plays the league, races, rewards and the grown-ups settings for them in a browser, with the same local Supabase. Add a folder at the end to save pictures.
 - `node tests/garage.js` checks the Repair Garage and the XP taken off for hints, and `node tests/pit-stop.js` plays both in a browser, with the same local Supabase.
+- `node tests/detour.js` checks the Smart Detour's rules and its topics, and `node tests/detour-play.js` plays it in a browser with accounts off. `node tests/detour-xp.js` checks its 10 XP, with the same local Supabase.
 - `node tests/hints.js` makes a hint for thousands of questions and checks that each is short and complete.
 - `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
 - After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

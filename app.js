@@ -44,7 +44,7 @@
   const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
   const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
   const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
-  const brand = '<img class="brand" src="brand/name.webp" width="640" height="188" alt="MathsRide">';
+  const brand = '<img class="brand" src="brand/mathsride.webp" width="960" height="299" alt="MathsRide">';
   const top = (back, label, short, right) => `<div class="top"><div class="l"><button class="chip" ${back} aria-label="Back to ${label}">${UI.back}<span>${short}</span></button></div>${brand}<div class="r">${right}${avatar()}</div></div>`;
 
   const yearCard = (y) => {
@@ -62,7 +62,7 @@
   const headline = 'Pick your year and learn with your buddy!';
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><div class="mark"><img class="ride" src="brand/logo.webp" width="480" height="279" alt=""><h1 class="logo" tabindex="-1"><img src="brand/name.webp" width="640" height="188" alt="MathsRide"></h1></div><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${Accounts.chips()}</div></div>${Accounts.strip()}
+    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${Accounts.chips()}</div></div>${Accounts.strip()}
     <div class="wrap"><svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
   };

@@ -13,7 +13,7 @@ Open `index.html` in a browser. There is no build step.
 - `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
 - `demo/`: the app with a pretend server, for trying accounts without Supabase.
-- `brand/`: the logo with a clear background (`logo.webp`), the name (`name.webp`) and the browser tab picture.
+- `brand/`: the MathsRide logo with a clear background (`mathsride.webp`) and the browser tab picture.
 - `fonts/`: Fredoka and Nunito, with their licences.
 
 ## Checks

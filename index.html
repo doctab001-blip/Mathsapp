@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="accounts.css">
 <link rel="stylesheet" href="riders.css">
 <link rel="stylesheet" href="pit-stop.css">
+<link rel="stylesheet" href="smart-detour.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="brand/tab.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -21,7 +22,7 @@
 <h2 id="growntitle">For grown-ups</h2>
 <div id="grownaccount" class="cloudonly"></div>
 <p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p>
-<p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
+<p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. After two missed questions in a row, the buddy offers 3 easier ones, once a round. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
 <p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
 <p class="nocloud">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
 <div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
@@ -62,6 +63,7 @@
 </div>
 <div class="row"><button class="btn teal" id="privacyclose">Close</button></div>
 </dialog>
+<dialog id="detour" aria-labelledby="detourtitle"></dialog>
 <dialog id="ask" aria-labelledby="asktext">
 <h2 id="asktext"></h2>
 <div class="row"><button class="btn teal" id="askno">Keep playing</button><button class="btn quiet" id="askyes"></button></div>
@@ -76,6 +78,7 @@
 <script src="questions/year7.js"></script>
 <script src="questions/year8.js"></script>
 <script src="questions/year9.js"></script>
+<script src="questions/detours.js"></script>
 <script src="pictures.js"></script>
 <script src="icons.js"></script>
 <script src="progress.js"></script>
@@ -85,6 +88,7 @@
 <script src="riders.js"></script>
 <script src="hint-bulb.js"></script>
 <script src="pit-stop.js"></script>
+<script src="smart-detour.js"></script>
 <script src="accounts.js"></script>
 <script src="app.js"></script>
 </body></html>

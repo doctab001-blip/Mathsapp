@@ -124,14 +124,16 @@
   const feedback = (q) => {
     if (S.phase === 'done') {
       const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
-      return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${last ? 'See my stars' : 'Next question'} ${UI.next}</button></div>`;
+      return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${!last ? 'Next question' : inDetour() ? 'Finish detour' : 'See my stars'} ${UI.next}</button></div>`;
     }
     if (S.phase === 'retry') return `<div class="fb try"><span class="face buddyface">${facePic(buddy())}</span><div><strong>Not quite. Have another go!</strong>${steps(q)}</div></div>`;
     return '';
   };
   // The hint bulb. S.usedHint lists the questions it was opened on, and the score takes 2 XP off for each. Pit Stops earn no XP, so it is free there.
-  const hintCosts = () => Accounts.earning && !S.pit;
+  const hintCosts = () => Accounts.earning && !S.pit && !inDetour();
+  const inDetour = () => !!S.detour?.main;
   const drawBoard = () => {
+    if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = ''; return; }
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
     $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q);
@@ -142,6 +144,8 @@
   const spot = (i) => (S.qs.length <= 12 ? (i / S.qs.length) * 100 : ((i + 0.5) / S.qs.length) * 100);
   const drawTrack = (from) => {
     const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && S.marks[S.i] !== 'miss';
+    el.classList.toggle('indetour', inDetour());
+    if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${S.i + 1} of ${n}`); $('#count').textContent = `Detour ${S.i + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, S.i, S.marks, name); return; }
     el.setAttribute('aria-label', `Question ${S.i + 1} of ${n}`); $('#count').textContent = `Question ${S.i + 1} of ${n}`; el.style.setProperty('--n', n);
     const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
     const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
@@ -198,7 +202,7 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
   const startPit = () => {
     const qs = PitStop.begin(); if (!qs) return go('home');
@@ -223,8 +227,8 @@
     else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; }
     if (first) Progress.answered(q.topic || S.topic, q.skill, right);
     if (first && S.pit) PitStop.answered(q, right);
-    // Races are not practice, so a miss there is not kept.
-    else if (first && !right && !S.race) PitStop.missed(q, S.topic, S.level);
+    // Races are not practice, and a detour is already help, so a miss there is not kept.
+    else if (first && !right && !S.race && !inDetour()) PitStop.missed(q, S.topic, S.level);
     S.entry = '';
     drawTrack(); drawBoard();
     Sound.play(right ? 'right' : 'miss');
@@ -240,23 +244,41 @@
     else if (S.entry.length < 9 && !(k === '.' && (!q.point || S.entry.includes('.')))) S.entry += k;
     document.getElementById('entry').textContent = S.entry;
   };
+  // The Smart Detour (smart-detour.js). Its 3 questions take the place of the round's, which waits in S.detour.main. Races and Pit Stops have none.
+  const detourBox = document.getElementById('detour'), READY = { phase: 'ask', wrong: [], entry: '', hint: false };
+  const offerDetour = () => { detourBox.innerHTML = SmartDetour.modal(S.topic, buddy()); detourBox.showModal(); $$('h2').focus(); };
+  const $$ = (s) => detourBox.querySelector(s);
+  const redraw = () => { drawTrack(); drawBoard(); $('#board h2').focus({ preventScroll: true }); scrollTo(0, 0); };
+  const takeDetour = () => {
+    const { qs, i, marks, usedHint } = S; detourBox.close(); SmartDetour.startDetour(S.detour); S.detour.main = { qs, i, marks, usedHint };
+    Object.assign(S, READY, { qs: SmartDetour.questions(S.topic), i: 0, marks: [], usedHint: [], wrong: [] }); redraw(); Sound.play('hop');
+  };
+  // The clock moves on by the time spent away, so the detour never counts.
+  const skipDetour = () => { detourBox.close(); S.began += SmartDetour.skipDetour(S.detour, Date.now()); $('#board h2').focus({ preventScroll: true }); };
+  const endDetour = () => { S.began += SmartDetour.resumeMainQuiz(S.detour, Date.now()); Object.assign(S, READY, S.detour.main, { wrong: [] }); S.detour.main = null; redraw(); Sound.play('hop'); };
+  detourBox.addEventListener('cancel', (e) => { e.preventDefault(); Sound.hush(); skipDetour(); });
+  detourBox.addEventListener('click', (e) => { const d = e.target.closest('button')?.dataset.detour; if (d === 'say') return Sound.read($$('p').textContent, S.year); if (d) Sound.hush(); if (d === 'go') takeDetour(); if (d === 'skip') skipDetour(); });
+
   const next = () => {
+    if (S.detour?.state === 'detour_active' && SmartDetour.registerDetourAnswer(S.detour) === 'detour_complete') { redraw(); Sound.play('finish'); confetti(40); return; }
     if (S.i < S.qs.length - 1) {
       const from = S.i++;
       S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false;
       drawTrack(from); drawBoard(); Sound.play('hop');
       $('#board h2').focus({ preventScroll: true });
-      return scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      if (S.detour?.state === 'main' && SmartDetour.registerMainAnswer(S.detour, S.marks[from] === 'miss', Date.now())) offerDetour();
+      return;
     }
     if (S.pit) { S.view = 'end'; show(true); Sound.play('finish'); confetti(60); PitStop.finish(); return; }
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
     Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
-    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
+    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, detour: !!S.detour?.completed, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
     S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
   };
   // Leaving part way through loses the round, so check first. A Pit Stop keeps every answer, so it can stop at any time.
   const leave = (text, yes, then) => {
-    if (S.view !== 'play' || !S.marks.length || S.pit) return then();
+    if (S.view !== 'play' || !(S.marks.length || inDetour()) || S.pit) return then();
     document.getElementById('asktext').textContent = text;
     const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
     ask.showModal();
@@ -278,6 +300,7 @@
     else if (d.opt) answer(S.qs[S.i].options[d.opt]);
     else if (d.key) key(d.key);
     else if ('next' in d) next();
+    else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
     else if ('pit' in d) startPit();
     else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
@@ -314,7 +337,7 @@
 
   // If the page updates while a child is playing, carry on from the same question.
   const boot = (saved) => {
-    if (saved?.v === 2 && saved.view) S = saved; show();
+    if (saved?.v === 2 && saved.view) S = saved; show(); if (S.view === 'play' && S.detour?.state === 'detour_prompt') offerDetour();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
     Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });

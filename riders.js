@@ -45,7 +45,10 @@
   const cloud = () => api.cloud(), kid = () => api.kid(), ready = () => !!(api && cloud()?.rider && kid() && me && meFor === kid().id);
   // The Monday (UTC) that started this week, as the database writes it.
   const week = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-  const left = () => { const h = Math.ceil((new Date(`${week()}T00:00:00Z`).getTime() + 7 * 864e5 - Date.now()) / 36e5), d = Math.floor(h / 24); return d ? `${many(d, 'day')}${h % 24 ? ` ${many(h % 24, 'hour')}` : ''}` : many(h, 'hour'); };
+  const left = () => {
+    const m = Math.max(1, Math.ceil((new Date(`${week()}T00:00:00Z`).getTime() + 7 * 864e5 - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    return [d && many(d, 'day'), h && many(h, 'hour'), !d && m % 60 && many(m % 60, 'minute')].filter(Boolean).join(' ');
+  };
   const topicOf = (slug) => { for (const y of Maths.YEARS) for (const t of y.topics) if (t.id === slug) return { year: y.year, name: t.name[0].toUpperCase() + t.name.slice(1) }; return { year: 1, name: 'Mystery topic' }; };
   const clock = (s) => (s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 
@@ -73,7 +76,7 @@
     if (view === 'board') {
       const scope = pick('Which board', [['mine', 'My League', league], ['everyone', 'Everyone', !league]]);
       if (!league) return `<div class="wrap hubtop">${tabs(view)}${scope}</div>${api.oldBoard()}`;
-      return `<div class="wrap hub">${tabs(view)}${scope}<div class="title"><h1 tabindex="-1">Year ${me.year_level} League</h1></div><div class="hubpills">${shields()}<span class="chip">New week in ${left()}</span></div><div id="hub" aria-live="polite"><p class="note">Getting your league…</p></div></div>`;
+      return `<div class="wrap hub">${tabs(view)}${scope}<div class="title"><h1 tabindex="-1">Year ${me.year_level} League</h1></div><div class="hubpills">${shields()}<span class="chip">New week in <span id="weekleft">${left()}</span></span></div><div id="hub" aria-live="polite"><p class="note">Getting your league…</p></div></div>`;
     }
     if (view === 'races') return `<div class="wrap hub">${tabs(view)}<div class="title"><h1 tabindex="-1">Races</h1><p>10 questions each. Most right answers wins, and speed only settles a tie.</p></div>
       ${levels()}<div class="racepick"><section class="card"><h2>Quick Match</h2><p>${kid().on_leaderboard ? 'Race a rider in your year, or a bot if nobody is waiting.' : 'Race a friendly bot from your year.'}</p><button class="btn coral" data-rd="quick">${ICON.flag} Quick Match (Same Year)</button></section>
@@ -85,6 +88,7 @@
   let turn = 0;
   const fill = async (view) => {
     clearInterval(timer);
+    if (view === 'board') timer = setInterval(() => { const w = $('#weekleft'); if (w) w.textContent = left(); else clearInterval(timer); }, 15000);
     if (view === 'board' && (!ready() || !league)) return api.loadOldBoard();
     if (!ready()) return;
     const t = ++turn, k = kid().id, here = () => t === turn && $('#hub') && kid()?.id === k;
@@ -192,7 +196,7 @@
   };
 
   // ---- For grown-ups ----
-  const DISCLAIMER = 'Custom rewards are managed and fulfilled by parents, not MathsRide.';
+  const DISCLAIMER = 'Custom rewards are managed and fulfilled by parents—not MathsRide.';
   const settings = async (el) => {
     if (!el || !cloud()?.rider) return;
     const kids = api.kids(); if (!kids.length) return;

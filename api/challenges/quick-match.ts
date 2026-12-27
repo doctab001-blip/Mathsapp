@@ -7,7 +7,7 @@ import type { Challenge, Difficulty, QuickMatchResponse } from '../../types/comp
 
 declare const process: { env: Record<string, string | undefined> };
 
-// Public values, the same as in config.js. tests/quick-match.js checks that they match.
+// Public values, the same as in config.js. tests/competition.js checks that they match.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tyiugvpbfswcweojxqhj.supabase.co';
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_S4NgAVhSvWESVtPavXd2ig_tAcHTHhA';
 

@@ -86,14 +86,20 @@
   const play = () => {
     const t = topicOf();
     return `<div class="top play"><div class="l"><button class="chip" data-topics aria-label="Back to topics">${UI.back}<span>Back<span class="wide"> to Topics</span></span></button>${brand}</div>
-      <div class="now"><span class="tab">Year ${S.year} · ${maths(t.name)}</span>${S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
+      <div class="now"><span class="tab">${S.pit ? 'Pit Stop' : `Year ${S.year} · ${maths(t.name)}`}</span>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
       <div class="r" id="pills"></div></div>
-      <div class="track" id="track" role="img"></div>
+      <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
-      <div class="foot"><button class="chip" data-hint>Need a hint? ${UI.bulb}</button><span id="mute">${muteButton()}</span></div>`;
+      <div class="foot"><span id="mute">${muteButton()}</span></div>`;
   };
 
+  const pitEnd = () => {
+    const n = S.qs.length, fixed = S.marks.filter((m) => m === 'star').length;
+    return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${fixed === n ? 'All fixed!' : fixed ? 'Good repair work!' : 'Good try!'}</h1>${PitStop.result(n)}
+      <div class="row"><button class="btn teal" data-topics>Pick a topic</button><button class="btn quiet" data-home>Home</button></div></div>`;
+  };
   const end = () => {
+    if (S.pit) return pitEnd();
     const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
     S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
     return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
@@ -114,20 +120,21 @@
     const extra = [...(q.point ? ['.'] : []), ...(q.minus ? ['−'] : [])];
     return `${entry}<div class="pad" style="--g:${4 - extra.length}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-key="${n}">${n}</button>`).join('')}${extra.map((k) => `<button class="sym" data-key="${k}" aria-label="${k === '.' ? 'point' : 'minus'}">${k}</button>`).join('')}<button class="del" data-key="del" aria-label="Delete">${UI.del}</button><button class="go" data-key="go">Check</button></div>`;
   };
-  const steps = (q) => `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${maths(h)}</span></li>`).join('')}</ol>${q.help ? P.draw(q.help) : ''}`;
+  const steps = (q) => `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${maths(h)}</span></li>`).join('')}</ol>${q.help && !S.hint ? P.draw(q.help) : ''}`;
   const feedback = (q) => {
     if (S.phase === 'done') {
       const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
       return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${last ? 'See my stars' : 'Next question'} ${UI.next}</button></div>`;
     }
     if (S.phase === 'retry') return `<div class="fb try"><span class="face buddyface">${facePic(buddy())}</span><div><strong>Not quite. Have another go!</strong>${steps(q)}</div></div>`;
-    return S.hint ? `<div class="fb try"><span class="face buddyface">${facePic(buddy())}</span><div><strong>Here is a hint</strong>${steps(q)}</div></div>` : '';
+    return '';
   };
+  // The hint bulb. S.usedHint lists the questions it was opened on, and the score takes 2 XP off for each. Pit Stops earn no XP, so it is free there.
+  const hintCosts = () => Accounts.earning && !S.pit;
   const drawBoard = () => {
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
-    $('#board').innerHTML = `${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}<h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${q.options ? optionButtons(q) : typing(q)}`;
+    $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q);
-    $('[data-hint]').hidden = S.phase !== 'ask' || !!S.hint;
   };
 
   // Up to 12 questions get a stone each. Longer rounds get a bar with a star at each quarter.
@@ -187,16 +194,21 @@
     if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards' }[v], () => openHub(v)); }
     else if (HUB[S.view]) go('home');
     // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
-    const open = { '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
+    const open = { '#/pit-stop': () => leave('Stop this round?', 'Start the Pit Stop', () => PitStop.open(() => { if (S.view !== 'play') startPit(); })), '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
+  const startPit = () => {
+    const qs = PitStop.begin(); if (!qs) return go('home');
+    go('play', { year: qs[0].year, topic: qs[0].topic, level: qs[0].level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], pit: true, began: Date.now(), qs });
+  };
   // A race is a normal round of 10, made from the race's own number so both riders get the same questions.
   const startRace = (race) => {
     const y = YEARS.find((x) => x.topics.some((t) => t.id === race.topic_slug)), level = Maths.LEVELS.indexOf(race.difficulty); if (!y) return;
     S.year = y.year; S.topic = race.topic_slug;
-    go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, race, began: Date.now(), qs: makeRound(topicOf(), level, { length: 'quick', rand: Riders.seeded(race.question_seed) }) });
+    go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], race, began: Date.now(), qs: makeRound(topicOf(), level, { length: 'quick', rand: Riders.seeded(race.question_seed) }) });
   };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
@@ -209,7 +221,10 @@
     // With two choices, a second try would give the answer away.
     else if (first && !(q.options && q.options.length === 2)) { S.phase = 'retry'; S.wrong.push(given); }
     else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; }
-    if (first) Progress.answered(S.topic, q.skill, right);
+    if (first) Progress.answered(q.topic || S.topic, q.skill, right);
+    if (first && S.pit) PitStop.answered(q, right);
+    // Races are not practice, so a miss there is not kept.
+    else if (first && !right && !S.race) PitStop.missed(q, S.topic, S.level);
     S.entry = '';
     drawTrack(); drawBoard();
     Sound.play(right ? 'right' : 'miss');
@@ -233,14 +248,15 @@
       $('#board h2').focus({ preventScroll: true });
       return scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
     }
+    if (S.pit) { S.view = 'end'; show(true); Sound.play('finish'); confetti(60); PitStop.finish(); return; }
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
     Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
-    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
+    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
     S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
   };
-  // Leaving part way through loses the round, so check first.
+  // Leaving part way through loses the round, so check first. A Pit Stop keeps every answer, so it can stop at any time.
   const leave = (text, yes, then) => {
-    if (S.view !== 'play' || !S.marks.length) return then();
+    if (S.view !== 'play' || !S.marks.length || S.pit) return then();
     document.getElementById('asktext').textContent = text;
     const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
     ask.showModal();
@@ -262,7 +278,8 @@
     else if (d.opt) answer(S.qs[S.i].options[d.opt]);
     else if (d.key) key(d.key);
     else if ('next' in d) next();
-    else if ('hint' in d) { S.hint = true; drawBoard(); near($('#say').firstElementChild); $('#board h2').focus({ preventScroll: true }); }
+    else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
+    else if ('pit' in d) startPit();
     else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();

@@ -49,7 +49,7 @@ const playAll = (years) => {
           $('[data-key=go]').click();
         };
         const wrong = q.options ? q.options.filter((o) => o !== q.answer) : ['9876', '9875'];
-        if (i % 4 === 1) { $('[data-hint]').click(); look(); if (!$('.steps li')) note('empty hint'); }
+        if (i % 4 === 1) { $('[data-hint]').click(); look(); if (!$('#hint p')?.textContent.trim()) note('empty hint'); if ($('#hint p').textContent.split(/\s+/).length > 15) note('long hint'); }
         for (let k = 0; k < miss && !$('[data-next]'); k++) { put(wrong[k % wrong.length]); look(); }
         if (!$('[data-next]')) put(q.answer);
         look();

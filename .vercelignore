@@ -24,3 +24,5 @@
 /store/*
 !/store/privacy.html
 !/store/support.html
+!/api
+!/types

@@ -140,7 +140,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
   await test('the weekly reset clears only rows from an earlier week', async () => {
     const before = sql(`select sum(weekly_xp) from learner_profiles where week_start = private.week_of(now())`);
     sql('select private.reset_weekly_xp()'); assert.equal(sql(`select sum(weekly_xp) from learner_profiles`), before); assert.equal(sql('select private.reset_weekly_xp()'), '0');
-    assert.equal(sql(`select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname like 'maths-%'`), 'maths-hourly-reminders 0 * * * *, maths-unused-accounts 30 3 * * *, maths-weekly-reset 0 0 * * 1');
+    assert.equal(sql(`select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname like 'maths-%'`), 'maths-hourly-reminders 0 * * * *, maths-tidy-races 45 3 * * *, maths-unused-accounts 30 3 * * *, maths-weekly-goals 0 0 * * 1, maths-weekly-reset 0 0 * * 1');
   });
 
   // Reminders, at made-up moments. 2030-01-06 is a Sunday. Each check is undone afterwards.

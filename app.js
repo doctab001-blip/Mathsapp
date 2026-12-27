@@ -86,7 +86,7 @@
   const play = () => {
     const t = topicOf();
     return `<div class="top play"><div class="l"><button class="chip" data-topics aria-label="Back to topics">${UI.back}<span>Back<span class="wide"> to Topics</span></span></button>${brand}</div>
-      <div class="now"><span class="tab">Year ${S.year} · ${maths(t.name)}</span><div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div><span class="count" id="count"></span></div>
+      <div class="now"><span class="tab">Year ${S.year} · ${maths(t.name)}</span>${S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img"></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
@@ -99,7 +99,7 @@
     return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
       <div class="got" role="img" aria-label="${stars} of 3 stars">${threeStars(stars)}</div><p>${first} of ${n} right first time.</p>${Accounts.result()}
       <section class="card sum"><h2>What you practised</h2><ul class="skills">${Object.entries(by).map(([k, [r, m]]) => `<li><span>${maths(k)}</span><em class="${r / m >= 0.8 ? 'good' : ''}">${r} of ${m}</em></li>`).join('')}</ul></section>
-      <div class="row">${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`;
+      <div class="row">${S.race ? '<button class="btn coral" data-hub="races">More races</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>' : `${up ? `<button class="btn coral" data-level="${S.level + 1}">Try ${LEVEL[S.level + 1][0]} ${UI.next}</button>` : ''}<button class="btn ${up ? 'quiet' : 'teal'}" data-level="${S.level}">Play again</button><button class="btn quiet" data-topics>Pick another topic</button></div></div>`}`;
   };
 
   // ---- The question, its answers and the feedback ----
@@ -141,12 +141,20 @@
     el.innerHTML = n <= 12
       ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
       : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
+    drawGhost();
     const h = el.querySelector('.hopper');
     if (from !== undefined && !calm.matches) {
       const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(S.i)) / 100) * w;
       h.animate([{ transform: `translate(${dx}px,0) scale(1,.86)` }, { transform: `translate(${dx * 0.5}px,-46px) scale(.94,1.1)`, offset: 0.5 }, { transform: 'translate(0,0) scale(1.08,.88)', offset: 0.86 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
     }
   };
+  // In a race, the rival's face moves along the stones at the speed of their own run.
+  const drawGhost = () => {
+    const at = S.race && Riders.ghostAt(S.race, (Date.now() - S.began) / 1000), box = $('.stones'); if (at == null || !box) return;
+    let g = $('#ghost'); if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = Riders.rivalFace(S.race); $('#track').append(g); }
+    g.style.left = `${spot(at)}%`;
+  };
+  setInterval(() => { if (S.view === 'play' && S.race) drawGhost(); }, 1000);
   const drawPills = () => { $('#pills').innerHTML = `${pills(yearOf())}${avatar()}`; };
 
   const confetti = (n, el) => {
@@ -154,32 +162,42 @@
     const box = document.getElementById('confetti'), r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 }, x = r.left + r.width / 2, y = Math.min(innerHeight - 60, r.top + r.height / 2);
     for (let i = 0; i < n; i++) {
       const c = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 70 + Math.random() * (n > 40 ? 320 : 170), dx = Math.cos(a) * d, dy = Math.sin(a) * d - 90;
+      if (Riders.starry) c.className = 'starry';
       c.style.cssText = `left:${x}px;top:${y}px;background:${['#FFC53D', '#F26B5B', '#4A90E2', '#35B889', '#A98BE8', '#F48FB1'][i % 6]}`;
       box.append(c);
       c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx * 1.15}px,${dy + 220}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => c.remove();
     }
   };
 
-  const board = () => `${top('data-home', 'years', 'Years', streak())}${Accounts.board()}`;
+  const hub = () => `${top('data-home', 'years', 'Years', streak())}${Riders.screen(S.view)}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end, board }[S.view]();
+    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
-    if (S.view === 'board') Accounts.loadBoard();
+    if (HUB[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
   const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
-  // The leaderboard has its own address, #/leaderboard, so the back button and links work.
-  const BOARD = '#/leaderboard', route = () => { const want = S.view === 'board' ? BOARD : ''; if (Accounts.on && location.hash !== want && (want || location.hash === BOARD)) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  // These three have their own addresses, so the back button and links work.
+  const HUB = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (v === 'rewards' || Accounts.hasBoard));
+  const openHub = (v) => go(v, { year: S.year || Accounts.boardYear() });
+  const route = () => { const want = HUB[S.view] || ''; if (Accounts.on && location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
   const follow = () => {
     if (!Accounts.on) return;
-    if (location.hash === BOARD && Accounts.hasBoard) { if (S.view !== 'board') leave('Stop this round?', 'See the leaderboard', () => go('board', { year: S.year || Accounts.boardYear() })); }
-    else if (S.view === 'board') go('home');
+    const v = hubAt(location.hash);
+    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards' }[v], () => openHub(v)); }
+    else if (HUB[S.view]) go('home');
     // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
     const open = { '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  // A race is a normal round of 10, made from the race's own number so both riders get the same questions.
+  const startRace = (race) => {
+    const y = YEARS.find((x) => x.topics.some((t) => t.id === race.topic_slug)), level = Maths.LEVELS.indexOf(race.difficulty); if (!y) return;
+    S.year = y.year; S.topic = race.topic_slug;
+    go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, race, began: Date.now(), qs: makeRound(topicOf(), level, { length: 'quick', rand: Riders.seeded(race.question_seed) }) });
+  };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----
@@ -217,7 +235,7 @@
     }
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
     Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
-    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n });
+    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
     S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
   };
   // Leaving part way through loses the round, so check first.
@@ -248,7 +266,8 @@
     else if ('say' in d) Sound.read(S.qs[S.i].prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();
-    else if ('board' in d) go('board', { year: S.year || Accounts.boardYear() });
+    else if ('board' in d) openHub('board');
+    else if (d.hub) openHub(d.hub);
   });
   addEventListener('keydown', (e) => {
     if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -280,8 +299,8 @@
   const boot = (saved) => {
     if (saved?.v === 2 && saved.view) S = saved; show();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
-    const refresh = () => { if (['home', 'topics', 'picker', 'board'].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
+    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
   const hot = window.claude?.hot;

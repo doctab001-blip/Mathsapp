@@ -41,7 +41,12 @@
       progress: async (id) => ok(await db.from('learner_progress').select('topic_id,difficulty,stars,best_percent').eq('learner_id', id)),
       // Gives back true once the stars are in.
       importGuest: async (id, g) => ok(await db.rpc('import_progress', { p_learner_id: id, p_stars: g.stars, p_best: g.best, p_streak: g.days, p_last: g.last || null })),
-      submit: async (r) => ok(await db.rpc('submit_quiz_score', { p_round_id: r.round, p_learner_id: r.kid, p_topic_id: r.topic, p_difficulty: r.level, p_correct: r.right, p_total: r.total })),
+      // Gives back XP and the streak, and in more: stars for rewards, the race, new rewards and the next one.
+      async submit(r) {
+        const more = ok(await db.rpc('complete_quiz_and_award_rewards', { p_difficulty: r.level, p_correct_count: r.right, p_total_questions: r.total, p_challenge_id: r.race || null, p_time_sec: r.seconds || null, p_rider_id: r.kid, p_round_id: r.round, p_topic_slug: r.topic }));
+        const extra = more.earned_xp - more.score.xp;
+        return { ...more.score, xp: more.earned_xp, bonus: 0, total_xp: more.score.total_xp + extra, weekly_xp: more.score.weekly_xp + extra, more };
+      },
       days: async (id, from) => ok(await db.from('streak_days').select('day,kind').eq('learner_id', id).gte('day', from)),
 
       // The top 50, this child's own row, and the closest score above it.
@@ -51,6 +56,41 @@
         const self = ok(own), above = self && ok(await from().gt(xp, self[xp]).order(xp).limit(1))[0];
         return { rows: ok(rows).map(tidy), me: tidy(self), above: tidy(above) };
       },
+
+      // ---- Leagues, races and rewards (riders.js). A child's rider has the same id as the child. ----
+      rider: async (id) => ok(await db.from('rider_profiles').select('*').eq('id', id).single()),
+      saveRider: async (id, patch) => ok(await db.from('rider_profiles').update(patch).eq('id', id).select('*').single()),
+      // This week's bucket, or no rows if the child has not played this week.
+      async league(id, week) {
+        const own = ok(await db.from('weekly_league_entries').select('league_bucket_id,weekly_xp').eq('rider_id', id).eq('week_start', week).maybeSingle());
+        return own ? ok(await db.from('public_weekly_leaderboard').select('*').eq('week_start', week).eq('league_bucket_id', own.league_bucket_id).order('weekly_xp', { ascending: false }).order('display_handle')) : [];
+      },
+      async goals(year, week) {
+        const [all, own] = await Promise.all([db.from('coop_goals').select('*').eq('scope', 'year_level').eq('year_level', year).eq('week_start', week).maybeSingle(), db.from('coop_goals').select('*').eq('scope', 'family_vault').order('status').order('week_start', { ascending: false }).limit(1).maybeSingle()]);
+        return { year: ok(all), family: ok(own) };
+      },
+      // This one goes through our own website. The iPhone and Android apps load their pages from the device, so they need the full address.
+      async quickMatch(id, difficulty) {
+        const { session } = (await db.auth.getSession()).data, base = window.Capacitor?.isNativePlatform?.() ? 'https://mathsride.com' : '';
+        const r = await fetch(`${base}/api/challenges/quick-match`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ rider_id: id, difficulty }) }), body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(body.error || 'unavailable');
+        return body.challenge;
+      },
+      makeRoom: async (id, difficulty) => ok(await db.rpc('create_challenge_room', { p_rider_id: id, p_difficulty: difficulty })),
+      joinRoom: async (id, code) => ok(await db.rpc('join_challenge_room', { p_rider_id: id, p_room_code: code })),
+      races: async (id) => ok(await db.rpc('my_challenges', { p_rider_id: id })),
+      react: async (id, race, sticker) => { ok(await db.rpc('send_challenge_reaction', { p_rider_id: id, p_challenge_id: race, p_reaction_slug: sticker })); },
+      async rewards(id) {
+        const [all, won, own] = await Promise.all([db.from('reward_catalog').select('*').order('threshold'), db.from('rider_rewards').select('reward_id').eq('rider_id', id), db.from('parent_custom_rewards').select('*').eq('rider_id', id).order('star_threshold')]);
+        const has = new Set(ok(won).map((r) => r.reward_id));
+        return { catalog: ok(all).map((r) => ({ ...r, won: has.has(r.id) })), own: ok(own) };
+      },
+      equip: async (id, reward) => ok(await db.rpc('equip_reward', { p_rider_id: id, p_reward_id: reward })),
+      addReward: async (id, title, stars) => { ok(await db.from('parent_custom_rewards').insert({ parent_id: (await me()).id, rider_id: id, title, star_threshold: stars })); },
+      removeReward: async (id) => { ok(await db.from('parent_custom_rewards').delete().eq('id', id)); },
+      redeem: async (id) => { ok(await db.rpc('redeem_parent_reward', { p_reward_id: id })); },
+      addVault: async (target) => { ok(await db.from('coop_goals').insert({ scope: 'family_vault', parent_id: (await me()).id, title: `Our family: answer ${target} questions together!`, target_questions: target, reward_slug: 'family_star' })); },
+      removeVault: async (id) => { ok(await db.from('coop_goals').delete().eq('id', id)); },
 
       notices: async () => ok(await db.from('notification_logs').select('id,type,title,body,sent_at,opened_at').order('sent_at', { ascending: false }).limit(30)),
       markOpened: async (ids) => { ok(await db.from('notification_logs').update({ opened_at: new Date().toISOString() }).in('id', ids).is('opened_at', null)); },

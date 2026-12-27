@@ -121,9 +121,9 @@
   // Makes one child the active one, first from this device and then from the server.
   const choose = async (k) => {
     kid = k || null; last = null; Progress.use(kid?.id); write(ACTIVE, kid?.id); hooks.render();
-    const rider = Riders.load();
+    const rider = Riders.load(), garage = PitStop.flush().then(PitStop.load);
     if (kid) await sync(kid);
-    await rider;
+    await rider; await garage;
   };
   const sync = async (k) => {
     await flush();
@@ -162,9 +162,9 @@
     if (kid?.id === r.kid) Progress.merge({ stars: {}, best: {}, streak: { ...streakOf(k), last: Progress.lastDay } });
     if (got.notice) loadNotices();
   };
-  const finished = async ({ topic, level, right, total, race, seconds }) => {
+  const finished = async ({ topic, level, right, total, hints, race, seconds }) => {
     if (!on || !kid) return;
-    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, race, seconds }, k = kid;
+    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, hints, race, seconds }, k = kid;
     last = { round: r.round }; write(OUTBOX, [...read(OUTBOX, []), r]);
     // A send may already be running with an older list, so go round once more after it.
     await flush(); if (read(OUTBOX, []).some((x) => x.round === r.round)) await flush();
@@ -180,7 +180,7 @@
     if (!last) return '<p class="xp wait">You are signed in. Your next round earns XP!</p>';
     if (!g) return '<p class="xp wait">Adding your XP…</p>';
     if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
-    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
+    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.more?.hint_xp ? `<span>${g.more.hint_xp} XP less for using hints</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
       ${g.freeze_used ? `<p class="xp ice saved">${ICON.snow}<span>${esc(shield(g.notice || 'A Freeze saved your streak!'))}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>You earned a Streak Shield!</span></p>` : ''}${Riders.result(g.more)}`;
   };
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
@@ -205,7 +205,7 @@
     const n = unread();
     return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
   };
-  const strip = () => (!on ? '' : !user ? `<div class="accbar">${invite()}</div>` : Riders.strip());
+  const strip = () => (!on ? '' : !user ? `<div class="accbar">${invite()}</div>` : Riders.strip() + PitStop.banner());
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;
@@ -310,7 +310,7 @@
     async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
-      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
+      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
       if (kid?.id === id) await choose(kids[0]);
     },
     bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
@@ -347,7 +347,7 @@
       if (bring) await moveGuest(k);
       box.close(); await choose(kids.find((x) => x.id === k.id)); resume();
     },
-    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); },
+    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); PitStop.forget(); },
   };
   // Two quick changes go one after the other, so the second never undoes the first.
   let saving = Promise.resolve();
@@ -364,7 +364,7 @@
     user = who; account = null; kids = []; notices = [];
     document.body.classList.toggle('signed', !!user);
     if (user) { write(PENDING, null); secret = ''; }
-    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); return hooks.render(); }
+    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); PitStop.load(); return hooks.render(); }
     // Show the last child at once from this device, so playing works offline too. Then check with the server.
     const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) unlock(true);
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
@@ -380,6 +380,7 @@
   const start = (h) => {
     hooks = h; if (!on) return;
     Riders.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, hasBoard, open, closeBox: () => box.close(), explain, invite, oldBoard: boardView, loadOldBoard: () => loadBoard(), render: () => hooks.render(), show: h.show, play: h.race, confetti: h.confetti });
+    PitStop.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, refresh: () => hooks.refresh() });
     document.body.append(box); document.body.classList.add('cloud');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
     box.addEventListener('cancel', () => { wanted = null; });
@@ -399,5 +400,7 @@
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, get signedIn() { return !!user; },
+    // Whether the next finished round earns XP.
+    get earning() { return !!kid; },
   };
 })();

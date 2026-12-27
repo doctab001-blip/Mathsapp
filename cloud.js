@@ -43,7 +43,11 @@
       importGuest: async (id, g) => ok(await db.rpc('import_progress', { p_learner_id: id, p_stars: g.stars, p_best: g.best, p_streak: g.days, p_last: g.last || null })),
       // Gives back XP and the streak, and in more: stars for rewards, the race, new rewards and the next one.
       async submit(r) {
-        const more = ok(await db.rpc('complete_quiz_and_award_rewards', { p_difficulty: r.level, p_correct_count: r.right, p_total_questions: r.total, p_challenge_id: r.race || null, p_time_sec: r.seconds || null, p_rider_id: r.kid, p_round_id: r.round, p_topic_slug: r.topic }));
+        const quiz = { p_difficulty: r.level, p_correct_count: r.right, p_total_questions: r.total, p_challenge_id: r.race || null, p_time_sec: r.seconds || null, p_rider_id: r.kid, p_round_id: r.round, p_topic_slug: r.topic };
+        let got = r.hints ? await db.rpc('complete_quiz_with_hints', { p_hints_used: r.hints, ...quiz }) : null;
+        // Without hints, or if the database does not have migration 007 yet, the round is saved in the usual way.
+        if (!got || got.error?.code === 'PGRST202') got = await db.rpc('complete_quiz_and_award_rewards', quiz);
+        const more = ok(got);
         const extra = more.earned_xp - more.score.xp;
         return { ...more.score, xp: more.earned_xp, bonus: 0, total_xp: more.score.total_xp + extra, weekly_xp: more.score.weekly_xp + extra, more };
       },
@@ -85,6 +89,10 @@
         const has = new Set(ok(won).map((r) => r.reward_id));
         return { catalog: ok(all).map((r) => ({ ...r, won: has.has(r.id) })), own: ok(own) };
       },
+      // ---- The Repair Garage (pit-stop.js) ----
+      garage: async (id) => ok(await db.rpc('my_garage', { p_rider_id: id })),
+      saveMiss: async (id, topic, level, question) => ok(await db.rpc('save_missed_question', { p_rider_id: id, p_topic_slug: topic, p_difficulty: level, p_question: question })),
+      fixItem: async (id, item, right) => ok(await db.rpc('answer_repair_item', { p_rider_id: id, p_item_id: item, p_correct: right })),
       equip: async (id, reward) => ok(await db.rpc('equip_reward', { p_rider_id: id, p_reward_id: reward })),
       addReward: async (id, title, stars) => { ok(await db.from('parent_custom_rewards').insert({ parent_id: (await me()).id, rider_id: id, title, star_threshold: stars })); },
       removeReward: async (id) => { ok(await db.from('parent_custom_rewards').delete().eq('id', id)); },

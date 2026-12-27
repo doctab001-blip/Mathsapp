@@ -110,7 +110,7 @@
     open(k ? `Edit ${esc(k.display_name)}` : first ? 'Who is learning?' : 'Add a child', `<form data-form="kid" data-id="${k?.id || ''}">
       <label>First name or nickname<input name="name" required maxlength="16" autocomplete="off" value="${esc(k?.display_name || '')}"><small>One short name. Please don’t use a surname.</small></label>
       <label>School year<select name="year">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => `<option value="${y}" ${y === (k?.year_group || hooks.year() || 1) ? 'selected' : ''}>Year ${y}</option>`).join('')}</select></label>
-      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'} (optional). Anyone can see that name, the year, buddy, XP, stars and streak, but never the nickname.</span></label>`}
+      ${!hasBoard ? '' : `<label class="check"><input type="checkbox" name="board" ${k?.on_leaderboard ? 'checked' : ''}><span>Join the leaderboard as ${k ? `<b id="boardname">${esc(k.board_name)}</b>` : 'a made-up name, such as Speedy Otter'} (optional). Anyone can see that name, the year, buddy, XP, stars and streak, but never the nickname. Your child also joins a league and races with other riders in the same year, under a second made-up name such as SwiftFox42.</span></label>`}
       ${bring ? `<label class="check"><input type="checkbox" name="bring" ${first ? 'checked' : ''}><span>Bring in the ${many(n, 'star')} earned on this device without an account.</span></label>` : ''}
       <button class="btn teal">${k ? 'Save' : 'Start'}</button></form>
       ${k ? `<div class="row small">${hasBoard ? '<button class="link" data-acc="rename">Pick another made-up name</button>' : ''}<button class="link danger" data-acc="remove">Remove this child</button></div>` : ''}`);
@@ -121,7 +121,9 @@
   // Makes one child the active one, first from this device and then from the server.
   const choose = async (k) => {
     kid = k || null; last = null; Progress.use(kid?.id); write(ACTIVE, kid?.id); hooks.render();
+    const rider = Riders.load();
     if (kid) await sync(kid);
+    await rider;
   };
   const sync = async (k) => {
     await flush();
@@ -153,20 +155,24 @@
   })().finally(() => { sending = null; }));
   const settle = (r, got) => {
     const k = kids.find((x) => x.id === r.kid);
+    if (k && got.streak_freezes > k.streak_freezes) got.freeze_earned = true;
     if (k) Object.assign(k, { total_xp: got.total_xp, weekly_xp: got.weekly_xp, current_streak: got.current_streak, longest_streak: Math.max(k.longest_streak, got.current_streak), streak_freezes: got.streak_freezes });
     if (last?.round === r.round) { last.got = got; drawResult(); }
+    if (got.more) Riders.settled(r.kid, got.more, last?.round === r.round);
     if (kid?.id === r.kid) Progress.merge({ stars: {}, best: {}, streak: { ...streakOf(k), last: Progress.lastDay } });
     if (got.notice) loadNotices();
   };
-  const finished = async ({ topic, level, right, total }) => {
+  const finished = async ({ topic, level, right, total, race, seconds }) => {
     if (!on || !kid) return;
-    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total }, k = kid;
+    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, race, seconds }, k = kid;
     last = { round: r.round }; write(OUTBOX, [...read(OUTBOX, []), r]);
     // A send may already be running with an older list, so go round once more after it.
     await flush(); if (read(OUTBOX, []).some((x) => x.round === r.round)) await flush();
     if (last?.round === r.round && !last.got) { last.got = 'later'; drawResult(); }
     cloud.saveKid(k.id, { skills: Progress.skills }).catch(() => {});
   };
+  // The database says Freeze in the notices it writes. Children know it as a Streak Shield.
+  const shield = (text) => text.replace(/\ba Freeze\b/gi, 'a Streak Shield');
   const resultText = () => {
     if (!kid) return invite();
     const g = last?.got;
@@ -174,8 +180,8 @@
     if (!last) return '<p class="xp wait">You are signed in. Your next round earns XP!</p>';
     if (!g) return '<p class="xp wait">Adding your XP…</p>';
     if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
-    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
-      ${g.freeze_used ? `<p class="xp ice">${ICON.snow}<span>${esc(g.notice || 'A Freeze saved your streak!')}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>${g.current_streak} days! You earned a streak Freeze.</span></p>` : ''}`;
+    return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
+      ${g.freeze_used ? `<p class="xp ice saved">${ICON.snow}<span>${esc(shield(g.notice || 'A Freeze saved your streak!'))}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>You earned a Streak Shield!</span></p>` : ''}${Riders.result(g.more)}`;
   };
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
 
@@ -194,12 +200,12 @@
   // The buttons for the top bar, and the invitation that sits under it while nobody is signed in.
   const chips = () => {
     if (!on) return '';
-    const cup = !hasBoard ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span class="word">Leaderboard</span></button>`;
+    const cup = !hasBoard || Riders.on ? '' : `<button class="chip" data-board aria-label="Leaderboard">${ICON.cup}<span class="word">Leaderboard</span></button>`;
     if (!user) return cup;
     const n = unread();
     return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
   };
-  const strip = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '');
+  const strip = () => (!on ? '' : !user ? `<div class="accbar">${invite()}</div>` : Riders.strip());
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;
@@ -238,9 +244,9 @@
     const cells = Array.from({ length: month ? 42 : 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)).filter((d, i, all) => !month || i < 28 || all.slice(i - (i % 7), i - (i % 7) + 7).some((x) => x.getMonth() === today.getMonth()));
     open(`${many(days, 'day')} in a row`, `${pick('Calendar', [['calweek', 'This week', !month], ['calmonth', 'This month', month]])}
       <h3>${today.toLocaleString('en-GB', { month: 'long', year: 'numeric' })}</h3>
-      <ol class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<li class="hd">${d}</li>`).join('')}${cells.map((d) => { const kind = marks[iso(d)], now = iso(d) === iso(today); return `<li class="${kind || ''} ${now ? 'today' : ''} ${month && d.getMonth() !== today.getMonth() ? 'off' : ''}"><span class="sr">${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}${kind === 'played' ? ', played' : kind === 'frozen' ? ', saved by a Freeze' : ''}</span><span aria-hidden="true">${kind === 'frozen' ? ICON.snow : kind === 'played' ? UI.tick : d.getDate()}</span></li>`; }).join('')}</ol>
+      <ol class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<li class="hd">${d}</li>`).join('')}${cells.map((d) => { const kind = marks[iso(d)], now = iso(d) === iso(today); return `<li class="${kind || ''} ${now ? 'today' : ''} ${month && d.getMonth() !== today.getMonth() ? 'off' : ''}"><span class="sr">${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}${kind === 'played' ? ', played' : kind === 'frozen' ? ', saved by a Streak Shield' : ''}</span><span aria-hidden="true">${kind === 'frozen' ? ICON.snow : kind === 'played' ? UI.tick : d.getDate()}</span></li>`; }).join('')}</ol>
       <div class="chests">${[7, 14, 30].map((n) => `<div class="${best >= n ? 'won' : ''}">${ICON.chest(best >= n)}<b>Day ${n}</b><small>${best >= n ? 'Opened!' : `${many(n - days, 'day')} to go`}</small></div>`).join('')}</div>
-      <p class="xp ice">${ICON.snow}<span>${kid ? `${many(kid.streak_freezes, 'Freeze')} ready. A Freeze saves your streak if you miss a day. Earn one every 7 days, up to 2.` : 'With an account, a Freeze saves your streak if you miss a day.'}</span></p>${kid ? '' : invite()}`, 'cald');
+      <p class="xp ice">${ICON.snow}<span>${kid ? `${many(kid.streak_freezes, 'Streak Shield')} ready. A shield saves your streak if you miss a day. Keep your streak going to earn more, up to 2.` : 'With an account, a Streak Shield saves your streak if you miss a day.'}</span></p>${kid ? '' : invite()}`, 'cald');
   };
   const showCalendar = async () => {
     marks = {}; const from = new Date(); from.setDate(from.getDate() - 45);
@@ -252,7 +258,7 @@
   // ---- Notices and reminders ----
   const loadNotices = async () => { try { notices = await cloud.notices(); hooks.refresh(); } catch {} };
   const markOpened = async (ids) => { if (!ids.length) return; notices = notices.map((n) => (ids.includes(n.id) ? { ...n, opened_at: n.opened_at || new Date().toISOString() } : n)); hooks.refresh(); await cloud.markOpened(ids).catch(() => {}); };
-  const showNotices = () => { open('Notices', notices.length ? `<ul class="notices">${notices.map((n) => `<li class="${n.opened_at ? '' : 'new'}"><b>${esc(n.title)}</b><span>${esc(n.body)}</span><small>${new Date(n.sent_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></li>`).join('')}</ul>` : '<p>Nothing new. Streak news and reminders will show here.</p>'); markOpened(notices.filter((n) => !n.opened_at).map((n) => n.id)); };
+  const showNotices = () => { open('Notices', notices.length ? `<ul class="notices">${notices.map((n) => `<li class="${n.opened_at ? '' : 'new'}"><b>${esc(n.title)}</b><span>${esc(shield(n.body))}</span><small>${new Date(n.sent_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></li>`).join('')}</ul>` : '<p>Nothing new. Streak news and reminders will show here.</p>'); markOpened(notices.filter((n) => !n.opened_at).map((n) => n.id)); };
 
   const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && !!config.vapidPublicKey;
   const onPhone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -283,7 +289,8 @@
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
       <label>Time zone<select data-zone>${zones(account.timezone)}</select></label>
       ${canPush() ? `<button class="btn quiet" data-acc="${sub ? 'pushoff' : 'pushon'}">${sub ? 'Turn off notifications on this device' : 'Turn on notifications on this device'}</button>` : ''}<p id="pushnote">${sub ? 'Reminders come to this device.' : canPush() ? 'Until you turn this on, reminders come by email.' : onPhone && config.vapidPublicKey ? 'Reminders come by email. To get them on this device, first add the game to your Home Screen from the Share menu.' : 'Reminders come by email.'}</p>
-      <h3>Your account</h3><p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="signout">Sign out</button><button class="btn quiet" data-acc="goodbye">Delete account</button></div>`;
+      <div id="riderset"></div><h3>Your account</h3><p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="signout">Sign out</button><button class="btn quiet" data-acc="goodbye">Delete account</button></div>`;
+    await Riders.settings($('#riderset', el));
   };
   const goodbye = () => open('Delete your account?', `<p>This deletes your email, your children’s profiles, scores, stars and streaks, and takes them off the leaderboard. It cannot be undone.</p><form data-form="delete"><label>Type DELETE to confirm<input name="word" autocomplete="off" required pattern="[Dd][Ee][Ll][Ee][Tt][Ee]"></label><button class="btn coral">Delete everything</button></form>`);
   const grown = () => document.getElementById('grown');
@@ -357,7 +364,7 @@
     user = who; account = null; kids = []; notices = [];
     document.body.classList.toggle('signed', !!user);
     if (user) { write(PENDING, null); secret = ''; }
-    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); return hooks.render(); }
+    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); return hooks.render(); }
     // Show the last child at once from this device, so playing works offline too. Then check with the server.
     const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) unlock(true);
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
@@ -372,6 +379,7 @@
   };
   const start = (h) => {
     hooks = h; if (!on) return;
+    Riders.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, hasBoard, open, closeBox: () => box.close(), explain, invite, oldBoard: boardView, loadOldBoard: () => loadBoard(), render: () => hooks.render(), show: h.show, play: h.race, confetti: h.confetti });
     document.body.append(box); document.body.classList.add('cloud');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
     box.addEventListener('cancel', () => { wanted = null; });
@@ -387,7 +395,7 @@
   };
 
   window.Accounts = {
-    on, start, strip, chips, finished, settings, stopsPlay, drawResult, board: boardView, loadBoard,
+    on, start, strip, chips, finished, settings, stopsPlay, drawResult,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, get signedIn() { return !!user; },

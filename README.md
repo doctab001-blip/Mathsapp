@@ -23,5 +23,6 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/screens.js` plays every topic and level in a browser at phone, tablet and laptop sizes and looks for layout faults. It needs Playwright.
 - `node tests/cloud.js` checks the database rules, scoring, streaks, ranks and reminders, and `node tests/accounts.js` plays the account screens in a browser. Both need Docker and `npx supabase start`. Run them one after the other, because they share a database.
 - `node tests/competition.js` checks races, leagues, rewards, team goals and `/api/challenges/quick-match`, with the same local Supabase. `supabase/verify/competition_master.sql` is a quick check that can also run in Supabase's SQL Editor, because it undoes itself. `npx -p typescript@5 tsc -p .` checks the types.
+- `node tests/riders.js` plays the league, races, rewards and the grown-ups settings for them in a browser, with the same local Supabase. Add a folder at the end to save pictures.
 - `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
 - After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

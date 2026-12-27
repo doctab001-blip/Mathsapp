@@ -135,6 +135,24 @@ const finish = (c, id, { level = 'medium', right = 10, total = 10, race = null, 
     assert.deepEqual(ok(await finish(b, mia)).newly_earned_parent_rewards.map((x) => x.title), ['Film Night']); await refused(b.from('parent_custom_rewards').update({ title: 'Late' }).eq('id', w.id).select(), 'editing after it is earned');
     await refused(a.rpc('redeem_parent_reward', { p_reward_id: w.id }), 'another parent redeeming'); ok(await b.rpc('redeem_parent_reward', { p_reward_id: w.id })); assert.equal(ok(await b.from('parent_custom_rewards').select('status').eq('id', w.id).single()).status, 'redeemed');
   });
+  await test('there is one XP number, and an older app keeps the old amounts', async () => {
+    const k = await kid(a, 'One', 4, false), xp = async () => { const l = ok(await a.from('learner_profiles').select('total_xp, weekly_xp').eq('id', k).single()); return [l.total_xp, l.weekly_xp, +sql(`select coalesce(sum(xp_awarded), 0) from public.score_events where learner_id = '${k}'`)]; };
+    const round = randomUUID(); ok(await finish(a, k, { round })); assert.deepEqual(await xp(), [250, 250, 250]); ok(await finish(a, k, { round })); assert.deepEqual(await xp(), [250, 250, 250]);
+    for (let i = 0; i < 3; i++) ok(await finish(a, k, { level: 'easy' })); assert.deepEqual(await xp(), [400, 400, 400]);
+    assert.throws(() => sql(`update public.score_events set xp_awarded = 9 where learner_id = '${k}'`), /cannot be changed/); assert.throws(() => sql(`set mathsride.correcting = 'on'; update public.score_events set correct_count = 1 where learner_id = '${k}'`), /cannot be changed/);
+    const old = ok(await a.rpc('submit_quiz_score', { p_learner_id: k, p_round_id: randomUUID(), p_topic_id: 'y4-round', p_difficulty: 'medium', p_correct: 10, p_total: 10 })); const now = await xp(); assert.equal(now[0], 400 + old.xp); assert.equal(now[2], now[0]);
+    ok(await a.from('learner_profiles').delete().eq('id', k));
+  });
+  await test('race news is for the child who raced first, only if a grown-up turned it on, and never goes out after 8 in the evening', async () => {
+    const news = () => +sql(`select count(*) from public.notification_logs where parent_id = '${a.me}' and type = 'race_result'`), race = async () => { const room = ok(await a.rpc('create_challenge_room', { p_rider_id: sam, p_topic_slug: 'y4-round', p_difficulty: 'easy' })); ok(await finish(a, sam, { race: room.id, level: 'easy', right: 8 })); ok(await b.rpc('join_challenge_room', { p_rider_id: mia, p_room_code: room.room_code })); ok(await finish(b, mia, { race: room.id, level: 'easy', right: 7 })); };
+    sql(`delete from public.notification_logs where parent_id = '${a.me}' and type = 'race_result'`); ok(await a.from('rider_profiles').update({ notifications_enabled: false }).eq('id', sam).select('id').single()); await race(); assert.equal(news(), 0);
+    ok(await a.from('rider_profiles').update({ notifications_enabled: true }).eq('id', sam).select('id').single()); await race(); assert.equal(news(), 1); await race(); assert.equal(news(), 1);
+    sql(`update public.parent_accounts set timezone = 'UTC', notification_prefs = notification_prefs || '{"quiet_hours_start":"18:00","quiet_hours_end":"08:00"}' where id = '${a.me}'; insert into public.push_subscriptions (parent_id, endpoint, p256dh, auth) values ('${a.me}', 'https://push.example/${run}', 'k', 'a')`);
+    const at = (time) => +sql(`update public.notification_logs set sent_at = current_date + time '00:00' where parent_id = '${a.me}' and type = 'race_result'; select count(*) from private.claim_race_news(((current_date + time '${time}') at time zone 'UTC')) where devices::text like '%${run}%'`);
+    assert.deepEqual([at('07:30'), at('18:30')], [0, 0], 'quiet hours'); sql(`update public.parent_accounts set notification_prefs = notification_prefs || '{"quiet_hours_start":"23:00","quiet_hours_end":"05:00"}' where id = '${a.me}'`);
+    assert.deepEqual([at('06:30'), at('20:00'), at('22:00')], [0, 0, 0], 'evening and early morning'); assert.deepEqual([at('19:30'), at('19:40')], [1, 0], 'once');
+    for (const c of [a, b]) await refused(c.rpc('claim_due_notifications', {}), 'reading the send list');
+  });
   await test('team goals count questions, and a family goal finishes and goes when the account goes', async () => {
     const year = async () => ok(await a.from('coop_goals').select('*').eq('year_level', 4).single()).current_questions, before = await year();
     const v = ok(await b.from('coop_goals').insert({ scope: 'family_vault', parent_id: b.me, title: 'Our goal', target_questions: 20 }).select('*').single());
@@ -145,6 +163,7 @@ const finish = (c, id, { level = 'medium', right = 10, total = 10, race = null, 
   await test('the migration can run again, and the verification script passes', async () => {
     const stars = (await rider(a, sam)).total_stars; psql('-1', '-f', path.join(root, 'supabase/migrations/005_mathsride_competition_master.sql')); assert.equal((await rider(a, sam)).total_stars, stars);
     sql(`delete from public.rider_profiles where id = '${sam}'`); psql('-1', '-f', path.join(root, 'supabase/migrations/005_mathsride_competition_master.sql')); assert.equal((await rider(a, sam)).year_level, 4);
+    psql('-1', '-f', path.join(root, 'supabase/migrations/006_one_xp_and_race_news.sql')); assert.equal(sql("select count(*) from pg_proc where proname = 'claim_due_notifications'"), '2');
     psql('-f', path.join(root, 'supabase/verify/competition_master.sql'));
   });
   for (const id of made) await admin.auth.admin.deleteUser(id);

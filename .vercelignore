@@ -53,4 +53,5 @@
 !/store/support.html
 !/api
 !/requirements.txt
+!/.python-version
 !/types

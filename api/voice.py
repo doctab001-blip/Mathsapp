@@ -29,7 +29,7 @@ def load():
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads = os.cpu_count() or 1
         session = onnxruntime.InferenceSession(os.path.join(MODEL, 'model.onnx'), options, providers=['CPUExecutionProvider'])
-        engine = Kokoro.from_session(session, os.path.join(MODEL, 'voices.bin'))
+        engine = Kokoro.from_session(session, os.path.join(MODEL, 'emma.bin'))
     return engine
 
 

@@ -72,39 +72,46 @@
   const device = { read, hush };
   // "Emma", a free open voice that api/voice.py runs on our own website. It gets the words being read and nothing else.
   // The device reads instead when there is no internet, when Emma is slow, or when the month's free allowance is used up.
-  const WAIT = 3000, MOST = 400, kept = new Map(), usable = (text) => text && text.length <= MOST && window.MathsConfig?.voiceUrl && navigator.onLine !== false;
+  const WAIT = 3000, MOST = 150, kept = new Map(), usable = (text) => text && text.length <= MOST && window.MathsConfig?.voiceUrl && navigator.onLine !== false;
+  // Emma makes one reading at a time. Asking for two at once starts a second Emma, which takes three times as long.
+  let busy = Promise.resolve();
   // Asks for a reading once, and keeps it. It goes on after the child has moved away or the device has read, so it is ready the next time.
   const fetched = (text) => {
     if (kept.has(text)) return kept.get(text);
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), 20000);
     const got = fetch(`${window.MathsConfig.voiceUrl}?text=${encodeURIComponent(text)}`, { signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then((answer) => { if (!answer.ok) throw new Error('no voice'); return answer.arrayBuffer(); }).finally(() => clearTimeout(late));
-    kept.set(text, got); if (kept.size > 20) kept.delete(kept.keys().next().value);
+    busy = Promise.allSettled([busy, got]); kept.set(text, got); if (kept.size > 20) kept.delete(kept.keys().next().value);
     got.catch(() => { kept.delete(text); unheard = ENOUGH; });
     return got;
   };
-  // Making a reading takes a few seconds, so for a child who uses the voice the question on the screen and the next one are made before the tap.
-  // After 4 in a row that nobody listened to, it stops until the next tap, to save the free allowance.
-  const ENOUGH = 4, USES = 'hopscotch-maths-listens';
-  let uses = false, unheard = 0, lap = 0;
+  // Making a reading takes about 4 seconds, so for a child who uses the voice the question on the screen and the next few are made before the tap.
+  // After 4 screens in a row that nobody listened to, it stops until the next tap, to save the free allowance.
+  const AHEAD = 4, ENOUGH = 4, USES = 'hopscotch-maths-listens';
+  let uses = false, unheard = 0, lap = 0, coming = [], shown;
   try { uses = !!localStorage.getItem(USES); } catch {}
   const listens = (yes) => { if (yes === uses) return; uses = yes; try { if (yes) localStorage.setItem(USES, '1'); else localStorage.removeItem(USES); } catch {} };
-  const ready = async (list, year) => {
+  const prepare = async () => {
     const mine = ++lap;
-    for (const s of list) {
-      const text = s && words(s, year);
-      if (mine !== lap || !uses || unheard >= ENOUGH || !usable(text)) return;
-      if (!kept.has(text) && ++unheard >= ENOUGH) listens(false);
+    for (const text of coming.filter(usable)) {
+      await busy;
+      if (mine !== lap || !uses || unheard >= ENOUGH) return;
       try { await fetched(text); } catch { return; }
     }
+  };
+  // The first in the list is on the screen now.
+  const ready = (list, year) => {
+    coming = list.filter(Boolean).slice(0, AHEAD).map((s) => words(s, year));
+    if (coming[0] !== shown && uses && unheard < ENOUGH && ++unheard >= ENOUGH) listens(false);
+    shown = coming[0]; return prepare();
   };
   let ask = 0, playing;
   const quiet = () => { ask++; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
   const readAloud = async (s, year) => {
     const text = words(s, year);
     quiet(); listens(true); unheard = 0;
-    const mine = ask;
-    if (!usable(text)) return device.read(text);
+    const mine = ask, after = coming;
+    if (!usable(text)) { prepare(); return device.read(text); }
     let late;
     try {
       // The sound must be opened during the tap itself, or iPhones keep it silent.
@@ -115,7 +122,7 @@
       const sound = await ctx.decodeAudioData(mp3.slice(0));
       if (mine !== ask) return;
       playing = ctx.createBufferSource(); playing.buffer = sound; playing.connect(ctx.destination); playing.start();
-    } catch { if (mine === ask) return device.read(text); } finally { clearTimeout(late); }
+    } catch { if (mine === ask) return device.read(text); } finally { clearTimeout(late); if (after === coming) prepare(); }
   };
   window.Sound = { play, read: readAloud, ready, hush: quiet, words, best, canRead, device };
 })();

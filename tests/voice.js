@@ -64,8 +64,17 @@ test('the next readings are made before the tap, only for a child who uses the v
   await e.read('One', 3); await e.ready(['One', 'Two'], 3); assert.deepEqual(e.asked, ['One', 'Two']);
   await e.read('Two', 3); assert.deepEqual([e.asked.length, e.heard.at(-1), e.said], [2, 'mp3', []]);
   for (const n of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) await e.ready([n], 3);
-  assert.deepEqual(e.asked.slice(2), ['A1', 'A2', 'A3', 'A4']);
+  assert.deepEqual(e.asked.slice(2), ['A1', 'A2', 'A3']);
   const off = emma(async () => ({ ok: false })); await off.read('One', 3); await off.ready(['Two', 'Three'], 3); assert.deepEqual(off.asked, ['One']);
+});
+test('Emma makes one reading at a time, the one on the screen first, and the rest follow the first tap', async () => {
+  let now = 0, most = 0;
+  const e = emma(async () => { most = Math.max(most, ++now); await new Promise((f) => setTimeout(f, 5)); now--; return good(); });
+  await e.ready(['One', 'Two', 'Three'], 3); assert.deepEqual(e.asked, []);
+  await e.read('One', 3); await new Promise((f) => setTimeout(f, 40)); assert.deepEqual(e.asked, ['One', 'Two', 'Three']);
+  e.ready(['Four', 'Five', 'Six'], 3); await new Promise((f) => setTimeout(f, 2)); await e.ready(['Six', 'Seven'], 3);
+  assert.deepEqual(e.asked.slice(3), ['Four', 'Six', 'Seven']); assert.equal(most, 1);
+  await e.ready(['word '.repeat(40), 'Eight'], 3); assert.equal(e.asked.at(-1), 'Eight');
 });
 test('a slow reading is kept for the next tap', async () => {
   const e = emma(() => new Promise((yes) => setTimeout(() => yes({ ok: true, arrayBuffer: async () => 'mp3' }), 60)));
@@ -80,7 +89,7 @@ test('every question can be read by Emma, and api/voice.py uses the same project
   const py = file('api/voice.py'), config = file('config.js'); for (const k of ['supabaseUrl', 'supabaseKey']) assert(py.includes(new RegExp(`${k}: '([^']+)'`).exec(config)[1]), k);
   globalThis.window = globalThis; require('../questions/core.js'); for (let y = 1; y <= 9; y++) require(`../questions/year${y}.js`);
   const { words } = site([]).w.Sound, allowed = /^[\p{L}\p{N}_\s.,;:?!%£€'’‘“”"()[\]&*=+/<>-]+$/u, bad = new Set();
-  for (const { year, topics } of Maths.YEARS) for (const t of topics) for (let l = 0; l < 3; l++) for (let k = 0; k < 6; k++) for (const q of Maths.makeRound(t, l, { length: 'full' })) { const s = words(q.prompt, year); if (!allowed.test(s) || s.length > 400 || /undefined|NaN|\d(the|squared)|[a-z]squared/.test(s)) bad.add(s); }
+  for (const { year, topics } of Maths.YEARS) for (const t of topics) for (let l = 0; l < 3; l++) for (let k = 0; k < 6; k++) for (const q of Maths.makeRound(t, l, { length: 'full' })) { const s = words(q.prompt, year); if (!allowed.test(s) || s.length > 200 || /undefined|NaN|\d(the|squared)|[a-z]squared/.test(s)) bad.add(s); }
   assert.deepEqual([...bad].slice(0, 5), []);
 });
 

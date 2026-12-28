@@ -16,6 +16,8 @@
 !/logic-puzzles.js
 !/logic-card.js
 !/logic-card.css
+!/quick-launch.js
+!/quick-launch.css
 !/mtc-generator.js
 !/trainer.js
 !/trainer.css
@@ -29,8 +31,6 @@
 !/parent-progress.css
 !/daily-mix.js
 !/daily-mix.css
-!/quick-launch.js
-!/quick-launch.css
 !/cloud.js
 !/config.js
 !/icons.js

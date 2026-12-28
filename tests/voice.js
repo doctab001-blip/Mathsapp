@@ -70,3 +70,9 @@ test('every question can be read by Emma, and api/voice.py uses the same project
   for (const { year, topics } of Maths.YEARS) for (const t of topics) for (let l = 0; l < 3; l++) for (let k = 0; k < 6; k++) for (const q of Maths.makeRound(t, l, { length: 'full' })) { const s = words(q.prompt, year); if (!allowed.test(s) || s.length > 400 || /undefined|NaN|\d(the|squared)|[a-z]squared/.test(s)) bad.add(s); }
   assert.deepEqual([...bad].slice(0, 5), []);
 });
+
+// The voice's model is 177 MB. If anyone could download it from the site, that would soon use up the free plan's traffic.
+test('the voice files cannot be downloaded from the website', () => {
+  const { redirects } = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../vercel.json'), 'utf8'));
+  assert.ok(redirects.some((r) => r.source === '/api/_voice/:file*'));
+});

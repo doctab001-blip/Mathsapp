@@ -6,6 +6,7 @@
   "outputDirectory": ".",
   "functions": { "api/voice.py": { "includeFiles": "api/_voice/*", "maxDuration": 30 } },
   "redirects": [
+    { "source": "/api/_voice/:file*", "destination": "/", "permanent": false },
     { "source": "/leaderboard", "destination": "/#/leaderboard", "permanent": false },
     { "source": "/challenges", "destination": "/#/challenges", "permanent": false },
     { "source": "/rewards", "destination": "/#/rewards", "permanent": false }

@@ -54,7 +54,7 @@
   // ---- Is a grown-up there? ----
   // Settings that belong to the parent ask for a PIN or the password first, then stay open for five minutes.
   // The PIN is optional and works on this device only. The two actions in STRICT always want the password.
-  const LOCKED = ['unlock', 'add', 'edit', 'signout', 'pushon', 'pushoff'], STRICT = ['password', 'goodbye'];
+  const LOCKED = ['unlock', 'progress', 'add', 'edit', 'signout', 'pushon', 'pushoff'], STRICT = ['password', 'goodbye'];
   let openUntil = 0, strictUntil = 0, afterGate = null, strict = false;
   const locked = () => !!user && Date.now() > openUntil, unlock = (full) => { openUntil = Date.now() + 300000; if (full) strictUntil = openUntil; };
   const scramble = async (pin) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${user.id}:${pin}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -121,7 +121,7 @@
   // Makes one child the active one, first from this device and then from the server.
   const choose = async (k) => {
     kid = k || null; last = null; Progress.use(kid?.id); write(ACTIVE, kid?.id); hooks.render();
-    const rider = Riders.load(), garage = PitStop.flush().then(PitStop.load);
+    const rider = Riders.load(), garage = PitStop.flush().then(PitStop.load); Outbox.flush().then(Trainer.load);
     if (kid) await sync(kid);
     await rider; await garage;
   };
@@ -286,12 +286,12 @@
     if (pending()) { el.innerHTML = `<h3>Parent account</h3><p>Nearly done. Tap the link we sent to ${esc(pending().email)}.</p><div class="row"><button class="btn teal" data-acc="pending">Show me</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
     if (!user) { el.innerHTML = `<h3>Parent account</h3><p>An account saves progress on every device. It also adds ${hasBoard ? 'a leaderboard and ' : ''}reminders. ${signUpFirst ? 'You need one to play.' : 'The game works without one.'}</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`; return; }
     // Once the settings are open they stay open until the parent closes them.
-    if (locked() && !shown) { el.innerHTML = '<h3>Parent settings</h3><p>Children, reminders and your account.</p><button class="btn teal" data-acc="unlock">Open settings</button>'; return; }
+    if (locked() && !shown) { el.innerHTML = '<h3>Parent settings</h3><p>Children, reminders and your account.</p><div class="row"><button class="btn teal" data-acc="unlock">Open settings</button><button class="btn quiet" data-acc="progress">See progress</button></div>'; return; }
     shown = true;
     if (!account) { el.innerHTML = '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'; return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> ${more}</span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
-    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group}${!hasBoard ? '' : k.on_leaderboard ? ` · ${esc(k.board_name)} on the leaderboard` : ' · Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><button class="btn quiet" data-acc="add">Add a child</button>
+    el.innerHTML = `<h3>Children</h3><ul class="mykids">${kids.map((k) => `<li>${face(k.mascot_id)}<span><b>${esc(k.display_name)}</b><small>Year ${k.year_group}${!hasBoard ? '' : k.on_leaderboard ? ` · ${esc(k.board_name)} on the leaderboard` : ' · Not on the leaderboard'}</small></span><button class="chip" data-acc="edit" data-id="${k.id}" aria-label="Edit ${esc(k.display_name)}">Edit</button></li>`).join('')}</ul><div class="row"><button class="btn teal" data-acc="progress">See progress</button><button class="btn quiet" data-acc="add">Add a child</button></div>
       <h3>Reminders</h3><p>${p.daily_reminder || p.streak_save || p.weekly_summary ? 'No child gets more than two a day.' : 'All reminders are off. Tick the ones you want.'}</p>
       ${tick('daily_reminder', 'Daily reminder', 'if your child has not played yet.')}${tick('streak_save', 'Streak alert', 'two hours before quiet time, for streaks of 2 days or more.')}${tick('weekly_summary', 'Weekly summary', 'by email on Sunday evening.')}
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
@@ -303,8 +303,13 @@
   const goodbye = () => open('Delete your account?', `<p>This deletes your email, your children’s profiles, scores, stars and streaks, and takes them off the leaderboard. It cannot be undone.</p><form data-form="delete"><label>Type DELETE to confirm<input name="word" autocomplete="off" required pattern="[Dd][Ee][Ll][Ee][Tt][Ee]"></label><button class="btn coral">Delete everything</button></form>`);
   const grown = () => document.getElementById('grown');
 
+  // For the address #/parent-progress, which can open before we know who is signed in. False if nobody is.
+  let wantProgress = false;
+  const openProgress = () => { if (!user) { wantProgress = !!read(CACHE); return wantProgress; } wantProgress = false; if (locked()) gate(act.progress); else act.progress(); return true; };
+
   // ---- Buttons and forms ----
   const act = {
+    progress: () => { grown().close(); hooks.progress(); },
     close: () => { wanted = null; box.close(); }, up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, privacy: () => document.getElementById('privacy').showModal(),
     unlock: () => settings(), password: () => { grown().close(); newPassword(); },
     pending: () => { grown().close(); showPending(); }, playnow: () => { box.close(); resume(); },
@@ -318,7 +323,7 @@
     async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
-      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
+      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); Outbox.forget(id); Trainer.forget(id); SatsPrep.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
       if (kid?.id === id) await choose(kids[0]);
     },
     bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
@@ -355,7 +360,7 @@
       if (bring) await moveGuest(k);
       box.close(); await choose(kids.find((x) => x.id === k.id)); resume();
     },
-    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); write(BRAIN, {}); PitStop.forget(); },
+    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); write(BRAIN, {}); PitStop.forget(); Outbox.forget(); Trainer.forget(); SatsPrep.forget(); },
   };
   // Two quick changes go one after the other, so the second never undoes the first.
   let saving = Promise.resolve();
@@ -381,6 +386,7 @@
       account = a; kids = list; remember(); cloud.seen().catch(() => {});
       const bad = await reset; if (box.open && !bad) box.close();
       if (!kids.length) { kid = null; Progress.use(); hooks.render(); if (!locked() && !bad && !hooks.playing()) kidForm(); } else { await choose(kids.find((k) => k.id === id) || kids[0]); if (fresh && !bad && guestStars() && !hooks.playing()) offerGuest(); else resume(); }
+      if (wantProgress) openProgress();
       await loadNotices();
       const seen = new URLSearchParams(location.search).get('notice'); if (seen) { markOpened([seen]); history.replaceState(null, '', location.pathname + location.hash); }
     } catch (e) { oops(e); hooks.render(); }
@@ -389,6 +395,7 @@
     hooks = h; if (!on) return;
     Riders.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, hasBoard, hasRaces, open, closeBox: () => box.close(), explain, invite, oldBoard: boardView, loadOldBoard: () => loadBoard(), render: () => hooks.render(), show: h.show, play: h.race, confetti: h.confetti });
     PitStop.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, refresh: () => hooks.refresh() });
+    Outbox.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids }); ParentProgress.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids });
     document.body.append(box); document.body.classList.add('cloud');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
     box.addEventListener('cancel', () => { wanted = null; });
@@ -404,7 +411,7 @@
   };
 
   window.Accounts = {
-    on, start, strip, chips, finished, settings, stopsPlay, drawResult,
+    on, start, strip, chips, finished, settings, stopsPlay, drawResult, openProgress,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, hasRaces, get signedIn() { return !!user; },

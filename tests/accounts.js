@@ -55,7 +55,7 @@ const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { m
     // Pretend rivals for the board.
     sql(`insert into auth.users (id, email, aud, role) select gen_random_uuid(), 'r' || n || '@board.test', 'authenticated', 'authenticated' from generate_series(1, 24) n;
       insert into learner_profiles (parent_id, display_name, year_group, on_leaderboard, mascot_id) select id, 'Hidden', case when row_number() over () <= 14 then 4 else 1 + (row_number() over () % 9) end, true, 'fox' from auth.users where email like '%@board.test';
-      update learner_profiles p set weekly_xp = x.n * 45 + 120, total_xp = x.n * 210 + 300, current_streak = x.n % 12, last_active_date = current_date from (select id, row_number() over (order by created_at, id) n from learner_profiles where parent_id in (select id from auth.users where email like '%@board.test')) x where x.id = p.id`);
+      update learner_profiles p set year_group = case when x.n > 10 then 4 else 1 + x.n % 9 end, weekly_xp = x.n * 45 + 120, total_xp = x.n * 210 + 300, current_streak = x.n % 12, last_active_date = current_date from (select id, row_number() over (order by created_at, id) n from learner_profiles where parent_id in (select id from auth.users where email like '%@board.test')) x where x.id = p.id`);
 
     await page.goto(url); await page.locator('.invite').waitFor(); await look('guest-home');
     await page.goto(url + '#/privacy'); await page.locator('#policycloud').waitFor(); assert.equal(await page.locator('#policy').isVisible(), false); await page.locator('#privacyclose').click(); step('the privacy link in emails opens the policy');

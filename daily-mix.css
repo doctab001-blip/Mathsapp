@@ -1,0 +1,5 @@
+/* The Daily 10-Min Mix: what is in today's mix. The year buttons and cards are shared with the Starting Check. */
+.mixlist{list-style:none;display:grid;gap:8px;margin:0;padding:0}.mixlist li{display:flex;align-items:center;gap:12px;font-size:19px;color:var(--navy);text-align:left}.mixlist .ico,.mixlist svg{flex:none;width:32px;height:32px}.mixlist .ttx{width:32px;height:32px;font-size:23px}.mixlist b{font:600 23px/1 var(--head)}
+.mixbrain{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding-top:12px;border-top:2px dashed #F0D48E;font-size:16px;text-align:left}.mixbrain svg{flex:none;width:32px;height:32px}
+.end .sum h2 .ico{display:inline-block;vertical-align:-5px}
+@media(max-width:359px){.mx .yearpick{gap:4px}.mx .sum{padding:16px 12px}}

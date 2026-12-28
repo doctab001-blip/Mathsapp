@@ -2,7 +2,7 @@
 // here, and accounts.js keeps it in step with the server.
 (function () {
   const KEY = 'hopscotch-maths-v2', OLD = 'hopscotch-stars';
-  const fresh = () => ({ stars: {}, best: {}, skills: {}, streak: { last: '', days: 0 }, muted: false, length: 'full', calm: false });
+  const fresh = () => ({ stars: {}, best: {}, skills: {}, streak: { last: '', days: 0 }, muted: false, length: 'full', calm: false, mix: { day: '', year: 0 } });
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   let key = KEY, data = Object.assign(fresh(), read(KEY));
   // The first version kept one score out of 8 for each topic. Count it as the Easy level.
@@ -33,9 +33,13 @@
       const s = [...this.stars(id)], b = data.best[id] || [];
       s[level] = Math.max(s[level], stars); b[level] = Math.max(b[level] || 0, percent);
       data.stars[id] = s; data.best[id] = b;
-      if (data.streak.last !== day()) data.streak = { ...data.streak, days: this.streak() + 1, last: day() };
-      keep();
+      this.played();
     },
+    // Any finished round keeps the streak going.
+    played() { if (data.streak.last !== day()) data.streak = { ...data.streak, days: this.streak() + 1, last: day() }; keep(); },
+    // The Daily Mix: whether today's is done, and the year picked for it (0 until one is picked). It has no topic, so it gives no topic stars.
+    get mixDone() { return data.mix.day === day(); }, get mixYear() { return data.mix.year; }, set mixYear(year) { data.mix = { ...data.mix, year }; keep(); },
+    finishedMix() { data.mix = { ...data.mix, day: day() }; this.played(); },
     // Switches to one child's copy, or back to the copy for playing without an account.
     use(id) { const { muted, length } = data; key = id ? `${KEY}:${id}` : KEY; data = { ...Object.assign(fresh(), read(key)), muted, length }; },
     // Takes in what the server knows. The better score wins, so a round played offline is not lost.

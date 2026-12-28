@@ -9,6 +9,7 @@ test('80% is a strength, under 75% needs work, and between them is neither', () 
 });
 test('at most 4 of each, and under 10 questions is a low sample', () => { assert.equal(summarize({ ...none, rounds: 'abcdef'.split('').map((t) => round(t, 9)) }).strengths.length, 4); assert.equal(summarize({ ...none, rounds: [round('a', 9, 9)] }).low_sample, true); assert.equal(summarize({ ...none, rounds: [round('a', 9)] }).low_sample, false); });
 test('puzzle stars change nothing in the maths', () => { const rounds = [round('a', 5)], a = summarize({ ...none, rounds }), b = summarize({ ...none, rounds, puzzleStars: 90 }); assert.deepEqual({ ...a, puzzle_stars_7d: 0 }, { ...b, puzzle_stars_7d: 0 }); assert.equal(b.puzzle_stars_7d, 90); });
+test('a Daily Mix counts in the total, and is never shown as a topic', () => { const s = summarize({ ...none, rounds: [round('daily-mix', 3), round('a', 9)] }); assert.equal(s.total_questions, 20); assert.deepEqual([s.strengths.map((t) => t.topic_slug), s.needs_work], [['a'], []]); });
 test('6 × 7 and 7 × 6 are one fact, and missed facts come before slow ones', () => {
   const s = summarize({ ...none, facts: [fact(6, 7, true, 3000), fact(7, 6, true, 4000), fact(8, 9, true, 5000), fact(3, 4, false, 2000), fact(3, 4, true, 2000)] });
   assert.deepEqual(s.facts.map((c) => [c.low, c.high, c.attempts, c.status]), [[6, 7, 2, 'fast'], [8, 9, 1, 'slow'], [3, 4, 2, 'needs_work']]); assert.deepEqual(s.weak_facts.map((c) => c.low), [3, 8]);

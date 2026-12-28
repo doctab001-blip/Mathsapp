@@ -18,7 +18,7 @@ jobs:
         run: npx -y -p typescript@5 tsc -p .
       - name: Run logic puzzle tests
         run: node --test tests/logic-puzzles.js
-      - name: Run times tables tests
-        run: node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js
+      - name: Run times tables and Daily Mix tests
+        run: node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js tests/daily-mix.js
       - name: Run SATs question tests
         run: node --test tests/sats-questions.js

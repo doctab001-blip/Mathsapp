@@ -187,7 +187,7 @@ const today = (zone = 'UTC', back = 0) => sql(`select (now() at time zone '${zon
   await test('unconfirmed email addresses never get reminders', async () => { assert.equal(claim(state('2030-01-02', 1, 0, `update auth.users set email_confirmed_at = null where id = '${a.me}'`), '2030-01-03T13:00Z').length, 0); });
 
   await test('the list of topics and round lengths matches the question files', async () => {
-    const want = Maths.YEARS.flatMap((y) => y.topics.flatMap((t) => Maths.LEVELS.map((l) => `${t.id}|${y.year}|${l}|${t.questionCount[l]}`))).sort();
+    const want = Maths.YEARS.flatMap((y) => y.topics.flatMap((t) => Maths.LEVELS.map((l) => `${t.id}|${y.year}|${l}|${t.questionCount[l]}`))).concat(Maths.LEVELS.map((l) => `daily-mix|0|${l}|10`)).sort();
     assert.deepEqual(sql('select topic_id, year_group, difficulty, question_count from private.topic_rounds').split('\n').sort(), want);
     assert.deepEqual(['quick', 'full', 'extended'].map((k) => Maths.LENGTHS[k](17)), [10, 17, 22]);
   });

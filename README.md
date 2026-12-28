@@ -16,6 +16,8 @@ Open `index.html` in a browser. There is no build step.
 - `placement-check.js`: the Starting Check's questions and its suggestion. `starting-check.js` and `starting-check.css` draw it (`#/starting-check`). It suggests a year, and never changes the child's school year.
 - `sats.js` and `sats.css`: SATs Prep for Year 6 (`#/sats`), with quick practice and three full papers. `questions/sats.js` makes its questions. They are our own, in the style of the Key Stage 2 tests, never copied from past papers. Marks and a paper in progress stay on the device.
 - `parent-progress.js` and `parent-progress.css`: the parent progress page inside For Grown-Ups (`#/parent-progress`). `outbox.js` keeps trainer runs, Starting Checks and detours until the server has them. The types are in `types/wave1.ts`, and the tables in migration 011.
+- `daily-mix.js` and `daily-mix.css`: the Daily 10-Min Mix (`#/daily-mix`): 10 questions from shaky sub-skills, the Pit Stop and the times tables. It is saved as the topic `daily-mix` (migration 012), so it earns XP and keeps the streak, and never changes a real topic's stars.
+- `quick-launch.js` and `quick-launch.css`: the home page's extra pills and Today's Quick Launch.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
 - `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
@@ -37,6 +39,7 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/puzzle-checklist.js` works through the 5-item puzzle checklist (placement, separate scores, Smart Detour, 100 stars a day, look and voice) and the off switch on the website, with the same local Supabase. `store/checklist-ios.sh` does it in the iPhone simulator with a pretend server. Run both before a release that touches the puzzles.
 - `node --test tests/sats-questions.js` makes hundreds of SATs papers and works out each answer again. `node tests/sats.js` plays them in a browser. Neither needs Supabase.
 - `node tests/fluency.js` checks the tables of migration 011. `node tests/trainer.js` plays the trainer, and `node tests/wave1-pages.js` plays the Starting Check and the parent progress page. All need the same local Supabase. `node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js` checks their sums, and GitHub runs that too.
+- `node --test tests/daily-mix.js` checks what goes into a Daily Mix, and GitHub runs it too. `node tests/daily-mix-play.js` plays it and checks what is saved, with the same local Supabase. `node tests/home.js` checks the home page's buttons, with a pretend server.
 - `node tests/hints.js` makes a hint for thousands of questions and checks that each is short and complete.
 - `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
 - After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

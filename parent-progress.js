@@ -4,10 +4,11 @@
   const DAYS = 30, ENOUGH = 10, TOPIC_ENOUGH = 5, WEAK = ['needs_work', 'slow'];
   // Tabassum's rules. A topic needs 5 answers. 80% or more is a strength, and under 75% needs work.
   // A fact needs work when under 7 in 10 were right. Otherwise it is fast at 3.5 seconds or less on average.
+  // A Daily Mix has many topics, so it counts in the total and not as a topic.
   const summarize = ({ rounds, facts, detours, placement, puzzleStars }) => {
     const topics = {}, cells = {};
     for (const r of rounds) { const t = (topics[r.topic_id] ||= { topic_slug: r.topic_id, questions: 0, correct: 0 }); t.questions += r.total_questions; t.correct += r.correct_count; }
-    const rows = Object.values(topics).filter((t) => t.questions >= TOPIC_ENOUGH).map((t) => ({ ...t, math_accuracy: Math.round((t.correct / t.questions) * 100) })), total = rounds.reduce((n, r) => n + r.total_questions, 0);
+    const rows = Object.values(topics).filter((t) => t.topic_slug !== 'daily-mix' && t.questions >= TOPIC_ENOUGH).map((t) => ({ ...t, math_accuracy: Math.round((t.correct / t.questions) * 100) })), total = rounds.reduce((n, r) => n + r.total_questions, 0);
     for (const f of facts) { const c = (cells[MtcKey(f.factor_a, f.factor_b)] ||= { low: Math.min(f.factor_a, f.factor_b), high: Math.max(f.factor_a, f.factor_b), attempts: 0, correct: 0, ms: 0 }); c.attempts++; c.correct += f.correct ? 1 : 0; c.ms += f.response_ms; }
     const grid = Object.values(cells).map(({ ms, ...c }) => ({ ...c, avg_ms: Math.round(ms / c.attempts), status: c.correct / c.attempts < 0.7 ? 'needs_work' : ms / c.attempts <= 3500 ? 'fast' : 'slow' }));
     return { total_questions: total, low_sample: total < ENOUGH, strengths: rows.filter((t) => t.math_accuracy >= 80).sort((a, b) => b.math_accuracy - a.math_accuracy).slice(0, 4), needs_work: rows.filter((t) => t.math_accuracy < 75).sort((a, b) => a.math_accuracy - b.math_accuracy).slice(0, 4),

@@ -6,6 +6,9 @@ window.MathsConfig = { supabaseUrl: '', supabaseKey: '', vapidPublicKey: '' };
 window.MathsConfig.iphoneLeaderboard = true;
 // Races in the iPhone and iPad app only. Apple rates an app 13+ when it has frequent contests, and races can be played at any time.
 window.MathsConfig.iphoneRaces = false;
+// Set this to false to leave the brain puzzles out. The website follows at once. Installed phone apps carry their own copy of this file, so they need a new build.
+// To turn them off everywhere at once, run supabase/switches/puzzles-off.sql instead.
+window.MathsConfig.brainPuzzles = true;
 // true means a grown-up must sign up before a child can start a quiz. Each kind of app has its own switch.
 // With accounts off (an empty supabaseUrl above), nobody is ever asked.
 window.MathsConfig.webSignUpFirst = true;

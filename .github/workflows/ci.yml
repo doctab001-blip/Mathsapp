@@ -1,0 +1,20 @@
+# Quick checks on every pull request into main: the types, and the brain puzzles.
+name: MathsRide CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: TypeScript check
+        run: npx -y -p typescript@5 tsc -p .
+      - name: Run logic puzzle tests
+        run: node --test tests/logic-puzzles.js

@@ -62,8 +62,8 @@
   const headline = 'Pick your year and learn with your buddy!';
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${Accounts.chips()}</div></div>${Accounts.strip()}
-    <div class="wrap"><svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
+    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${Accounts.strip(QuickLaunch.pills())}
+    <div class="wrap">${QuickLaunch.strip()}<svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
   };
 
@@ -75,7 +75,7 @@
 
   const picker = () => {
     const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);
-    return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p></div>${fullPic(buddy(), 'cheer small')}</div>
+    return `${top('data-topics', 'topics', 'Topics', pills(yearOf()))}<div class="wrap pick"><div class="about">${P.icon(t.id)}<div><h1 tabindex="-1">${maths(t.name)}</h1><p>Year ${S.year} · ${maths(t.sub)}</p>${QuickLaunch.lesson(t.id)}</div>${fullPic(buddy(), 'cheer small')}</div>
       <div class="switch" role="group" aria-label="How many questions">${LENGTH.filter(([k]) => k !== 'quick' || hasQuick(t)).map(([k, name]) => `<button data-length="${k}" aria-pressed="${length === k}">${name}</button>`).join('')}</div>
       <div class="beside"><div class="levels">${LEVEL.map(([name, nick, ico, tint, edge], l) => `<section class="card level" style="--t:${tint};--b:${edge}"><header>${ico}<h2>${name}</h2><p>${nick}</p></header>
         <div class="info"><span>${countFor(t, l, length)} questions</span><span class="three" role="img" aria-label="${s[l]} of 3 stars">${threeStars(s[l])}</span></div>
@@ -340,6 +340,8 @@
     else if ('grown' in d) openGrown();
     else if ('board' in d) openHub('board');
     else if (d.hub) openHub(d.hub);
+    else if (d.go) location.hash = d.go;
+    else if ('calm' in d) { Progress.calm = !Progress.calm; show(); $('[data-calm]').focus({ preventScroll: true }); }
   });
   addEventListener('keydown', (e) => {
     if (inside()) { if (!document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) inside().key(e); return; }

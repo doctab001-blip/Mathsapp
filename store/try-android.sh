@@ -1,6 +1,11 @@
 # Installs the test build on an Android emulator, opens it, and takes pictures.
 set -e
 mkdir -p shots
+# A new emulator can still be setting itself up, and then it has no home screen for the Back test to return to. So finish that, and see the home screen first.
+adb shell settings put global device_provisioned 1; adb shell settings put secure user_setup_complete 1
+at_home() { adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep -i launcher; }
+from=$SECONDS; until at_home || [ $((SECONDS - from)) -ge 60 ]; do adb shell input keyevent HOME; sleep 2; done
+echo "The emulator took $((SECONDS - from)) seconds to show its home screen"
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n com.frogstones.maths/.MainActivity

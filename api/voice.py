@@ -18,8 +18,8 @@ MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
 # Vercel stops us after 30 seconds, so a longer text could never be finished. The device reads it instead.
 MOST, TEXT = 150, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
 # Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
-# Guessed high from tests elsewhere. Set them from the live website's log ("read N letters in X ms"): a preview is about twice as quick.
-PER_READING, PER_LETTER, START = 200, 40, 5000
+# From the live website's log ("read N letters in X ms"), plus a third, because the servers in Mumbai are slower than those in Washington.
+PER_READING, PER_LETTER, START = 200, 16, 5000
 
 lock, engine = threading.Lock(), None
 
@@ -77,8 +77,8 @@ def speak(text):
             if sound in numbers:
                 ids = ids + numbers[sound] + numbers['_']
         ids = numpy.array([ids + numbers['$']], numpy.int64)
-        # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies.
-        wave = session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, 1.08, 0.7], numpy.float32)})[0].squeeze()
+        # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies. Any variation in length makes a short "Add 5." drag on for up to 6 seconds.
+        wave = session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, 1.08, 0], numpy.float32)})[0].squeeze()
         parts += [wave / max(0.01, numpy.abs(wave).max()) * 0.8, numpy.zeros(rate // 4, numpy.float32)]
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(48), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()

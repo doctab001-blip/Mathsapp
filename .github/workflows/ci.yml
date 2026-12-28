@@ -22,3 +22,5 @@ jobs:
         run: node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js tests/daily-mix.js
       - name: Run SATs question tests
         run: node --test tests/sats-questions.js
+      - name: Check the sums in the Short Lessons
+        run: node tests/lessons.js

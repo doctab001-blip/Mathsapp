@@ -15,5 +15,5 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 api/_voice/*.onnx
-api/_voice/*.bin
+api/_voice/model.json
 __pycache__/

@@ -63,7 +63,10 @@
 
   // ---- The way in, on the home and topic screens ----
   const TABS = () => [...(api.hasBoard ? [['board', 'League', ICON.trophy]] : []), ...(api.hasRaces ? [['races', 'Races', ICON.flag]] : []), ['rewards', 'Rewards', ICON.gift]];
-  const strip = () => (ready() ? `<nav class="accbar hubbar" aria-label="League, races and rewards">${TABS().map(([k, name, ico]) => `<button class="chip" data-hub="${k}">${ico}<span>${name}</span></button>`).join('')}</nav>` : '');
+  const strip = (more = []) => {
+    const all = [...(ready() ? TABS().map(([k, name, ico]) => `<button class="chip" data-hub="${k}">${ico}<span>${name}</span></button>`) : []), ...more];
+    return all.length ? `<nav class="accbar hubbar" data-n="${all.length}" aria-label="More to do">${all.join('')}</nav>` : '';
+  };
   const tabs = (now) => `<nav class="hubtabs switch" aria-label="League, races and rewards">${TABS().map(([k, name, ico]) => `<button data-hub="${k}" aria-pressed="${k === now}">${ico} ${name}</button>`).join('')}</nav>`;
   const pick = (label, list) => `<div class="switch" role="group" aria-label="${label}">${list.map(([k, name, now]) => `<button data-rd="${k}" aria-pressed="${now}">${name}</button>`).join('')}</div>`;
   const levels = () => pick('How hard', [['level0', 'Easy', level === 0], ['level1', 'Medium', level === 1], ['level2', 'Hard', level === 2]]);

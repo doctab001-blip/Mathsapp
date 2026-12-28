@@ -14,11 +14,12 @@ SUPABASE_KEY = 'sb_publishable_S4NgAVhSvWESVtPavXd2ig_tAcHTHhA'
 # The website itself, and the iPhone and Android apps, which load their pages from the device.
 ORIGINS = {'https://mathsride.com', 'https://www.mathsride.com', 'capacitor://localhost', 'https://localhost'}
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
-MOST, TEXT = 400, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
+# Vercel stops us after 30 seconds, so a longer text could never be finished. The device reads it instead.
+MOST, TEXT = 150, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
 # Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
-# Measured on the live website on 28 December 2026 (19 letters took 2447, 26 took 3577, and 6 with starting up 6045), then rounded up.
-# Previews are quicker, so check these numbers against the live log and not a preview's.
-PER_READING, PER_LETTER, START = 900, 105, 4500
+# Measured on the live website on 28 December 2026, on the slower of the two places it ran, Mumbai (6 letters took 1832, 19 took 3265, 22 took 3710,
+# 54 took 8704, and 77 with starting up 17517), then rounded up. Previews are quicker, so check these against the live log only.
+PER_READING, PER_LETTER, START = 900, 165, 5000
 
 lock, engine = threading.Lock(), None
 
@@ -27,6 +28,8 @@ def load():
     global engine
     if engine is None:
         import onnxruntime
+        # Its maker's usage reports stay off.
+        onnxruntime.disable_telemetry_events()
         from kokoro_onnx import Kokoro
         options = onnxruntime.SessionOptions()
         # Vercel gives us one processor. More threads would only wait for each other, and that waiting used a third of the time.

@@ -45,7 +45,7 @@ const look = () => {
       if (OUT) await page.screenshot({ path: path.join(OUT, `${w}-${name}.png`) }); await page.context().close();
     } }));
     const n = (p, s) => p.locator(s).count(), now = await open(390, 844, { pages: [] });
-    assert.equal(await n(now, '[data-go="#/sats"]'), 0); assert.equal(await n(now, '.hubbar button'), 4); assert.equal(await n(now, '[data-go="#/daily-mix"]'), 1); console.log('  ok  a button shows only once its page exists');
+    assert.equal(await n(now, '[data-go="#/sats"]'), 1); assert.equal(await n(now, '.hubbar button'), 5); assert.equal(await n(now, '[data-go="#/daily-mix"]'), 1); console.log('  ok  each page that exists has its button');
     const p = await open(390, 844), at = () => p.evaluate(() => location.hash);
     assert.equal(await n(p, '.hubbar button'), 5); assert.equal(await n(await open(390, 844, { ios: true }), '.hubbar button'), 4);
     for (const to of ['#/starting-check', '#/trainer', '#/sats', '#/daily-mix', '#/trainer/check?calm=0']) { await p.locator(`[data-go="${to}"]`).click(); if (to.includes('?')) await p.locator('.ttname').waitFor(); else assert.equal(await at(), to); await p.goto('about:blank'); await p.goto(url); await p.locator('.hubbar').waitFor(); }

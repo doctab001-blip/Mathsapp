@@ -323,7 +323,7 @@
     async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
-      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); Outbox.forget(id); Trainer.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
+      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); Outbox.forget(id); Trainer.forget(id); SatsPrep.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
       if (kid?.id === id) await choose(kids[0]);
     },
     bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
@@ -360,7 +360,7 @@
       if (bring) await moveGuest(k);
       box.close(); await choose(kids.find((x) => x.id === k.id)); resume();
     },
-    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); write(BRAIN, {}); PitStop.forget(); Outbox.forget(); Trainer.forget(); },
+    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); write(BRAIN, {}); PitStop.forget(); Outbox.forget(); Trainer.forget(); SatsPrep.forget(); },
   };
   // Two quick changes go one after the other, so the second never undoes the first.
   let saving = Promise.resolve();

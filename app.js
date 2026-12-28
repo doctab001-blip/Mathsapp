@@ -191,21 +191,22 @@
   const hub = () => `${top('data-home', 'years', 'Years', streak())}${Riders.screen(S.view)}`;
   const trainer = () => `${top('data-home', 'years', 'Years', muteIcon())}${Trainer.screen()}`;
   const check = () => `${top('data-home', 'years', 'Years', muteIcon())}${StartingCheck.screen()}`;
+  const sats = () => `${top('data-home', 'years', 'Years', muteIcon())}${SatsPrep.screen()}`;
   const mix = () => `${top('data-home', 'years', 'Years', muteIcon())}${DailyMix.screen()}`;
   const progress = () => `${top('data-home', 'years', 'Years', '')}${ParentProgress.screen()}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub, trainer, check, mix, progress }[S.view]();
+    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub, trainer, check, sats, mix, progress }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
-    if (S.view === 'trainer') Trainer.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
+    if (S.view === 'trainer') Trainer.fill(); else if (S.view === 'sats') SatsPrep.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
+  const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); SatsPrep.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
   // These have their own addresses, so the back button and links work.
-  const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
-  const openHub = (v) => { go(v, { year: S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
+  const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', sats: '#/sats', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
+  const openHub = (v) => { go(v, { year: v === 'sats' ? 6 : S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
   const route = () => { const want = HUB[S.view] || ''; if (location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
-  // The two screens with a round of their own.
-  const inside = () => ({ trainer: Trainer, check: StartingCheck })[S.view];
+  // The screens with a round of their own.
+  const inside = () => ({ trainer: Trainer, check: StartingCheck, sats: SatsPrep })[S.view];
   const follow = () => {
     const [address, query] = location.hash.split('?');
     // Links in our emails and the home page's buttons open these. The address is cleared, so closing the dialog leaves it closed.
@@ -213,7 +214,7 @@
       '#/parent-progress': () => leave('Stop this round?', 'See progress', () => { if (!Accounts.openProgress()) openGrown(); }), '#/trainer/check': () => leave('Stop this round?', 'Open the trainer', () => { openHub('trainer'); Trainer.start(/calm=1/.test(query) ? 'mtc_calm' : 'mtc_check'); }) }[address];
     if (open) { try { history.replaceState(null, '', HUB[S.view] || location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); return; }
     const v = hubAt(location.hash);
-    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check', mix: 'Open the Daily Mix' }[v], () => openHub(v)); }
+    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check', sats: 'Open SATs Prep', mix: 'Open the Daily Mix' }[v], () => openHub(v)); }
     else if (inside()?.running) { route(); leave('Stop this round?', 'Back to years', () => go('home')); }
     else if (HUB[S.view]) go('home');
   };
@@ -368,7 +369,7 @@
   grown.addEventListener('close', () => { wiped.textContent = ''; settle(); });
   wipe.addEventListener('click', () => {
     if (!sure) { sure = true; wipe.textContent = 'Yes, clear everything'; return; }
-    Progress.clear(); Trainer.clear(); settle(); wiped.textContent = 'All progress is cleared.';
+    Progress.clear(); Trainer.clear(); SatsPrep.clear(); settle(); wiped.textContent = 'All progress is cleared.';
     if (S.view === 'play') drawPills(); else show();
   });
   const privacy = document.getElementById('privacy');
@@ -388,6 +389,7 @@
   Trainer.ui({ render: () => { if (S.view === 'trainer') show(); }, confetti, buddy: (cls) => fullPic(buddy(), cls) });
   StartingCheck.ui({ render: () => { if (S.view === 'check') show(); }, confetti, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), buddyName: (year) => getStageMascot(year).name, openYear: (year) => go('topics', { year }), openTopic: (year, topic) => go('picker', { year, topic }) });
   DailyMix.ui({ render: () => { if (S.view === 'mix') show(); }, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), play: startMix });
+  SatsPrep.ui({ render: () => { if (S.view === 'sats') show(); }, confetti, maths, buddy: (cls) => fullPic(getStageMascot(6), cls), face: () => facePic(getStageMascot(6)), openTopic: (year, topic) => go('picker', { year, topic }) });
   ParentProgress.ui({ render: () => { if (S.view === 'progress') { const y = scrollY; show(); scrollTo(0, y); } }, maths });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => S);

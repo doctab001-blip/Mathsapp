@@ -15,8 +15,8 @@
   App.addListener('backButton', () => {
     const open = [...document.querySelectorAll('dialog[open]')].pop();
     if (open) return open.close();
-    const back = document.querySelector('#app .top [data-topics], #app .end [data-topics], #app [data-home]');
-    if (back) back.click(); else App.minimizeApp();
+    // Every screen is a step in the page's history (see app.js), so this goes to the screen before, and asks first if a round would be lost.
+    if ((history.state?.view || 'home') === 'home') App.minimizeApp(); else history.back();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.hush(); });
 }

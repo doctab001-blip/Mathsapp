@@ -7,11 +7,14 @@ adb shell am start -W -n com.frogstones.maths/.MainActivity
 sleep 20
 adb exec-out screencap -p > shots/android-home.png
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${size%x*}; h=${size#*x}
-# The first year card is about three quarters of the way down.
-adb shell input tap $((w / 2)) $((h * 74 / 100)); sleep 3
+# SATs Prep is on the right, a bit above the middle. Back should return to the home page, and a second Back should leave the app.
+adb shell input tap $((w * 3 / 4)) $((h * 45 / 100)); sleep 6
 adb exec-out screencap -p > shots/android-tapped.png
-adb shell input keyevent BACK; sleep 3
+adb shell input keyevent BACK; sleep 5
 adb exec-out screencap -p > shots/android-back.png
+adb shell input keyevent BACK; sleep 5
+adb exec-out screencap -p > shots/android-left.png
+if adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep com.frogstones.maths; then echo 'Back did not leave the app from the home page'; exit 1; fi
 adb logcat -d > shots/android-log.txt
 adb shell pidof com.frogstones.maths
 ! grep -E 'FATAL EXCEPTION|Capacitor/Console.*(E|Error).*Uncaught' shots/android-log.txt

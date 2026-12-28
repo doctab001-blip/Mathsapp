@@ -12,9 +12,13 @@ adb shell input tap $((w * 3 / 4)) $((h * 45 / 100)); sleep 6
 adb exec-out screencap -p > shots/android-tapped.png
 adb shell input keyevent BACK; sleep 5
 adb exec-out screencap -p > shots/android-back.png
-adb shell input keyevent BACK; sleep 5
+adb shell input keyevent BACK
+# A busy emulator can take more than 5 seconds to show its home screen after the app has asked for it, so this looks for up to 30.
+in_front() { adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep com.frogstones.maths; }
+from=$SECONDS; while in_front > /dev/null && [ $((SECONDS - from)) -lt 30 ]; do sleep 1; done
+echo "Looked for the home screen for $((SECONDS - from)) seconds"
 adb exec-out screencap -p > shots/android-left.png
-if adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep com.frogstones.maths; then echo 'Back did not leave the app from the home page'; adb logcat -d > shots/android-log.txt; grep -E 'Capacitor|chromium|AndroidRuntime|ANR in' shots/android-log.txt | tail -60; adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'; exit 1; fi
+if in_front; then echo 'Back did not leave the app from the home page'; adb logcat -d > shots/android-log.txt; grep -E 'Capacitor|chromium|AndroidRuntime|ANR in|ActivityTaskManager|Launcher' shots/android-log.txt | tail -60; adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'; exit 1; fi
 adb logcat -d > shots/android-log.txt
 adb shell pidof com.frogstones.maths
 ! grep -E 'FATAL EXCEPTION|Capacitor/Console.*(E|Error).*Uncaught' shots/android-log.txt

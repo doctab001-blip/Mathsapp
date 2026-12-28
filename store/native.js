@@ -4,8 +4,19 @@
   const { registerPlugin } = capacitorExports, Voice = registerPlugin('TextToSpeech'), Store = registerPlugin('Preferences'), App = registerPlugin('App'), KEY = 'hopscotch-maths-v2';
 
   Sound.canRead = true;
-  Sound.hush = () => Voice.stop().catch(() => {});
-  Sound.read = (text, year) => Voice.stop().catch(() => {}).then(() => Voice.speak({ text: Sound.words(text, year), lang: 'en-GB', rate: 0.9, category: 'playback' })).catch(() => {});
+  let turn = 0;
+  Sound.hush = () => { turn++; return Voice.stop().catch(() => {}); };
+  // iPhone and iPad use a basic voice unless one is named, even when the family has downloaded a better one. Android already uses its best.
+  const appleVoice = async () => {
+    try {
+      const { voices } = await Voice.getSupportedVoices(), pick = Sound.best(voices.filter((v) => /^com\.apple\./.test(v.voiceURI)));
+      return pick ? { voice: voices.indexOf(pick) } : {};
+    } catch { return {}; }
+  };
+  Sound.read = async (text, year) => {
+    const stopped = Sound.hush(), mine = turn, [voice] = await Promise.all([appleVoice(), stopped]);
+    if (mine === turn) await Voice.speak({ text: Sound.words(text, year), lang: 'en-GB', rate: 0.9, category: 'playback', ...voice }).catch(() => {});
+  };
 
   // A phone that is short of space can clear a web page's storage, so progress is copied to the app's own storage.
   const write = Storage.prototype.setItem;

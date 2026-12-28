@@ -38,6 +38,8 @@
       newBoardName: async (id) => ok(await db.rpc('change_board_name', { p_learner_id: id })),
       removeKid: async (id) => { ok(await db.from('learner_profiles').delete().eq('id', id)); },
 
+      // The off switch for the brain puzzles (supabase/switches). It needs no sign-in and sends nothing about the child.
+      puzzlesOn: async () => ok(await db.rpc('puzzles_on')),
       progress: async (id) => ok(await db.from('learner_progress').select('topic_id,difficulty,stars,best_percent').eq('learner_id', id)),
       // Gives back true once the stars are in.
       importGuest: async (id, g) => ok(await db.rpc('import_progress', { p_learner_id: id, p_stars: g.stars, p_best: g.best, p_streak: g.days, p_last: g.last || null })),

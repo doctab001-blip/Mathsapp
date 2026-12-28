@@ -2,7 +2,7 @@
 // app.js calls the few functions at the end of this file. If config.js is empty, everything here stays off.
 (function () {
   const config = window.MathsConfig || {}, on = !!(config.supabaseUrl || config.cloud);
-  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family', BRAIN = 'hopscotch-maths-brain', PENDING = 'hopscotch-maths-signup', PIN = 'hopscotch-maths-pin';
+  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family', BRAIN = 'hopscotch-maths-brain', PUZZLES = 'hopscotch-maths-puzzles', PENDING = 'hopscotch-maths-signup', PIN = 'hopscotch-maths-pin';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -187,6 +187,10 @@
   const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); Brain.paint(last?.brain, last?.got); };
   // Puzzle stars this child can still get today. The server keeps the limit (migration 010) and says what is left.
   const puzzleStarsLeft = () => { if (!kid) return 0; const b = read(BRAIN, {})[kid.id]; return b?.day === new Date().toDateString() ? b.left : 100; };
+
+  // The off switch for the brain puzzles. The device remembers the last answer, so it also holds without internet. An older database has no switch, and then they are on.
+  const askPuzzles = () => cloud?.puzzlesOn?.().then((yes) => write(PUZZLES, yes !== false)).catch(() => {});
+  const puzzlesOn = () => config.brainPuzzles !== false && read(PUZZLES, true) !== false;
 
   // ---- The bar on the home and topic screens ----
   const invite = () => pending() ? '<div class="invite"><span>Check your email to save your stars</span><button class="btn teal" data-acc="pending">Show me</button></div>' : signUpFirst ? '<div class="invite"><span>Sign up to start playing!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>' : `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
@@ -391,11 +395,11 @@
     document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), async () => { if (!cloud) await ready; return forms[f.dataset.form](f); }); });
     document.addEventListener('change', (e) => { if (e.target.matches('[data-pref],[data-zone]')) savePref(e.target); });
     addEventListener('online', () => { if (user) flush(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } else tryPending().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; askPuzzles(); if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } else tryPending().catch(() => {}); });
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.notice && user) loadNotices().then(() => markOpened([e.data.notice])); });
     // The link in our email was too old, or already used.
     if (/error_code=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (pending()) { showPending(); $('.oops', box).textContent = 'That link is too old or was already used. Try “I tapped the link”, or ask for another email.'; } }
-    ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
+    ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; askPuzzles(); c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
   };
 
   window.Accounts = {
@@ -404,6 +408,6 @@
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, hasRaces, get signedIn() { return !!user; },
     // Whether the next finished round earns XP.
-    get earning() { return !!kid; }, get puzzleStarsLeft() { return puzzleStarsLeft(); }, get lastResult() { return last?.got || null; },
+    get earning() { return !!kid; }, get puzzleStarsLeft() { return puzzleStarsLeft(); }, get puzzlesOn() { return puzzlesOn(); }, get lastResult() { return last?.got || null; },
   };
 })();

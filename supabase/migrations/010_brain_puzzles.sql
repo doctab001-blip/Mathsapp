@@ -1,4 +1,14 @@
--- The +10 Bonus Stars for each brain puzzle solved in a round. It adds one function and no tables. Safe to run more than once. Run it after 009.
+-- The +10 Bonus Stars for each brain puzzle solved in a round. It adds two functions and no tables. Safe to run more than once. Run it after 009.
+
+-- The off switch for the puzzles alone. The app asks it at the start and leaves the puzzles out when it says false, and then no puzzle stars are given.
+-- supabase/switches/puzzles-off.sql and puzzles-on.sql change it. It is made only once, so running this file again never turns the puzzles back on.
+do $$ begin
+  if to_regprocedure('public.puzzles_on()') is null then
+    create function public.puzzles_on() returns boolean language sql stable set search_path = '' as 'select true';
+  end if;
+end $$;
+revoke all on function public.puzzles_on() from public;
+grant execute on function public.puzzles_on() to anon, authenticated;
 
 -- Finishes a quiz in the usual way, with hints and a detour counted as before, then adds the puzzle stars to the child's Reward Stars.
 -- Puzzles are marked on the child's device, so the server keeps the limits:
@@ -12,7 +22,7 @@ declare answer jsonb; me public.rider_profiles; zone text; had int; more int; ro
 begin
   if p_detour then answer := public.complete_quiz_with_detour(p_hints_used, p_difficulty, p_correct_count, p_total_questions, p_challenge_id, p_time_sec, p_rider_id, p_round_id, p_topic_slug);
   else answer := public.complete_quiz_with_hints(p_hints_used, p_difficulty, p_correct_count, p_total_questions, p_challenge_id, p_time_sec, p_rider_id, p_round_id, p_topic_slug); end if;
-  if (answer ->> 'repeat')::boolean or coalesce((answer -> 'score' ->> 'resting')::boolean, false) or p_challenge_id is not null or p_round_id is null then return answer; end if;
+  if (answer ->> 'repeat')::boolean or coalesce((answer -> 'score' ->> 'resting')::boolean, false) or p_challenge_id is not null or p_round_id is null or not public.puzzles_on() then return answer; end if;
 
   -- The call above locked this rider's row, so two devices cannot go over the day's limit together.
   me := private.my_rider(p_rider_id);

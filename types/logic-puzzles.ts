@@ -8,10 +8,11 @@ export type PuzzleIcon = 'star' | 'triangle' | 'circle' | 'square';
 
 export type PuzzleVisual =
   /** The missing number is null. */
-  | { t: 'matrix'; cols: 2 | 3; look: 'dots' | 'numbers'; colour?: 'teal' | 'coral' | 'lilac'; cells: (number | null)[] }
-  | { t: 'balance'; scales: boolean; ask: PuzzleIcon; lines: { left: [icon: PuzzleIcon, count: number, sign: '+' | '−' | '×'][]; right: number }[] }
-  /** Rows of squares, such as 'X.|XX'. */
-  | { t: 'spatial'; shape: string; mirror: boolean };
+  | { t: 'matrix'; cols: 2 | 3; look: 'dots' | 'blocks' | 'numbers'; colour?: 'teal' | 'coral' | 'lilac'; cells: (number | null)[] }
+  /** A number in place of an icon is a weight. */
+  | { t: 'balance'; scales: boolean; ask: PuzzleIcon; lines: { left: [icon: PuzzleIcon | number, count: number, sign: '+' | '−' | '×'][]; right: number }[] }
+  /** Rows of squares, such as 'X.|XO'. O is the gold square to follow. turn counts quarter turns clockwise. */
+  | { t: 'spatial'; shape: string; mirror: 'upright' | 'flat' | null; turn: 1 | 2 | 3 | null };
 
 export interface LogicPuzzle {
   /** Never a maths question, so it never counts in the maths score. */

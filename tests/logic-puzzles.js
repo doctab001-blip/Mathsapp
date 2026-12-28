@@ -43,32 +43,64 @@ describe('MathsRide logic puzzle generator (Years 1-9)', () => {
 // ---- Only one right answer ----
 const close = (a, b) => Math.abs(a - b) < 1e-9, all = (list) => list.every((x) => close(x, list[0]));
 // The rules a child could fairly see in three rows of three. Each gives numbers that must be the same for every row.
-const RULES = [([a, b, c]) => [b - a, c - b], ([a, b, c]) => [b / a, c / b], ([a, b, c]) => [b - a, c / b], ([a, b, c]) => [b / a, c - b], ([a, b, c]) => [a + b - c, 0], ([a, b, c]) => [a * b - c, 0], ([a, b, c]) => [a * a + b - c, 0], ([a, b, c]) => [a + b * b - c, 0], ([a, b, c]) => [a - b - c, 0], ([a, b, c]) => [b - a - c, 0]];
+const RULES = [([a, b, c]) => [b - a, c - b], ([a, b, c]) => [b / a, c / b], ([a, b, c]) => [b - a, c / b], ([a, b, c]) => [b / a, c - b], ([a, b, c]) => [a + b - c, 0], ([a, b, c]) => [a * b - c, 0], ([a, b, c]) => [a * a + b - c, 0], ([a, b, c]) => [a + b * b - c, 0], ([a, b, c]) => [a - b - c, 0], ([a, b, c]) => [b - a - c, 0], ([a, b, c]) => [2 * a + b - c, 0], ([a, b, c]) => [a + 2 * b - c, 0], ([a, b, c]) => [2 * (a + b) - c, 0]];
 const fair = (g) => { const rows = [g.slice(0, 3), g.slice(3, 6), g.slice(6)], columns = [0, 1, 2].map((i) => rows.map((r) => r[i])), d = g.slice(1).map((n, i) => n - g[i]); return [rows, columns].some((lines) => RULES.some((f) => { const v = lines.map(f); return all(v.map((x) => x[0])) && all(v.map((x) => x[1])); })) || (all(d.filter((_, i) => i % 2)) && all(d.filter((_, i) => i % 2 === 0))); };
 const right = {
   matrix({ visual: v, options, answer }) {
     const at = v.cells.indexOf(null), fill = (n) => v.cells.map((x, i) => (i === at ? n : x));
     if (v.cols === 3) return options.filter((o) => fair(fill(+o)));
-    const [a, b, c] = v.cells; assert(!options.includes(String((c * b) / a)) || +answer === (c * b) / a, 'multiplying is not offered'); return options.filter((o) => +o - c === b - a);
+    const [a, b, c] = v.cells; assert(['dots', 'blocks'].includes(v.look) && options.length === 4); return options.filter((o) => c + +o === a + b);
   },
   // Tries every set of whole numbers that makes all the lines true.
   balance_scale({ visual: v, options }) {
-    const icons = [...new Set(v.lines.flatMap((l) => l.left.map((x) => x[0])))], found = new Set(), values = {};
-    const value = (l) => l.left.reduce((n, [icon, k, sign], i) => (!i ? k * values[icon] : sign === '×' ? n * values[icon] : sign === '−' ? n - values[icon] : n + k * values[icon]), 0);
-    const known = (l) => l.left.every(([icon]) => values[icon]), search = (i) => { if (v.lines.some((l) => known(l) && value(l) !== l.right)) return; if (i === icons.length) return void found.add(String(values[v.ask])); for (let n = 1; n <= 60; n++) { values[icons[i]] = n; search(i + 1); } delete values[icons[i]]; };
+    const icons = [...new Set(v.lines.flatMap((l) => l.left.map((x) => x[0])).filter((x) => typeof x === 'string'))], found = new Set(), values = {}, worth = (x) => (typeof x === 'number' ? x : values[x]);
+    const value = (l) => l.left.reduce((n, [icon, k, sign], i) => { const one = worth(icon); return !i ? k * one : sign === '×' ? n * one : sign === '−' ? n - one : n + k * one; }, 0);
+    const known = (l) => l.left.every(([icon]) => worth(icon)), search = (i) => { if (v.lines.some((l) => known(l) && value(l) !== l.right)) return; if (i === icons.length) return void found.add(String(values[v.ask])); for (let n = 1; n <= 60; n++) { values[icons[i]] = n; search(i + 1); } delete values[icons[i]]; };
     search(0); assert.equal(found.size, 1, JSON.stringify(v)); return options.filter((o) => found.has(o));
   },
-  spatial_rotate({ visual: v, options }) {
-    const grid = (s) => s.split('|').map((r) => [...r]), str = (g) => g.map((r) => r.join('')).join('|'), quarter = (g) => g[0].map((_, x) => g.map((r) => r[x]).reverse()), mirrored = (g) => g.map((r) => [...r].reverse());
-    const g = grid(v.shape), turns = [g, quarter(g), quarter(quarter(g)), quarter(quarter(quarter(g)))], eight = [...turns, ...turns.map(mirrored)].map(str); assert.equal(new Set(eight).size, 8, `${v.shape} is symmetrical`);
-    const good = v.mirror ? [str(mirrored(g))] : turns.slice(1).map(str); assert(options.every((o) => eight.includes(o.slice(5)))); if (!v.mirror) assert(!options.includes(`grid:${v.shape}`)); return options.filter((o) => good.includes(o.slice(5)));
+  spatial_rotate({ visual: v, options, year, slot }) {
+    const { turns, flips } = views(v.shape), start = v.mirror === 'flat' ? [flips[2]] : v.mirror ? [flips[0]] : [turns[0]], from = views(start[0]).turns, tiny = v.shape.length === 2;
+    if (!tiny) assert.equal(new Set([...turns, ...flips]).size, 8, `${v.shape} is symmetrical`);
+    assert(options.every((o) => [...turns, ...flips].includes(o.slice(5))));
+    const good = v.turn ? [from[v.turn]] : v.mirror ? start : turns.slice(1); return options.filter((o) => good.includes(o.slice(5)));
   },
   odd_one_out({ prompt, options }) {
-    const times = +(/the (\d+) times/.exec(prompt) || [])[1], prime = (n) => n > 1 && ![2, 3, 5, 7].some((k) => n % k === 0 && n !== k), folds = ['isosceles', 'square', 'kite', 'hexagon', 'arrowhead', 'rectangle'], spins = ['parallelogram', 'square', 'hexagon', 'rhombus', 'rectangle', 'octagon'];
-    const look = (o) => { const [kind, a] = o.split(':'); if (kind === 'poly') return +a; if (kind === 'dots') { const d = a.split(','); assert.equal(new Set(d).size, d.length); return d.length; } if (kind === 'frac') { const [n, d] = a.split('/'); return n / d; } if (kind === 'shape') return (/mirror/.test(prompt) ? folds : spins).includes(a); if (times) return a % times === 0; if (/prime/.test(prompt)) return prime(+a); if (/square num/.test(prompt)) return Number.isInteger(Math.sqrt(a)); return a % 2; };
-    const seen = options.map(look), counts = seen.map((x) => seen.filter((y) => y === x).length); assert.deepEqual([...counts].sort(), [1, 3, 3, 3], `${prompt} ${options}`); return options.filter((_, i) => counts[i] === 1);
+    const clue = prompt.replace(' Which one is the odd one out?', ''), look = LOOK[clue]; assert(look, prompt);
+    const seen = options.map((o) => { const [, a, b] = o.split(':'); return look(a, b); }), counts = seen.map((x) => seen.filter((y) => y === x).length); assert.deepEqual([...counts].sort(), [1, 3, 3, 3], `${prompt} ${options}`); return options.filter((_, i) => counts[i] === 1);
   },
+};
+// The 4 turns of a shape, and the 4 turns of its mirror picture. The third flip is the one a mirror lying flat makes.
+const views = (shape) => { const str = (g) => g.map((r) => r.join('')).join('|'), quarter = (g) => g[0].map((_, x) => g.map((r) => r[x]).reverse()), four = (g) => { const all = [g]; while (all.length < 4) all.push(quarter(all.at(-1))); return all.map(str); }, g = shape.split('|').map((r) => [...r]); return { turns: four(g), flips: four(g.map((r) => [...r].reverse())) }; };
+// What a child sees after each clue in an odd one out.
+const AXES = { isosceles: 1, kite: 1, arrowhead: 1, trapezium: 1, rectangle: 2, rhombus: 2, square: 4, hexagon: 6, octagon: 8, parallelogram: 0, scalene: 0 }, SPINS = ['parallelogram', 'square', 'hexagon', 'rhombus', 'rectangle', 'octagon'], digits = (a) => [...a].reduce((n, d) => n + +d, 0), size = (a) => { const all = a.split(','); assert.equal(new Set(all).size, all.length); return all.length; };
+const LOOK = {
+  'Count the corners.': (a) => +a, 'Count the dots.': size, 'Look at the blocks in twos.': (a) => a % 2, 'Look at the groups on each card.': (a) => new Set(a.split(',')).size === 1, 'Look for mirror lines.': (a) => AXES[a] > 0, 'Count the mirror lines.': (a) => AXES[a],
+  'Look at how much is shaded.': (a) => { const [n, d] = a.split('/'); return n / d; }, 'Add up the digits of each number.': digits, 'Check two things: odd or even, and the digit total.': (a) => `${a % 2} ${digits(a)}`, 'Turn each shape halfway round. Does it look the same?': (a) => SPINS.includes(a),
+  'Count the dots and the lines, then compare them.': (a, b) => { const lines = b.split(',').map((x) => x.split('-').map(Number)); assert(size(b) >= a - 1 && lines.every(([p, q]) => p !== q && p < a && q < a)); return Math.sign(lines.length - a) * (Math.abs(lines.length - a) === 1 ? 1 : 0) || lines.length - a; },
 };
 describe('Only one option is right', () => {
   for (const year of YEARS) test(`Year ${year}`, () => { for (const slot of SLOTS) for (let i = 0; i < 1500; i++) { const p = generateLogicPuzzle(year, slot); assertValidPuzzle(p); assert.deepEqual(right[p.domain](p), [p.answer], JSON.stringify(p)); assert.deepEqual(JSON.parse(JSON.stringify(p)), p); } });
+});
+
+// ---- Tabassum's rules for each age group ----
+const many = (year, slot, domain, n = 1500) => Array.from({ length: n }, () => generateLogicPuzzle(year, slot)).filter((p) => p.domain === domain), each = (domain, check) => { for (const year of YEARS) for (const slot of SLOTS) { const list = many(year, slot, domain); assert(list.length > 100); list.forEach((p) => check(p, Math.floor((year - 1) / 3), slot === 'final')); } };
+describe('Each puzzle fits its age group', () => {
+  test('an odd one out is never a times table or a square number in disguise', () => each('odd_one_out', (p) => {
+    assert.doesNotMatch(`${p.prompt} ${p.explanation}`, /times table|\btimes\b|multipl|×|square number|prime|divi/i);
+    if (!p.options[0].startsWith('num:')) return;
+    const other = +p.answer.slice(4), same = p.options.filter((o) => o !== p.answer).map((o) => +o.slice(4));
+    for (let t = 3; t <= 12; t++) assert(!(same.every((n) => n % t === 0) && other % t), `${p.options} hides the ${t} times table`);
+    assert(!same.every((n) => Number.isInteger(Math.sqrt(n))), `${p.options} hides square numbers`);
+  }));
+  test('every turned or flipped shape has one gold square to follow, and the mirror line is given', () => each('spatial_rotate', (p, stage, final) => {
+    for (const s of [p.visual.shape, ...p.options.map((o) => o.slice(5))]) assert.equal(s.split('O').length, 2, s);
+    const { turns } = views(p.visual.shape), wrong = p.options.filter((o) => o !== p.answer).map((o) => o.slice(5)), spun = wrong.filter((o) => turns.includes(o)).length, tiles = p.visual.shape.replace(/[.|]/g, '').length;
+    if (stage === 0) assert(p.visual.mirror && !p.visual.turn && tiles <= 3); else assert(tiles >= 4);
+    if (stage === 1) assert(!p.visual.mirror && (final ? p.visual.turn && spun === 1 : spun === 0));
+    if (stage === 2) { assert.equal(spun, 2); assert(p.visual.turn && !!p.visual.mirror === final); }
+    if (/mirror/.test(p.prompt)) assert(p.visual.mirror); if (/ turn /.test(p.prompt) || / turn\./.test(p.prompt)) assert(p.visual.turn);
+  }));
+  test('grids go from dots and blocks, to a rule each way, to rules in two parts', () => each('matrix', (p, stage) => { assert.equal(p.visual.look === 'numbers', stage > 0); assert.equal(p.visual.cells.length, stage ? 9 : 4); if (stage === 1) assert.match(p.prompt, /across and one rule going down/); }));
+  test('scales have 1 shape, then 2, then up to 3, and the last puzzle is never easier', () => each('balance_scale', (p, stage, final) => { const shapes = new Set(p.visual.lines.flatMap((l) => l.left.map((x) => x[0])).filter((x) => typeof x === 'string')).size; assert.equal(shapes, stage === 2 && final ? 3 : Math.min(stage + 1, 2)); if (stage === 0) assert.equal(p.visual.lines[0].left.length, final ? 2 : 1); }));
+  test('each explanation is one short sentence', () => { for (const d of EXPECTED_DOMAINS) each(d, (p) => { assert(p.explanation.trim()); assert.match(p.explanation, /^[^.!?]+\.$/); }); });
 });

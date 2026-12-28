@@ -132,7 +132,7 @@
   // The hint bulb. S.usedHint lists the questions it was opened on, and the score takes 2 XP off for each. Pit Stops earn no XP, so it is free there.
   const hintCosts = () => Accounts.earning && !S.pit && !inDetour();
   const inDetour = () => !!S.detour?.main;
-  // The brain puzzles (logic-card.js) come halfway and at the end. They sit beside the round in S.brain, so they never touch S.qs or S.marks. Races, Pit Stops and detours have none.
+  // The brain puzzles (logic-card.js) come halfway and at the end. They sit beside the round in S.brain, so they never touch S.qs or S.marks. Races, Pit Stops and detours have none, and nor does any round while the puzzles are switched off.
   const inPuzzle = () => !!S.brain?.puzzle;
   const drawBoard = () => {
     if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = ''; return; }
@@ -207,7 +207,7 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
-  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Brain.fresh(), began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
+  const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
   const startPit = () => {
     const qs = PitStop.begin(); if (!qs) return go('home');

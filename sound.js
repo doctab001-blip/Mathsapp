@@ -72,32 +72,50 @@
   const device = { read, hush };
   // "Emma", a free open voice that api/voice.py runs on our own website. It gets the words being read and nothing else.
   // The device reads instead when there is no internet, when Emma is slow, or when the month's free allowance is used up.
-  const WAIT = 7000, MOST = 400, kept = new Map();
-  let ask = 0, playing, asking;
-  const quiet = () => { ask++; asking?.abort(); asking = null; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
+  const WAIT = 3000, MOST = 400, kept = new Map(), usable = (text) => text && text.length <= MOST && window.MathsConfig?.voiceUrl && navigator.onLine !== false;
+  // Asks for a reading once, and keeps it. It goes on after the child has moved away or the device has read, so it is ready the next time.
+  const fetched = (text) => {
+    if (kept.has(text)) return kept.get(text);
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 20000);
+    const got = fetch(`${window.MathsConfig.voiceUrl}?text=${encodeURIComponent(text)}`, { signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then((answer) => { if (!answer.ok) throw new Error('no voice'); return answer.arrayBuffer(); }).finally(() => clearTimeout(late));
+    kept.set(text, got); if (kept.size > 20) kept.delete(kept.keys().next().value);
+    got.catch(() => { kept.delete(text); unheard = ENOUGH; });
+    return got;
+  };
+  // Making a reading takes a few seconds, so for a child who uses the voice the question on the screen and the next one are made before the tap.
+  // After 4 in a row that nobody listened to, it stops until the next tap, to save the free allowance.
+  const ENOUGH = 4, USES = 'hopscotch-maths-listens';
+  let uses = false, unheard = 0, lap = 0;
+  try { uses = !!localStorage.getItem(USES); } catch {}
+  const listens = (yes) => { if (yes === uses) return; uses = yes; try { if (yes) localStorage.setItem(USES, '1'); else localStorage.removeItem(USES); } catch {} };
+  const ready = async (list, year) => {
+    const mine = ++lap;
+    for (const s of list) {
+      const text = s && words(s, year);
+      if (mine !== lap || !uses || unheard >= ENOUGH || !usable(text)) return;
+      if (!kept.has(text) && ++unheard >= ENOUGH) listens(false);
+      try { await fetched(text); } catch { return; }
+    }
+  };
+  let ask = 0, playing;
+  const quiet = () => { ask++; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
   const readAloud = async (s, year) => {
-    const text = words(s, year), url = window.MathsConfig?.voiceUrl;
-    quiet();
+    const text = words(s, year);
+    quiet(); listens(true); unheard = 0;
     const mine = ask;
-    if (!url || navigator.onLine === false || text.length > MOST) return device.read(text);
+    if (!usable(text)) return device.read(text);
+    let late;
     try {
       // The sound must be opened during the tap itself, or iPhones keep it silent.
       ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       if (canRead) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-      let sound = kept.get(text);
-      if (!sound) {
-        asking = new AbortController(); const late = setTimeout(() => asking?.abort(), WAIT);
-        try {
-          const answer = await fetch(`${url}?text=${encodeURIComponent(text)}`, { signal: asking.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-          if (!answer.ok) throw new Error('no voice');
-          sound = await ctx.decodeAudioData(await answer.arrayBuffer());
-        } finally { clearTimeout(late); }
-        kept.set(text, sound); if (kept.size > 20) kept.delete(kept.keys().next().value);
-      }
+      const mp3 = await Promise.race([fetched(text), new Promise((_, no) => { late = setTimeout(() => no(new Error('too slow')), WAIT); })]);
+      const sound = await ctx.decodeAudioData(mp3.slice(0));
       if (mine !== ask) return;
       playing = ctx.createBufferSource(); playing.buffer = sound; playing.connect(ctx.destination); playing.start();
-    } catch { if (mine === ask) return device.read(text); }
+    } catch { if (mine === ask) return device.read(text); } finally { clearTimeout(late); }
   };
-  window.Sound = { play, read: readAloud, hush: quiet, words, best, canRead, device };
+  window.Sound = { play, read: readAloud, ready, hush: quiet, words, best, canRead, device };
 })();

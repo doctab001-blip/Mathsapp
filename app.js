@@ -137,10 +137,11 @@
   const inPuzzle = () => !!S.brain?.puzzle;
   const drawBoard = () => {
     if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = ''; return; }
-    if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); return; }
+    if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); Sound.ready([S.brain.puzzle.prompt], S.year); return; }
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
     $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q);
+    Sound.ready([q.prompt, S.qs[S.i + 1]?.prompt], S.year);
   };
 
   // Up to 12 questions get a stone each. Longer rounds get a bar with a star at each quarter.
@@ -348,7 +349,7 @@
 
   const tapLesson = (what) => {
     if (what === 'say') return Sound.read(ShortLessons.words(S.lesson), S.year);
-    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
+    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); Sound.ready([ShortLessons.words(S.lesson)], S.year); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
     if (focus) { $(focus).focus({ preventScroll: true }); near($('.lrow')); }
   };
   app.addEventListener('click', (e) => {

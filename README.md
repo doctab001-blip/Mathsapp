@@ -44,6 +44,7 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/lessons.js` solves the question in every Short Lesson again, checks each sum in its words, and checks that all 90 topics have a lesson. `node tests/lesson-play.js` goes through every lesson in a browser at six sizes, with accounts off. Add a folder at the end to save pictures.
 - `node --test tests/voice.js` checks which voice reads aloud on the website and in the phone apps, with made-up lists of voices. GitHub runs it too.
 - `node tests/back.js` checks the browser's Back and Forward buttons on every kind of screen, with accounts off.
+- `node tests/native-back.js` checks the Back button of the Android app, with the device’s own parts replaced by pretend ones.
 - `node tests/hints.js` makes a hint for thousands of questions and checks that each is short and complete.
 - `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
 - After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

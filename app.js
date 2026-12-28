@@ -89,7 +89,7 @@
       <div class="now"><h1 class="tab">${S.pit ? 'Pit Stop' : S.mix ? 'Daily 10-Min Mix' : `Year ${S.year} · ${maths(t.name)}`}</h1>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.mix ? '<p class="against" id="from"></p>' : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
-      <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
+      <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div><div id="howbox"></div></div>
       <div class="foot"><span id="mute">${muteButton()}</span></div>`;
   };
 
@@ -135,12 +135,22 @@
   const inDetour = () => !!S.detour?.main;
   // The brain puzzles (logic-card.js) come halfway and at the end. They sit beside the round in S.brain, so they never touch S.qs or S.marks. Races, Pit Stops and detours have none, and nor does any round while the puzzles are switched off.
   const inPuzzle = () => !!S.brain?.puzzle;
+  // The explanation from the Short Lesson for this kind of question. It opens by itself after two wrong tries, or from the button at any time.
+  // Races have neither, so both riders get the same help. Opening it before the first try counts as a hint.
+  const canExplain = (q) => !S.race && ShortLessons.explains(q.topic || S.topic, q.skill);
+  const explaining = (q) => canExplain(q) && (S.how ?? (S.phase === 'done' && S.marks[S.i] === 'miss'));
+  const howButton = (q) => (canExplain(q) ? `<button class="chip howto" data-how="open" aria-expanded="${!!explaining(q)}" ${S.phase === 'ask' && hintCosts() && !S.usedHint.includes(S.i) ? 'aria-label="Show me how. It takes 2 XP off"' : ''}>${QuickLaunch.book}<span>Show me how</span></button>` : '');
+  const tapHow = (what) => {
+    const q = S.qs[S.i], topic = q.topic || S.topic; if (what === 'say') return Sound.read(ShortLessons.explainWords(topic, q.skill), S.year);
+    S.how = !explaining(q); if (S.how && S.phase === 'ask' && !S.usedHint.includes(S.i)) S.usedHint.push(S.i);
+    drawBoard(); if (S.how) { $('#how h3').focus({ preventScroll: true }); $('#how').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); } else $('.howto').focus({ preventScroll: true });
+  };
   const drawBoard = () => {
-    if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = ''; return; }
-    if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); Sound.ready([S.brain.puzzle.prompt], S.year); return; }
+    if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = $('#howbox').innerHTML = ''; return; }
+    if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); $('#howbox').innerHTML = ''; Sound.ready([S.brain.puzzle.prompt], S.year); return; }
     const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
-    $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
-    $('#say').innerHTML = feedback(q);
+    $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}${howButton(q)}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
+    $('#say').innerHTML = feedback(q); $('#howbox').innerHTML = explaining(q) ? ShortLessons.explain(q.topic || S.topic, q.skill, maths) : '';
     Sound.ready([q.prompt, S.qs[S.i + 1]?.prompt], S.year);
   };
 
@@ -269,7 +279,7 @@
     if (right) { S.marks[S.i] = first ? 'star' : 'ok'; S.phase = 'done'; }
     // With two choices, a second try would give the answer away.
     else if (first && !(q.options && q.options.length === 2)) { S.phase = 'retry'; S.wrong.push(given); }
-    else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; }
+    else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; S.how = undefined; }
     if (first) Progress.answered(q.topic || S.topic, q.skill, right);
     if (first && q.pair) Trainer.note(q.pair, right, Date.now() - S.asked);
     if (first && q.item) PitStop.answered(q, right);
@@ -280,7 +290,8 @@
     Sound.play(right ? 'right' : 'miss');
     if (right) confetti(26, $('.opts .yes') || $('.entry'));
     (S.phase === 'done' ? $('[data-next]') : $('#board h2')).focus({ preventScroll: true });
-    near($('#say').firstElementChild);
+    // The explanation opens under the feedback, so both go to the top of the screen.
+    if ($('#how')) $('#say').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); else near($('#say').firstElementChild);
   };
   const key = (k) => {
     const q = S.qs[S.i];
@@ -291,7 +302,7 @@
     document.getElementById('entry').textContent = S.entry;
   };
   // The Smart Detour (smart-detour.js). Its 3 questions take the place of the round's, which waits in S.detour.main. Races and Pit Stops have none.
-  const detourBox = document.getElementById('detour'), READY = { phase: 'ask', wrong: [], entry: '', hint: false };
+  const detourBox = document.getElementById('detour'), READY = { phase: 'ask', wrong: [], entry: '', hint: false, how: undefined };
   const offerDetour = () => { SmartDetour.noteOffered(S.detour); detourBox.innerHTML = SmartDetour.modal(S.topic, buddy()); detourBox.showModal(); $$('h2').focus(); };
   const $$ = (s) => detourBox.querySelector(s);
   const redraw = () => { drawTrack(); drawBoard(); $('#board h2').focus({ preventScroll: true }); scrollTo(0, 0); };
@@ -312,7 +323,7 @@
     if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
     if (S.i < S.qs.length - 1) {
       const from = S.i++;
-      S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false; S.asked = Date.now();
+      S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false; S.how = undefined; S.asked = Date.now();
       drawTrack(from); drawBoard(); Sound.play('hop');
       $('#board h2').focus({ preventScroll: true });
       scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
@@ -349,7 +360,7 @@
 
   const tapLesson = (what) => {
     if (what === 'say') return Sound.read(ShortLessons.words(S.lesson), S.year);
-    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); Sound.ready([ShortLessons.words(S.lesson)], S.year); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
+    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); if (S.lesson.part >= 0) Sound.ready([ShortLessons.words(S.lesson)], S.year); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
     if (focus) { $(focus).focus({ preventScroll: true }); near($('.lrow')); }
   };
   app.addEventListener('click', (e) => {
@@ -357,7 +368,7 @@
     if (!b) return;
     const d = b.dataset;
     if (e.detail && 'key' in d) b.blur();
-    if (!('say' in d) && !('key' in d) && !('hint' in d)) Sound.hush();
+    if (!('say' in d) && !('key' in d) && !('hint' in d) && d.how !== 'say') Sound.hush();
     if (inside()?.click(b, e.detail > 0) || (S.view === 'progress' && ParentProgress.click(b)) || (S.view === 'mix' && DailyMix.click(b))) return;
     if (d.year) go('topics', { year: +d.year });
     else if ('home' in d) leave('Stop this round?', 'Back to years', () => go('home'));
@@ -374,6 +385,7 @@
     else if ('next' in d) next();
     else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
+    else if (d.how) tapHow(d.how);
     else if ('pit' in d) startPit();
     else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[S.i]).prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }

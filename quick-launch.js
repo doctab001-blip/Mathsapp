@@ -34,5 +34,5 @@
   };
   const lesson = (topic) => (window.ShortLessons?.has(topic) ? `<button class="chip lesson" data-go="#/lesson/${topic}">${ICON.book}<span>Short Lesson</span></button>` : '');
 
-  window.QuickLaunch = { startingCheck, pills, strip, lesson };
+  window.QuickLaunch = { startingCheck, pills, strip, lesson, book: ICON.book };
 })();

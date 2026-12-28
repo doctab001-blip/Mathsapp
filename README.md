@@ -8,6 +8,7 @@ Open `index.html` in a browser. There is no build step.
 - `questions/core.js`: builds a round and marks answers.
 - `pictures.js` and `icons.js`: the question pictures and the 90 topic pictures. `mascots/`: the buddies, and for each stage the scene (`-scene`), the lower corners (`-foot-l`, `-foot-r`) and the buddy behind the topic cards (`-peek`).
 - `app.js` and `style.css`: the screens. `progress.js` keeps stars, streak and skill accuracy. `sound.js` plays sounds and reads questions aloud.
+- `api/voice.py`: "Emma", the read-aloud voice. It is Kokoro, a free open voice, and runs inside Vercel's free plan. `api/_voice/get.sh` fetches it while the site is built. Migration 014 limits its processor time, and after that the device's own voice reads. To stop it everywhere, run `supabase/switches/voice-off.sql`.
 - `accounts.js` and `accounts.css`: sign-in, children's profiles, leaderboard, streak calendar, notices and reminder settings. `cloud.js` talks to Supabase. `config.js` holds the project's public addresses. With an empty `supabaseUrl`, accounts are off.
 - `hint-bulb.js`: the gold hint bulb on the question card and its drawings. `pit-stop.js`: the Pit Stop, which brings missed questions back a day later. `pit-stop.css`: the look of both. Their types are in `types/repair-garage.ts`.
 - `smart-detour.js` and `smart-detour.css`: the Smart Detour, 3 easier questions offered after 2 misses in a row. `questions/detours.js` says which easier topic helps with each topic. The types are in `types/smart-detour.ts`.
@@ -20,7 +21,7 @@ Open `index.html` in a browser. There is no build step.
 - `quick-launch.js` and `quick-launch.css`: the home page's extra pills and Today's Quick Launch.
 - `short-lessons.js` and `short-lessons.css`: the Short Lesson for each topic, at `#/lesson/<topic id>`. The words are in `questions/lessons-1-3.js`, `lessons-4-6.js` and `lessons-7-9.js`. A lesson gives no stars or XP and saves nothing.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
-- `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
+- `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too. The build moves them into a folder called `site`, so nothing in `api` can be downloaded.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
 - `demo/`: the app with a pretend server, for trying accounts without Supabase.
 - `brand/`: the MathsRide logo with a clear background (`mathsride.webp`) and the browser tab picture.
@@ -42,7 +43,7 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/fluency.js` checks the tables of migration 011. `node tests/trainer.js` plays the trainer, and `node tests/wave1-pages.js` plays the Starting Check and the parent progress page. All need the same local Supabase. `node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js` checks their sums, and GitHub runs that too.
 - `node --test tests/daily-mix.js` checks what goes into a Daily Mix, and GitHub runs it too. `node tests/daily-mix-play.js` plays it and checks what is saved, with the same local Supabase. `node tests/home.js` checks the home page's buttons, with a pretend server.
 - `node tests/lessons.js` solves the question in every Short Lesson again, checks each sum in its words, and checks that all 90 topics have a lesson. `node tests/lesson-play.js` goes through every lesson in a browser at six sizes, with accounts off. Add a folder at the end to save pictures.
-- `node --test tests/voice.js` checks which voice reads aloud on the website and in the phone apps, with made-up lists of voices. GitHub runs it too.
+- `node --test tests/voice.js` checks which voice reads aloud on the website and in the phone apps, with made-up lists of voices. GitHub runs it too. It also checks how maths is put into words, and that the device reads when Emma cannot.
 - `node tests/back.js` checks the browser's Back and Forward buttons on every kind of screen, with accounts off.
 - `node tests/native-back.js` checks the Back button of the Android app, with the device’s own parts replaced by pretend ones.
 - `node tests/hints.js` makes a hint for thousands of questions and checks that each is short and complete.

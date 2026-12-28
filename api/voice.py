@@ -1,0 +1,97 @@
+# GET /api/voice?text=...: reads a short text aloud with "Emma", a free open voice (Kokoro, Apache 2.0), and sends back an MP3.
+#
+# It runs inside Vercel's free plan. Going over that plan's processor time would stop our other functions for up to 30 days,
+# so every reading first asks the database for room (migration 014). When there is none, or the database does not answer,
+# this says 503 and the app reads with the device's own voice. It keeps no text and learns nothing about the child.
+import json, os, re, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import parse_qs, urlsplit
+
+# Public values, the same as in config.js. tests/voice.js checks that they match.
+SUPABASE_URL = 'https://tyiugvpbfswcweojxqhj.supabase.co'
+SUPABASE_KEY = 'sb_publishable_S4NgAVhSvWESVtPavXd2ig_tAcHTHhA'
+
+# The website itself, and the iPhone and Android apps, which load their pages from the device.
+ORIGINS = {'https://mathsride.com', 'https://www.mathsride.com', 'capacitor://localhost', 'https://localhost'}
+MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
+MOST, TEXT = 400, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
+# Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
+# Measured on Vercel (19 letters took 1416, 51 took 2864, starting up about 2300), then rounded up.
+PER_READING, PER_LETTER, START = 700, 50, 4000
+
+lock, engine = threading.Lock(), None
+
+
+def load():
+    global engine
+    if engine is None:
+        import onnxruntime
+        from kokoro_onnx import Kokoro
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = os.cpu_count() or 1
+        session = onnxruntime.InferenceSession(os.path.join(MODEL, 'model.onnx'), options, providers=['CPUExecutionProvider'])
+        engine = Kokoro.from_session(session, os.path.join(MODEL, 'emma.bin'))
+    return engine
+
+
+def has_room(cost):
+    # Previews are behind a sign-in, and are how a new version is tried before its migration is live.
+    if os.environ.get('VERCEL_ENV') == 'preview':
+        return True
+    body = json.dumps({'p_cost': cost}).encode()
+    ask = urllib.request.Request(f'{SUPABASE_URL}/rest/v1/rpc/take_voice_time', body, {'apikey': SUPABASE_KEY, 'content-type': 'application/json'})
+    try:
+        with urllib.request.urlopen(ask, timeout=3) as answer:
+            return json.load(answer) is True
+    except Exception as problem:
+        print('take_voice_time failed', type(problem).__name__)
+        return False
+
+
+# The letter A in algebra, which the voice would otherwise read as the "a" in "a cat".
+LETTER_A = re.compile(r'\bA\b(?= ?(?:$|[.,?!:)(]|(?:add|minus|times|equals|squared|cubed|to the power|divided|over|is|the subject|[b-z])\b))')
+
+
+def speak(text):
+    import lameenc
+    import numpy
+    sound, rate = load().create(LETTER_A.sub('eh', text), voice='bf_emma', speed=0.92, lang='en-gb')
+    encoder = lameenc.Encoder()
+    encoder.set_bit_rate(48), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()
+    return bytes(encoder.encode((numpy.clip(sound, -1, 1) * 32767).astype('<i2').tobytes()) + encoder.flush())
+
+
+class handler(BaseHTTPRequestHandler):
+    def reply(self, status, body=b'', kind='text/plain', keep='no-store'):
+        origin = self.headers.get('origin', '')
+        self.send_response(status)
+        self.send_header('content-type', kind)
+        self.send_header('content-length', str(len(body)))
+        self.send_header('cache-control', keep)
+        self.send_header('vary', 'Origin')
+        if origin in ORIGINS:
+            self.send_header('access-control-allow-origin', origin)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        text = ' '.join(parse_qs(urlsplit(self.path).query).get('text', [''])[0].split())
+        if not text or len(text) > MOST or not TEXT.fullmatch(text):
+            return self.reply(400)
+        with lock:
+            first = engine is None
+            if not has_room(PER_READING + len(text) * PER_LETTER + (START if first else 0)):
+                return self.reply(503)
+            began = 0 if first else time.process_time()
+            try:
+                sound = speak(text)
+                # Real processor time, to check the three numbers above against. A first reading includes the starting up.
+                print(f'read {len(text)} letters in {round((time.process_time() - began) * 1000)} ms' + (', starting up' if first else ''))
+            except Exception as problem:
+                print('the voice failed', repr(problem))
+                return self.reply(500)
+        self.reply(200, sound, 'audio/mpeg', 'public, max-age=2592000, s-maxage=31536000, immutable')
+
+    # The words are not written to the log.
+    def log_message(self, *args):
+        pass

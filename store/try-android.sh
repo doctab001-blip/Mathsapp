@@ -14,7 +14,7 @@ adb shell input keyevent BACK; sleep 5
 adb exec-out screencap -p > shots/android-back.png
 adb shell input keyevent BACK; sleep 5
 adb exec-out screencap -p > shots/android-left.png
-! adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep com.frogstones.maths
+if adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep com.frogstones.maths; then echo 'Back did not leave the app from the home page'; exit 1; fi
 adb logcat -d > shots/android-log.txt
 adb shell pidof com.frogstones.maths
 ! grep -E 'FATAL EXCEPTION|Capacitor/Console.*(E|Error).*Uncaught' shots/android-log.txt

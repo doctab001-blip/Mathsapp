@@ -51,7 +51,7 @@
   // ---- Playing ----
   const question = () => run.qs[run.i], text = (q) => `${q.factorA} × ${q.factorB}`;
   const start = (mode) => {
-    if (Accounts.stopsPlay(mode)) return;
+    if (Accounts.stopsPlay('trainer', () => start(mode))) return;
     const qs = mode === 'weak_tables' ? M.buildWeakQuestions(weak()) : M.buildMtcRunQuestions(mode === 'sprint' ? 60 : 25); if (!qs.length) return;
     // Weak Tables has no clock, so its answers are saved as calm ones.
     result = null; last = Date.now(); clock = 0; run = { kind: mode, mode: mode === 'weak_tables' ? 'mtc_calm' : mode, qs, i: 0, phase: mode === 'mtc_check' || mode === 'sprint' ? 'rest' : 'ask', entry: '', at: 0, began: 0, told: null, attempts: [] };

@@ -143,6 +143,14 @@ const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { m
       // The link opens in the same browser.
       const q = await p.context().newPage(); await q.goto((await link(second)).replace(/redirect_to=[^&]*/, `redirect_to=${encodeURIComponent(url)}`)); console.log('   landed on', q.url().slice(0, 40)); if (q.url().startsWith(url)) { await q.locator('[data-form=kid]').waitFor(); await q.fill('[name=name]', 'Mia'); await q.locator('[data-form=kid] .btn').click(); await q.locator('.who', { hasText: 'Mia' }).waitFor(); await p.locator('[data-home],[data-topics]').first().waitFor(); }
       await p.context().close(); sql(`delete from auth.users where email = '${second}'`); step('after signing up the quiz starts at once, and the link can wait'); }
+    // What the child picked on a page with a round of its own starts by itself after signing in, too. Closing the box forgets it.
+    for (const [page2, tap, seen] of [['#/trainer', '[data-tt=start]', '#ttcount'], ['#/starting-check', '[data-sc=start]', '.unsure'], ['#/sats', '[data-sp=quick]', '#board h2'], ['#/daily-mix', '[data-mix=start]', '#track']]) {
+      const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000);
+      await p.addInitScript(() => { let c; Object.defineProperty(window, 'MathsConfig', { get: () => c, set: (v) => { c = { ...v, webSignUpFirst: true }; } }); });
+      await p.goto(url + page2); await p.locator(tap).first().click(); await p.locator('#accounts .row [data-acc=in]').click(); assert.equal(await p.locator(seen).count(), 0);
+      await p.fill('[name=email]', parent); await p.fill('[name=password]', 'better horse 11'); await p.locator('[data-form=in] .btn').click(); await p.locator(seen).first().waitFor(); assert.equal(await p.locator('dialog[open]').count(), 0); await p.context().close();
+    }
+    step('the trainer, the Starting Check, SATs Prep and the Daily Mix start by themselves after signing in');
     step('a quiz waits for sign-up on the web and Android, not on iPhone or with accounts off'); step('typing in a dialog leaves the question alone');
 
 

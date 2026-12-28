@@ -26,9 +26,9 @@
   // ---- Playing ----
   const top = (sel = 'h1') => { scrollTo(0, 0); $(sel)?.focus({ preventScroll: true }); };
   const begin = (r) => { result = null; run = r; last = Date.now(); clearInterval(timer); if (!r.quick) timer = setInterval(tick, 500); ui.render(); top('#board h2'); Sound.play('hop'); };
-  const start = (id) => { if (Accounts.stopsPlay('sats')) return; const qs = Q.paper(id); begin({ id, owner: who(), qs, i: 0, given: qs.map(() => null), spent: 0, clock: true, map: false }); save(); };
-  const quick = (id) => { if (Accounts.stopsPlay('sats')) return; const qs = Q.quick(id); begin({ id, quick: true, owner: who(), qs, i: 0, given: qs.map(() => null), told: false, hint: false }); };
-  const resume = () => { const r = mine().run; if (r && !Accounts.stopsPlay('sats')) begin({ ...r, owner: who(), map: false }); };
+  const start = (id) => { if (Accounts.stopsPlay('sats', () => start(id))) return; const qs = Q.paper(id); begin({ id, owner: who(), qs, i: 0, given: qs.map(() => null), spent: 0, clock: true, map: false }); save(); };
+  const quick = (id) => { if (Accounts.stopsPlay('sats', () => quick(id))) return; const qs = Q.quick(id); begin({ id, quick: true, owner: who(), qs, i: 0, given: qs.map(() => null), told: false, hint: false }); };
+  const resume = () => { const r = mine().run; if (r && !Accounts.stopsPlay('sats', resume)) begin({ ...r, owner: who(), map: false }); };
   const stop = () => { if (run) { time(); save(); } clearInterval(timer); run = null; result = null; };
 
   // What the child has given so far: text for a typed number, [whole, top, bottom] for a fraction, a list for "tap two".

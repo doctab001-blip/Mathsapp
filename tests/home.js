@@ -33,24 +33,27 @@ const look = () => {
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.addInitScript(({ pages, ios, out }) => {
       let n = 0; crypto.randomUUID = () => `id-${n++}`; // The same children after a reload.
-      for (const p of pages) window[p] = { has: () => true };
+      for (const p of pages) window[p] = { has: () => true }; // Pages that are already part of the app replace these.
       if (ios) window.Capacitor = { getPlatform: () => 'ios' };
       let c; Object.defineProperty(window, 'MathsConfig', { get: () => c, set: (v) => { c = { ...v, iphoneRaces: false }; if (out) { const old = v.cloud; c.cloud = async () => Object.assign(await old(), { watch(f) { f(null); } }); } } });
     }, { pages, ios, out });
     await page.goto(url); await page.evaluate(() => document.fonts.ready); await page.locator(out ? '.invite' : '.hubbar [data-hub=rewards]').waitFor(); return page;
   };
   try {
-    await Promise.all(SIZES.map(async ([w, h]) => { for (const [name, more] of [['all', {}], ['no-races', { ios: true }], ['now', { pages: [] }], ['wave-1', { pages: ['Trainer', 'StartingCheck'] }], ['signed-out', { out: true }]]) {
+    await Promise.all(SIZES.map(async ([w, h]) => { for (const [name, more] of [['all', {}], ['no-races', { ios: true }], ['now', { pages: [] }], ['signed-out', { out: true }]]) {
       const page = await open(w, h, more), r = await page.evaluate(look); faults += r.bad.length; console.log(`${w}x${h} ${name}: pills ${r.rows || 'none'}, years start at ${r.years}${r.bad.map((b) => `\n    ${b}`).join('')}`);
       if (OUT) await page.screenshot({ path: path.join(OUT, `${w}-${name}.png`) }); await page.context().close();
     } }));
     const n = (p, s) => p.locator(s).count(), now = await open(390, 844, { pages: [] });
-    assert.equal(await n(now, '.quick,[data-go],[data-calm]'), 0); assert.equal(await n(now, '.hubbar button'), 3); console.log('  ok  nothing new shows until its page exists');
-    const p = await open(390, 844), at = () => p.evaluate(() => location.hash);
+    const has = await now.evaluate((all) => all.filter((p) => window[p]), ALL), GO = { Trainer: ['#/trainer', '#/trainer/check?calm=0'], StartingCheck: ['#/starting-check'], DailyMix: ['#/daily-mix'], SatsPrep: ['#/sats'], ShortLessons: [] };
+    assert.deepEqual((await now.locator('[data-go]').evaluateAll((all) => all.map((b) => b.dataset.go))).sort(), has.flatMap((p) => GO[p]).sort()); console.log(`  ok  only pages that exist have a button: ${has.join(', ') || 'none yet'}`);
+    const p = await open(390, 844), at = () => p.evaluate(() => location.hash), home = async () => { await p.goto('about:blank'); await p.goto(url); await p.locator('.hubbar [data-hub=rewards]').waitFor(); };
+    // The address the button sets, noted before the page it opens changes it.
+    const opens = async (to) => { await p.evaluate(() => { window.went = null; addEventListener('hashchange', (e) => { window.went ??= new URL(e.newURL).hash; }, { capture: true }); }); await p.locator(`[data-go="${to}"]`).click(); await p.waitForFunction(() => window.went); assert.equal(await p.evaluate(() => window.went), to); await home(); };
     assert.equal(await n(p, '.hubbar button'), 5); assert.equal(await n(await open(390, 844, { ios: true }), '.hubbar button'), 4);
-    for (const to of ['#/starting-check', '#/trainer', '#/sats', '#/daily-mix', '#/trainer/check?calm=0']) { await p.locator(`[data-go="${to}"]`).click(); assert.equal(await at(), to); }
-    await p.locator('[data-calm]').click(); assert.equal(await p.locator('[data-calm]').getAttribute('aria-checked'), 'true'); await p.locator('.mtc small', { hasText: 'no timer' }).waitFor(); await p.locator('[data-go="#/trainer/check?calm=1"]').click(); assert.equal(await at(), '#/trainer/check?calm=1');
-    await p.goto(url); await p.locator('[data-calm][aria-checked=true]').waitFor(); console.log('  ok  each button opens its address, and Calm Mode is remembered');
+    for (const to of ['#/starting-check', '#/trainer', '#/sats', '#/daily-mix', '#/trainer/check?calm=0']) await opens(to);
+    await p.locator('[data-calm]').click(); assert.equal(await p.locator('[data-calm]').getAttribute('aria-checked'), 'true'); await p.locator('.mtc small', { hasText: 'no timer' }).waitFor(); await opens('#/trainer/check?calm=1');
+    await p.locator('[data-calm][aria-checked=true]').waitFor(); console.log('  ok  each button opens its address, and Calm Mode is remembered');
     await p.locator('[data-year="4"]').click(); assert.equal(await n(p, '.lesson'), 0); await p.locator('[data-topic="y4-tables"]').click(); const r = await p.evaluate(look); faults += r.bad.length; r.bad.forEach((b) => console.log('    ' + b)); if (OUT) await p.screenshot({ path: path.join(OUT, 'lesson.png') });
     await p.locator('.lesson').click(); assert.equal(await at(), '#/lesson/y4-tables'); console.log('  ok  Short Lesson shows inside a topic only');
     assert.deepEqual(errors, []);

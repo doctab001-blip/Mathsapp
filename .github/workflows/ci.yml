@@ -1,4 +1,4 @@
-# Quick checks on every pull request into main: the types, and the brain puzzles.
+# Quick checks on every pull request into main: the types, the brain puzzles and the times tables.
 name: MathsRide CI
 on:
   pull_request:
@@ -18,3 +18,5 @@ jobs:
         run: npx -y -p typescript@5 tsc -p .
       - name: Run logic puzzle tests
         run: node --test tests/logic-puzzles.js
+      - name: Run times tables tests
+        run: node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js

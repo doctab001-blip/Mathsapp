@@ -18,6 +18,15 @@
 !/logic-card.css
 !/quick-launch.js
 !/quick-launch.css
+!/mtc-generator.js
+!/trainer.js
+!/trainer.css
+!/outbox.js
+!/placement-check.js
+!/starting-check.js
+!/starting-check.css
+!/parent-progress.js
+!/parent-progress.css
 !/cloud.js
 !/config.js
 !/icons.js

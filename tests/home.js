@@ -7,6 +7,9 @@ const SIZES = [[320, 640], [360, 640], [390, 844], [640, 900], [744, 1133], [820
 const rider = `(() => { const old = MathsConfig.cloud; MathsConfig.cloud = async () => Object.assign(await old(), { rider: async () => ({ year_level: 4, total_stars: 0 }) }); })();`;
 const config = fs.readFileSync(path.join(root, 'demo/demo-cloud.js'), 'utf8').replace(/  addEventListener\('DOMContentLoaded'.*\n/, '') + rider;
 const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(/^\/$/, '/index.html'); if (f === '/config.js') return r.writeHead(200, { 'content-type': 'text/javascript' }).end(config); fs.readFile(path.join(root, path.normalize(f)), (e, d) => (e ? r.writeHead(f === '/favicon.ico' ? 204 : 404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'text/plain' }).end(d))); });
+// mathsride.com serves only what .vercelignore lists, and the phone apps only what store/make-www.js lists. A file missing there leaves a blank page.
+const files = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map((m) => m[1].split('/')[0]), site = fs.readFileSync(path.join(root, '.vercelignore'), 'utf8').split('\n'), apps = fs.readFileSync(path.join(root, 'store/make-www.js'), 'utf8');
+assert.deepEqual(files.filter((f) => !site.includes(`!/${f}`)), [], 'missing from .vercelignore'); assert.deepEqual(files.filter((f) => !apps.includes(`'${f}'`)), [], 'missing from store/make-www.js');
 const ALL = ['Trainer', 'StartingCheck', 'DailyMix', 'SatsPrep', 'ShortLessons'];
 
 const look = () => {

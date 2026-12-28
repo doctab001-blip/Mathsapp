@@ -15,7 +15,7 @@
   // scene is the picture at the top of the stage's card, foot the two corners at its lower edge, and peek the buddy behind the topic cards.
   const STAGES = [
     { id: 'frog', name: 'Hop the Frog', stageLabel: 'Foundation Stage', ico: UI.seed, w: 484, hopW: 222, peekW: 351, look: '--ink:#17776B;--edge:#8FDCC6;--pale:#DDF7F0;--fill:#35A590;--rest:#C3EBE2' },
-    { id: 'fox', name: 'Felix the Fox', stageLabel: 'Explorer Stage', ico: UI.rocket, w: 387, hopW: 178, peekW: 320, look: '--ink:#C2401F;--edge:#F9A58F;--pale:#FEE9DF;--fill:#F0835F;--rest:#FBD3C6' },
+    { id: 'fox', name: 'Felix the Fox', stageLabel: 'Explorer Stage', ico: UI.rocket, w: 387, hopW: 178, peekW: 320, look: '--ink:#BA3C1C;--edge:#F9A58F;--pale:#FEE9DF;--fill:#F0835F;--rest:#FBD3C6' },
     { id: 'owl', name: 'Ollie the Owl', stageLabel: 'Mastery Stage', ico: UI.star, w: 471, hopW: 216, peekW: 384, look: '--ink:#2C4397;--edge:#93AEEC;--pale:#E4EDFE;--fill:#5B74D2;--rest:#CBD9F6' },
   ].map((m) => ({ ...m, image: `mascots/${m.id}.webp`, hop: `mascots/${m.id}-hop.webp`, face: `mascots/${m.id}-face.webp`, scene: `mascots/${m.id}-scene.webp`, peek: `mascots/${m.id}-peek.webp`, foot: (side) => `<img class="foot-${side}" src="mascots/${m.id}-foot-${side}.webp" width="242" height="168" alt="">` }));
   const getStageMascot = (year) => STAGES[Math.floor((year - 1) / 3)];
@@ -86,7 +86,7 @@
   const play = () => {
     const t = topicOf();
     return `<div class="top play"><div class="l"><button class="chip" data-topics aria-label="Back to topics">${UI.back}<span>Back<span class="wide"> to Topics</span></span></button>${brand}</div>
-      <div class="now"><span class="tab">${S.pit ? 'Pit Stop' : S.mix ? 'Daily 10-Min Mix' : `Year ${S.year} · ${maths(t.name)}`}</span>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.mix ? '<p class="against" id="from"></p>' : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
+      <div class="now"><h1 class="tab">${S.pit ? 'Pit Stop' : S.mix ? 'Daily 10-Min Mix' : `Year ${S.year} · ${maths(t.name)}`}</h1>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.mix ? '<p class="against" id="from"></p>' : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
@@ -205,31 +205,45 @@
   // These have their own addresses, so the back button and links work.
   const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', sats: '#/sats', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
   const openHub = (v) => { go(v, { year: v === 'sats' ? 6 : S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
-  const route = () => { if (routeLesson()) return; const want = HUB[S.view] || ''; if (location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  const address = () => (S.view === 'lesson' ? ShortLessons.address(S.topic) : HUB[S.view] || '');
+  // Every screen is a step in the browser's history, so Back goes to the screen before and never straight out of the app. Each step keeps what it needs to open its screen again.
+  // A round can't be opened again, so the next screen takes its step. The parents' progress page works the same way, because it asks for the PIN first.
+  const ONCE = ['play', 'progress'];
+  const step = () => { const { view, year, topic } = S; return ['play', 'end'].includes(view) ? { view: 'play' } : view === 'topics' ? { view, year } : ['picker', 'lesson'].includes(view) ? { view, year, topic } : { view }; };
+  const sameStep = (a, b) => !!a && a.view === b.view && a.year === b.year && a.topic === b.topic;
+  const route = () => {
+    const at = history.state, now = step(), hash = address(), url = hash || location.pathname + location.search, here = location.hash === hash || (!hash && !hubAt(location.hash) && !ShortLessons.at(location.hash));
+    if (here && sameStep(at, now) && !at.passing) return;
+    // A link has already made a step of its own, and it only needs its details.
+    try { history[(here && hash) || at?.passing || ONCE.includes(at?.view) ? 'replaceState' : 'pushState'](now, '', url); } catch {}
+  };
   // The screens with a round of their own.
   const inside = () => ({ trainer: Trainer, check: StartingCheck, sats: SatsPrep })[S.view];
+  // Back, forward, and links to an address. If a round would be lost, it stays on the screen while we ask, and then we take the step again.
+  let leaving = false;
   const follow = () => {
-    if (followLesson()) return;
-    const [address, query] = location.hash.split('?');
+    const [link, query] = location.hash.split('?');
     // Links in our emails and the home page's buttons open these. The address is cleared, so closing the dialog leaves it closed.
     const open = { '#/pit-stop': () => leave('Stop this round?', 'Start the Pit Stop', () => PitStop.open(() => { if (S.view !== 'play') startPit(); })), '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal(),
-      '#/parent-progress': () => leave('Stop this round?', 'See progress', () => { if (!Accounts.openProgress()) openGrown(); }), '#/trainer/check': () => leave('Stop this round?', 'Open the trainer', () => { openHub('trainer'); Trainer.start(/calm=1/.test(query) ? 'mtc_calm' : 'mtc_check'); }) }[address];
-    if (open) { try { history.replaceState(null, '', HUB[S.view] || location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); return; }
-    const v = hubAt(location.hash);
-    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check', sats: 'Open SATs Prep', mix: 'Open the Daily Mix' }[v], () => openHub(v)); }
-    else if (inside()?.running) { route(); leave('Stop this round?', 'Back to years', () => go('home')); }
-    else if (HUB[S.view]) go('home');
+      '#/parent-progress': () => leave('Stop this round?', 'See progress', () => { if (!Accounts.openProgress()) openGrown(); }), '#/trainer/check': () => leave('Stop this round?', 'Open the trainer', () => { openHub('trainer'); Trainer.start(/calm=1/.test(query) ? 'mtc_calm' : 'mtc_check'); }) }[link];
+    if (open) { try { history.replaceState({ ...step(), passing: true }, '', address() || location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); return; }
+    const lesson = ShortLessons.at(location.hash), hub = hubAt(location.hash), at = history.state;
+    let same, yes, then;
+    if (lesson) { same = S.view === 'lesson' && S.topic === lesson; yes = 'Open the lesson'; then = () => openLesson(lesson); }
+    else if (hub) { same = S.view === hub; yes = { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check', sats: 'Open SATs Prep', mix: 'Open the Daily Mix' }[hub]; then = () => openHub(hub); }
+    else {
+      const to = ['topics', 'picker'].includes(at?.view) ? at.view : 'home';
+      same = at ? sameStep(at, step()) : S.view === 'home'; yes = { home: 'Back to years', topics: 'Back to topics', picker: 'Back to the topic' }[to]; then = () => go(to, to === 'home' ? {} : { year: at.year, topic: at.topic });
+    }
+    if (same) return;
+    // The step of a round that is over, or of the parents' page: go past it.
+    if (!lesson && !hub && ONCE.includes(at?.view)) return history.back();
+    if (leaving) { leaving = false; return then(); }
+    if (!risky()) return leave('', '', then);
+    route(); leave('Stop this round?', yes, () => { leaving = true; history.back(); });
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
   const openLesson = (id) => go('lesson', { year: YEARS.find((y) => y.topics.some((t) => t.id === id)).year, topic: id, lesson: ShortLessons.fresh(id) });
-  // Lessons have an address too, with accounts on or off. True when the address was about a lesson.
-  const routeLesson = () => { const want = S.view === 'lesson' ? ShortLessons.address(S.topic) : ''; if (location.hash === want || !(want || ShortLessons.at(location.hash))) return !!want; try { history.pushState(null, '', want || HUB[S.view] || location.pathname + location.search); } catch {} return true; };
-  const followLesson = () => {
-    const id = ShortLessons.at(location.hash);
-    if (id) { if (S.view !== 'lesson' || S.topic !== id) leave('Stop this round?', 'Open the lesson', () => openLesson(id)); return true; }
-    if (S.view === 'lesson' && !location.hash) { go('picker'); return true; }
-    return false;
-  };
   const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
   const startPit = () => {
@@ -321,14 +335,15 @@
     const right = Brain.pick(S.brain, given); drawBoard(); Sound.play(right ? 'right' : 'hop'); if (right) confetti(26, $('.opts .yes'));
     $('[data-brain=next]').focus({ preventScroll: true }); near($('#say').firstElementChild);
   };
+  const risky = () => (inside() ? !!inside().running : S.view === 'play' && !!(S.marks.length || inDetour()) && !S.pit && S.brain?.puzzle?.slot !== 'final');
   // Leaving part way through loses the round, so check first. A Pit Stop keeps every answer, so it can stop at any time.
   const leave = (text, yes, then) => {
     // At the last puzzle all the maths is done, so the round is saved, not lost.
     if (S.view === 'play' && S.brain?.puzzle?.slot === 'final') { closePuzzle(); record(); return then(); }
-    if (inside() ? !inside().running : S.view !== 'play' || !(S.marks.length || inDetour()) || S.pit) return then();
+    if (!risky()) return then();
     document.getElementById('asktext').textContent = text;
     const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
-    ask.showModal();
+    if (!ask.open) ask.showModal();
   };
 
   const tapLesson = (what) => {
@@ -400,8 +415,8 @@
     if (saved?.v === 2 && saved.view) S = saved; show(); if (S.view === 'play' && S.detour?.state === 'detour_prompt') offerDetour();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ progress: () => { go('progress', { year: S.year || Accounts.boardYear() }); ParentProgress.open(); }, year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (level === 'mix') { if (S.view === 'mix') DailyMix.start(); } else if (['picker', 'lesson'].includes(S.view)) start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics', 'mix'].includes(S.view)) refresh(); } });
-    addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
+    Accounts.start({ progress: () => { go('progress', { year: S.year || Accounts.boardYear() }); ParentProgress.open(); }, year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (level.again) { if (S.view === level.view) level.again(); } else if (['picker', 'lesson'].includes(S.view)) start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics', 'mix'].includes(S.view)) refresh(); } });
+    try { history.replaceState(step(), '', location.href); } catch {} addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
   Trainer.ui({ render: () => { if (S.view === 'trainer') show(); }, confetti, buddy: (cls) => fullPic(buddy(), cls) });
   StartingCheck.ui({ render: () => { if (S.view === 'check') show(); }, confetti, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), buddyName: (year) => getStageMascot(year).name, openYear: (year) => go('topics', { year }), openTopic: (year, topic) => go('picker', { year, topic }) });

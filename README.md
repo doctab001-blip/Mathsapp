@@ -42,6 +42,7 @@ For one year only, add it at the end: `node tests/check.js 60 4` or `node tests/
 - `node tests/fluency.js` checks the tables of migration 011. `node tests/trainer.js` plays the trainer, and `node tests/wave1-pages.js` plays the Starting Check and the parent progress page. All need the same local Supabase. `node --test tests/mtc-generator.js tests/placement-check.js tests/parent-progress.js` checks their sums, and GitHub runs that too.
 - `node --test tests/daily-mix.js` checks what goes into a Daily Mix, and GitHub runs it too. `node tests/daily-mix-play.js` plays it and checks what is saved, with the same local Supabase. `node tests/home.js` checks the home page's buttons, with a pretend server.
 - `node tests/lessons.js` solves the question in every Short Lesson again, checks each sum in its words, and checks that all 90 topics have a lesson. `node tests/lesson-play.js` goes through every lesson in a browser at six sizes, with accounts off. Add a folder at the end to save pictures.
+- `node tests/back.js` checks the browser's Back and Forward buttons on every kind of screen, with accounts off.
 - `node tests/hints.js` makes a hint for thousands of questions and checks that each is short and complete.
 - `deno run -A --config supabase/functions/send-notifications/deno.json tests/notifications.ts` checks the reminder messages.
 - After adding a topic or changing how many questions a level has, add a migration that updates `private.topic_rounds`. `tests/cloud.js` fails until they match.

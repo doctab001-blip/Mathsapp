@@ -67,7 +67,7 @@
   const newPassword = () => open('Change your password', '<form data-form="password"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label><button class="btn teal">Save</button></form>');
 
   // ---- Signing in ----
-  // The level a child wanted when we asked for sign-up. It starts by itself once the grown-up is done.
+  // The level, or the page and what to start on it, that a child wanted when we asked for sign-up. It starts by itself once the grown-up is done.
   let wanted = null;
   const resume = () => { const level = wanted; wanted = null; if (level !== null) hooks.play(level); };
   const signIn = (mode = 'up') => {
@@ -194,10 +194,10 @@
 
   // ---- The bar on the home and topic screens ----
   const invite = () => pending() ? '<div class="invite"><span>Check your email to save your stars</span><button class="btn teal" data-acc="pending">Show me</button></div>' : signUpFirst ? '<div class="invite"><span>Sign up to start playing!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>' : `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
-  // Called when a child presses Play. While a family that is known on this device is still loading, they can play.
-  const stopsPlay = (level) => {
+  // Called when a child presses Play. Pages with a round of their own give their name and what to start again. While a family that is known on this device is still loading, they can play.
+  const stopsPlay = (level, again) => {
     if (!signUpFirst || kid || pending() || (!user && read(CACHE)?.kids?.length)) return false;
-    wanted = level;
+    wanted = again ? { view: level, again } : level;
     if (user) { busy(null, act.addFirst); return true; }
     const n = guestStars();
     open('Ask a grown-up to sign up', `<p>You need an account to play. It is free, and a grown-up makes it.</p>${n ? `<p>The ${many(n, 'star')} already on this device can move into it.</p>` : ''}<div class="row"><button class="btn teal" data-acc="up">Sign up</button><button class="btn quiet" data-acc="in">I have an account</button></div>`);

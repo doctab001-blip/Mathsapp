@@ -75,7 +75,7 @@
   const year = () => Progress.mixYear || Outbox.kid()?.year_group || ui.year() || 1;
   const pieces = () => { const y = year(), n = share(y, PitStop.due), weak = wanted(y, Progress, Math.random).some((w) => w.weak); return [[UI.star, n.topics, weak ? 'from your topics, tricky ones first' : 'from your topics'], [PitStop.WRENCH, n.pit, 'from your Pit Stop'], y < 2 ? [BOND, n.facts, 'number bond'] : [TIMES, n.facts, n.facts === 1 ? 'times table' : 'times tables']].filter((x) => x[1]); };
   const start = () => {
-    if (Accounts.stopsPlay('mix')) return;
+    if (Accounts.stopsPlay('mix', start)) return;
     const y = year(), pit = PitStop.begin(MAX_PIT) || [], qs = build({ year: y, progress: Progress, pit, weak: Trainer.weak(), fact: Trainer.fact });
     ui.play({ year: y, level: levelOf(qs), qs });
   };

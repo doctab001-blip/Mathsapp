@@ -7,7 +7,7 @@
   let ui = null, from = null, run = null, result = null;
   const topic = (id) => { for (const y of Maths.YEARS) for (const t of y.topics) if (t.id === id) return { ...t, year: y.year }; };
 
-  const start = () => { const year = from || ui.year(); if (Accounts.stopsPlay('check')) return; result = null; run = { level: year, choices: [], asked: new Set(), q: null }; ask(); };
+  const start = () => { const year = from || ui.year(); if (Accounts.stopsPlay('check', start)) return; result = null; run = { level: year, choices: [], asked: new Set(), q: null }; ask(); };
   const ask = () => { run.q = C.pickNextPlacementQuestion(run.level, run.asked); run.asked.add(run.q.id); ui.render(); scrollTo(0, 0); $('#board h2').focus({ preventScroll: true }); };
   const answer = (given) => {
     if (!run) return; const q = run.q, status = given === null ? 'unsure' : given === q.correctAnswer ? 'correct' : 'incorrect';

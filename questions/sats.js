@@ -10,7 +10,7 @@
 //   pair    the two right answers, when the child must tap two of the options
 (function (root) {
   const M = root.Maths, { gcd, lcm, tidy, comma, mixed, tap, num, choices, romanQ, plot, digital } = M.make;
-  const NAMES = ['Amira', 'Leo', 'Zara', 'Tom', 'Priya', 'Omar', 'Ella', 'Kofi', 'Maya', 'Sam', 'Yusuf', 'Grace'];
+  const NAMES = ['Amira', 'Leo', 'Zara', 'Tom', 'Priya', 'Nina', 'Ella', 'Kofi', 'Maya', 'Sam', 'Yusuf', 'Grace'];
   const pounds = (p) => `£${(p / 100).toFixed(2)}`, money = (prompt, p, more) => num(prompt, p / 100, { pre: '£', ...more, answer: p % 100 ? (p / 100).toFixed(2) : String(p / 100) });
   const mul = (a, b) => +(a * b).toFixed(6), add = (a, b) => +(a + b).toFixed(6);
   const proper = (r, dens) => { const d = r.pick(dens); return [r.that(1, d - 1, (n) => gcd(n, d) === 1), d]; };

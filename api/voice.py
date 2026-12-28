@@ -28,7 +28,9 @@ def load():
         import onnxruntime
         from kokoro_onnx import Kokoro
         options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = os.cpu_count() or 1
+        # Vercel gives us one processor. More threads would only wait for each other, and that waiting used a third of the time.
+        options.intra_op_num_threads = 1
+        options.add_session_config_entry('session.intra_op.allow_spinning', '0')
         session = onnxruntime.InferenceSession(os.path.join(MODEL, 'model.onnx'), options, providers=['CPUExecutionProvider'])
         engine = Kokoro.from_session(session, os.path.join(MODEL, 'emma.bin'))
     return engine

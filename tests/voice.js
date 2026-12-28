@@ -44,7 +44,7 @@ const emma = (answer, { online = true } = {}) => {
   const w = { speechSynthesis, SpeechSynthesisUtterance: function (text) { this.text = text; }, Progress: {}, navigator: { onLine: online }, MathsConfig: { voiceUrl: 'https://voice.test/api/voice' }, AbortController, setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout, encodeURIComponent,
     fetch: async (url, o) => { asked.push(decodeURIComponent(url.split('text=')[1])); return answer(o); },
     AudioContext: function () { return { resume() {}, decodeAudioData: async (b) => b, createBufferSource: () => { const n = { connect() {}, start: () => heard.push(n.buffer), stop: () => heard.push('stop') }; return n; } }; } };
-  w.window = w; vm.runInNewContext(file('sound.js'), w); return { read: w.Sound.read, hush: w.Sound.hush, asked, heard, said };
+  w.window = w; vm.runInNewContext(file('sound.js'), w); return { read: w.Sound.read, ready: w.Sound.ready, hush: w.Sound.hush, asked, heard, said };
 };
 const good = async () => ({ ok: true, arrayBuffer: async () => 'mp3' }), slow = ({ signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(new Error('stopped'))));
 test('Emma reads, and is asked only once for the same words', async () => {
@@ -58,6 +58,19 @@ test('the device reads when Emma cannot', async () => {
 });
 test('leaving the question stops a voice that has not started', async () => {
   const e = emma(slow), going = e.read('Hello', 3); e.hush(); await going; assert.deepEqual([e.heard, e.said], [[], []]);
+});
+test('the next readings are made before the tap, only for a child who uses the voice', async () => {
+  const e = emma(good); await e.ready(['One', 'Two'], 3); assert.deepEqual(e.asked, []);
+  await e.read('One', 3); await e.ready(['One', 'Two'], 3); assert.deepEqual(e.asked, ['One', 'Two']);
+  await e.read('Two', 3); assert.deepEqual([e.asked.length, e.heard.at(-1), e.said], [2, 'mp3', []]);
+  for (const n of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) await e.ready([n], 3);
+  assert.deepEqual(e.asked.slice(2), ['A1', 'A2', 'A3', 'A4']);
+  const off = emma(async () => ({ ok: false })); await off.read('One', 3); await off.ready(['Two', 'Three'], 3); assert.deepEqual(off.asked, ['One']);
+});
+test('a slow reading is kept for the next tap', async () => {
+  const e = emma(() => new Promise((yes) => setTimeout(() => yes({ ok: true, arrayBuffer: async () => 'mp3' }), 60)));
+  await e.read('Hello', 3); assert.deepEqual([e.said, e.heard], [['Hello'], []]);
+  await new Promise((f) => setTimeout(f, 60)); await e.read('Hello', 3); assert.deepEqual([e.asked, e.said, e.heard], [['Hello'], ['Hello'], ['mp3']]);
 });
 test('maths is said the way a teacher says it', () => {
   const say = (s, year = 6) => site([]).w.Sound.words(s, year);

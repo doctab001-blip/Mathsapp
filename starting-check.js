@@ -25,6 +25,7 @@
     <section class="card sum"><h2>Which school year are you in?</h2>${years(from || ui.year(), 'School year')}</section><div class="row"><button class="btn teal" data-sc="start">Start ${UI.next}</button><button class="btn quiet" data-home>Skip for now</button></div></div>`;
   const question = () => {
     const { q, choices } = run, n = choices.length, long = q.options.some((o) => o.length > 13);
+    Sound.ready([q.prompt], 9);
     return `<h1 class="ttname">Starting Check</h1><div class="ttinfo"><span class="count">Question ${n + 1}</span><span class="ttclock" aria-hidden="true"><i style="--p:${(n / C.MAX) * 100}%"></i></span></div>
       <div class="stage"><section class="board" id="board">${Sound.canRead ? `<div class="tools"><button class="chip read" data-sc="say">${UI.sound} Read question</button></div>` : ''}<h2 tabindex="-1" class="${q.prompt.length > 34 ? 'long' : 'mid'}">${ui.maths(q.prompt)}</h2>
       <div class="opts ${long ? 'words one' : ''}">${q.options.map((o, i) => `<button data-sc="opt" data-i="${i}"><span class="n">${i + 1}</span><span>${ui.maths(o)}</span></button>`).join('')}</div><button class="btn quiet unsure" data-sc="unsure">I’m not sure</button></section></div>`;

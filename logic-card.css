@@ -5,7 +5,7 @@
 .puzzle{display:grid;gap:14px;justify-items:center;width:100%}
 .puzzle .vis{--tall:230px}.puzzle .opts button:not(:disabled){cursor:pointer}.puzzle .opts button:disabled{opacity:.6}.puzzle .opts button.yes{opacity:1}.puzzle .opts:not(.pics) button{justify-content:center;padding-inline:46px}.puzzle .opts:not(.pics) .n{position:absolute;left:14px}
 /* Wide pictures keep clear of the option's number. */
-.puzzle .opts.pics svg.pic[style*="--w:150"]{max-width:calc(100% - 76px)}
+.puzzle .opts.pics svg.pic[style*="--w:150"]{margin-left:32px;max-width:calc(100% - 32px)}
 .skip{min-height:44px;min-width:88px;color:var(--soft);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .fb.aha{border-color:#F0C75E;background:#FFFDF4}.fb.aha .face{background:#FFF1C4}.fb.aha .face .ico{width:26px;height:26px}
 .brainsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;margin:0;padding:12px;border-color:#8CC9C2}

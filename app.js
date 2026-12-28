@@ -186,8 +186,9 @@
   };
 
   const hub = () => `${top('data-home', 'years', 'Years', streak())}${Riders.screen(S.view)}`;
+  const lesson = () => `${top(`data-topic="${S.topic}"`, 'the topic', 'Topic', muteIcon())}${ShortLessons.screen(S.lesson, { year: S.year, name: topicOf().name, maths, buddy: buddy() })}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub }[S.view]();
+    app.innerHTML = { home, topics, picker, lesson, play, end, board: hub, races: hub, rewards: hub }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
     if (HUB[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
@@ -196,8 +197,9 @@
   // These three have their own addresses, so the back button and links work.
   const HUB = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)));
   const openHub = (v) => go(v, { year: S.year || Accounts.boardYear() });
-  const route = () => { const want = HUB[S.view] || ''; if (Accounts.on && location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  const route = () => { if (routeLesson()) return; const want = HUB[S.view] || ''; if (Accounts.on && location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
   const follow = () => {
+    if (followLesson()) return;
     if (!Accounts.on) return;
     const v = hubAt(location.hash);
     if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards' }[v], () => openHub(v)); }
@@ -207,6 +209,15 @@
     if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
+  const openLesson = (id) => go('lesson', { year: YEARS.find((y) => y.topics.some((t) => t.id === id)).year, topic: id, lesson: ShortLessons.fresh(id) });
+  // Lessons have an address too, with accounts on or off. True when the address was about a lesson.
+  const routeLesson = () => { const want = S.view === 'lesson' ? ShortLessons.address(S.topic) : ''; if (location.hash === want || !(want || ShortLessons.at(location.hash))) return !!want; try { history.pushState(null, '', want || HUB[S.view] || location.pathname + location.search); } catch {} return true; };
+  const followLesson = () => {
+    const id = ShortLessons.at(location.hash);
+    if (id) { if (S.view !== 'lesson' || S.topic !== id) leave('Stop this round?', 'Open the lesson', () => openLesson(id)); return true; }
+    if (S.view === 'lesson' && !location.hash) { go('picker'); return true; }
+    return false;
+  };
   const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
   const startPit = () => {
@@ -305,6 +316,11 @@
     ask.showModal();
   };
 
+  const tapLesson = (what) => {
+    if (what === 'say') return Sound.read(ShortLessons.words(S.lesson), S.year);
+    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
+    if (focus) { $(focus).focus({ preventScroll: true }); near($('.lrow')); }
+  };
   app.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -313,6 +329,7 @@
     if (!('say' in d) && !('key' in d) && !('hint' in d)) Sound.hush();
     if (d.year) go('topics', { year: +d.year });
     else if ('home' in d) go('home');
+    else if (d.lesson) tapLesson(d.lesson);
     else if ('topics' in d) leave('Stop this round?', 'Back to topics', () => go('topics'));
     else if (d.topic) go('picker', { topic: d.topic });
     else if (d.length) { Progress.length = d.length; show(); $(`[data-length="${d.length}"]`).focus(); }
@@ -366,7 +383,7 @@
     if (saved?.v === 2 && saved.view) S = saved; show(); if (S.view === 'play' && S.detour?.state === 'detour_prompt') offerDetour();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (['picker', 'lesson'].includes(S.view)) start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
   const hot = window.claude?.hot;

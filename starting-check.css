@@ -1,0 +1,5 @@
+/* The Starting Check. It shares its bar and its card with the trainer. */
+.yearpick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}.yearpick button{min-height:50px;border:2px solid var(--line);border-radius:14px;background:#fff;font:600 21px/1 var(--head);color:var(--navy)}.yearpick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.unsure{width:100%;max-width:340px}.sc>p b{color:var(--navy)}
+.starters{display:grid;gap:10px}.starters button{display:flex;align-items:center;gap:14px;padding:8px 16px 8px 10px;border-radius:18px;color:var(--navy)}.starters button>svg:first-child{flex:none;width:64px;height:auto;border-radius:12px}.starters span{flex:1;display:grid}.starters b{font:600 19px/1.2 var(--head)}.starters small{font-size:15px;color:var(--soft)}
+@media(max-width:620px){.yearpick{grid-template-columns:repeat(5,minmax(0,1fr))}}

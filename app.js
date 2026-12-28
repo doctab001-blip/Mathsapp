@@ -69,7 +69,7 @@
 
   const SMALL = /^(and|to|the|of|by|with|in|two|x|y|n)$/;
   const capitals = (s) => s.split(' ').map((w, i) => (i && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
-  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${Accounts.strip()}
+  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${Accounts.strip()}${S.year >= 2 && S.year <= 6 ? Trainer.banner() : ''}
     <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>10 topics, all open. Pick any one!</p></div></div>
     <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
 
@@ -186,25 +186,32 @@
   };
 
   const hub = () => `${top('data-home', 'years', 'Years', streak())}${Riders.screen(S.view)}`;
+  const trainer = () => `${top('data-home', 'years', 'Years', muteIcon())}${Trainer.screen()}`;
+  const check = () => `${top('data-home', 'years', 'Years', muteIcon())}${StartingCheck.screen()}`;
+  const progress = () => `${top('data-home', 'years', 'Years', '')}${ParentProgress.screen()}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub }[S.view]();
+    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub, trainer, check, progress }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
-    if (HUB[S.view]) Riders.fill(S.view);
+    if (S.view === 'trainer') Trainer.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const go = (view, more = {}) => { S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
-  // These three have their own addresses, so the back button and links work.
-  const HUB = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)));
-  const openHub = (v) => go(v, { year: S.year || Accounts.boardYear() });
-  const route = () => { const want = HUB[S.view] || ''; if (Accounts.on && location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
+  // These have their own addresses, so the back button and links work.
+  const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
+  const openHub = (v) => { go(v, { year: S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
+  const route = () => { const want = HUB[S.view] || ''; if (location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
+  // The two screens with a round of their own.
+  const inside = () => ({ trainer: Trainer, check: StartingCheck })[S.view];
   const follow = () => {
-    if (!Accounts.on) return;
+    const [address, query] = location.hash.split('?');
+    // Links in our emails and the home page's buttons open these. The address is cleared, so closing the dialog leaves it closed.
+    const open = { '#/pit-stop': () => leave('Stop this round?', 'Start the Pit Stop', () => PitStop.open(() => { if (S.view !== 'play') startPit(); })), '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal(),
+      '#/parent-progress': () => leave('Stop this round?', 'See progress', () => { if (!Accounts.openProgress()) openGrown(); }), '#/trainer/check': () => leave('Stop this round?', 'Open the trainer', () => { openHub('trainer'); Trainer.start(/calm=1/.test(query) ? 'mtc_calm' : 'mtc_check'); }) }[address];
+    if (open) { try { history.replaceState(null, '', HUB[S.view] || location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); return; }
     const v = hubAt(location.hash);
-    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards' }[v], () => openHub(v)); }
+    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check' }[v], () => openHub(v)); }
+    else if (inside()?.running) { route(); leave('Stop this round?', 'Back to years', () => go('home')); }
     else if (HUB[S.view]) go('home');
-    // Links in our emails open these two. The address is cleared, so closing the dialog leaves it closed.
-    const open = { '#/pit-stop': () => leave('Stop this round?', 'Start the Pit Stop', () => PitStop.open(() => { if (S.view !== 'play') startPit(); })), '#/grown-ups': openGrown, '#/privacy': () => document.getElementById('privacy').showModal() }[location.hash];
-    if (open) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); }
   };
   const openGrown = () => { Accounts.settings(); grown.showModal(); };
   const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
@@ -251,7 +258,7 @@
   };
   // The Smart Detour (smart-detour.js). Its 3 questions take the place of the round's, which waits in S.detour.main. Races and Pit Stops have none.
   const detourBox = document.getElementById('detour'), READY = { phase: 'ask', wrong: [], entry: '', hint: false };
-  const offerDetour = () => { detourBox.innerHTML = SmartDetour.modal(S.topic, buddy()); detourBox.showModal(); $$('h2').focus(); };
+  const offerDetour = () => { SmartDetour.noteOffered(S.detour); detourBox.innerHTML = SmartDetour.modal(S.topic, buddy()); detourBox.showModal(); $$('h2').focus(); };
   const $$ = (s) => detourBox.querySelector(s);
   const redraw = () => { drawTrack(); drawBoard(); $('#board h2').focus({ preventScroll: true }); scrollTo(0, 0); };
   const takeDetour = () => {
@@ -265,7 +272,7 @@
   detourBox.addEventListener('click', (e) => { const d = e.target.closest('button')?.dataset.detour; if (d === 'say') return Sound.read($$('p').textContent, S.year); if (d) Sound.hush(); if (d === 'go') takeDetour(); if (d === 'skip') skipDetour(); });
 
   const next = () => {
-    if (S.detour?.state === 'detour_active' && SmartDetour.registerDetourAnswer(S.detour) === 'detour_complete') { redraw(); Sound.play('finish'); confetti(40); return; }
+    if (S.detour?.state === 'detour_active' && SmartDetour.registerDetourAnswer(S.detour) === 'detour_complete') { SmartDetour.noteDone(S.detour); redraw(); Sound.play('finish'); confetti(40); return; }
     // A puzzle comes first. Its Next button comes back here, and then the round goes on as usual.
     const slot = !inDetour() && Brain.slotAfter(S.brain, S.i, S.qs.length);
     if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
@@ -299,7 +306,7 @@
   const leave = (text, yes, then) => {
     // At the last puzzle all the maths is done, so the round is saved, not lost.
     if (S.view === 'play' && S.brain?.puzzle?.slot === 'final') { closePuzzle(); record(); return then(); }
-    if (S.view !== 'play' || !(S.marks.length || inDetour()) || S.pit) return then();
+    if (inside() ? !inside().running : S.view !== 'play' || !(S.marks.length || inDetour()) || S.pit) return then();
     document.getElementById('asktext').textContent = text;
     const b = document.getElementById('askyes'); b.textContent = yes; b.onclick = () => { ask.close(); then(); };
     ask.showModal();
@@ -311,8 +318,9 @@
     const d = b.dataset;
     if (e.detail && 'key' in d) b.blur();
     if (!('say' in d) && !('key' in d) && !('hint' in d)) Sound.hush();
+    if (inside()?.click(b, e.detail > 0) || (S.view === 'progress' && ParentProgress.click(b))) return;
     if (d.year) go('topics', { year: +d.year });
-    else if ('home' in d) go('home');
+    else if ('home' in d) leave('Stop this round?', 'Back to years', () => go('home'));
     else if ('topics' in d) leave('Stop this round?', 'Back to topics', () => go('topics'));
     else if (d.topic) go('picker', { topic: d.topic });
     else if (d.length) { Progress.length = d.length; show(); $(`[data-length="${d.length}"]`).focus(); }
@@ -333,6 +341,7 @@
     else if (d.hub) openHub(d.hub);
   });
   addEventListener('keydown', (e) => {
+    if (inside()) { if (!document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) inside().key(e); return; }
     if (S.view === 'play' && inPuzzle() && /^[1-4]$/.test(e.key) && !document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) return pickPuzzle(S.brain.puzzle.options[e.key - 1]);
     if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     const q = S.qs[S.i];
@@ -350,7 +359,7 @@
   grown.addEventListener('close', () => { wiped.textContent = ''; settle(); });
   wipe.addEventListener('click', () => {
     if (!sure) { sure = true; wipe.textContent = 'Yes, clear everything'; return; }
-    Progress.clear(); settle(); wiped.textContent = 'All progress is cleared.';
+    Progress.clear(); Trainer.clear(); settle(); wiped.textContent = 'All progress is cleared.';
     if (S.view === 'play') drawPills(); else show();
   });
   const privacy = document.getElementById('privacy');
@@ -364,9 +373,12 @@
     if (saved?.v === 2 && saved.view) S = saved; show(); if (S.view === 'play' && S.detour?.state === 'detour_prompt') offerDetour();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    Accounts.start({ progress: () => { go('progress', { year: S.year || Accounts.boardYear() }); ParentProgress.open(); }, year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
+  Trainer.ui({ render: () => { if (S.view === 'trainer') show(); }, confetti, buddy: (cls) => fullPic(buddy(), cls) });
+  StartingCheck.ui({ render: () => { if (S.view === 'check') show(); }, confetti, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), buddyName: (year) => getStageMascot(year).name, openYear: (year) => go('topics', { year }), openTopic: (year, topic) => go('picker', { year, topic }) });
+  ParentProgress.ui({ render: () => { if (S.view === 'progress') { const y = scrollY; show(); scrollTo(0, y); } }, maths });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => S);
   hot?.ready ? hot.ready(boot) : boot(hot?.data);

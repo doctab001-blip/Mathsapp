@@ -32,6 +32,11 @@
     return Maths.makeRound({ ...t, levels: [easy], questionCount: { easy: QUESTIONS } }, 0, { rand }).map((q) => ({ ...q, topic: t.id }));
   };
 
+  // For the parent progress page: that a detour was offered, and that it was finished.
+  const box = typeof Outbox !== 'undefined' && Outbox.make('hopscotch-maths-detours', (cloud, j) => (j.topic ? cloud.detourOffered({ id: j.id, rider_id: j.kid, topic_slug: j.topic, prereq_slug: j.prereq }) : cloud.detourDone(j.event)));
+  const noteOffered = (d) => { if (d.event) return; d.event = crypto.randomUUID(); box.add([{ id: d.event, topic: d.topic, prereq: SkillDependencies[d.topic].prereq }]).catch(() => {}); };
+  const noteDone = (d) => { if (d.event) box.add([{ event: d.event }]).catch(() => {}); };
+
   // ---- The three screens ----
   const SIGN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500 22.500 12 12 22.500 1.500 12Z" fill="#FFC53D" stroke="#C98A00" stroke-width="1.500" stroke-linejoin="round"/><path d="M8.500 16v-3.500q0-2 2-2H15M12.500 7.500l3 3-3 3" fill="none" stroke="#1D3461" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const modal = (id, buddy) => `<div class="detourask"><img src="${buddy.hop}" width="${buddy.hopW}" height="220" alt="${buddy.name}"><h2 id="detourtitle" tabindex="-1">Take a quick detour?</h2><p>${SkillDependencies[id].detour_prompt.replace("&", "&amp;")}</p><small>3 easy questions. Your place is saved.</small>
@@ -40,5 +45,5 @@
   // earning is true when a child is signed in, so the XP is real.
   const complete = (buddy, earning, back) => `<div class="detourdone"><img src="${buddy.hop}" width="${buddy.hopW}" height="220" alt=""><h2 tabindex="-1">Detour done!</h2><p class="boost">${Pictures.star()}<strong>${earning ? `+${XP} XP Confidence Boost` : 'Confidence Boost!'}</strong></p><p>${earning ? 'Finish the round to keep it. ' : ''}You are ready to go again.</p><button class="btn coral" data-detour="back">Back to question ${back} ${Pictures.ui.next}</button></div>`;
 
-  window.SmartDetour = { QUESTIONS, XP, fresh, registerMainAnswer, startDetour, skipDetour, registerDetourAnswer, resumeMainQuiz, topicFor, questions, modal, banner, complete };
+  window.SmartDetour = { noteOffered, noteDone, QUESTIONS, XP, fresh, registerMainAnswer, startDetour, skipDetour, registerDetourAnswer, resumeMainQuiz, topicFor, questions, modal, banner, complete };
 })();

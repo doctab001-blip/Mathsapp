@@ -98,6 +98,24 @@
       garage: async (id) => ok(await db.rpc('my_garage', { p_rider_id: id })),
       saveMiss: async (id, topic, level, question) => ok(await db.rpc('save_missed_question', { p_rider_id: id, p_topic_slug: topic, p_difficulty: level, p_question: question })),
       fixItem: async (id, item, right) => ok(await db.rpc('answer_repair_item', { p_rider_id: id, p_item_id: item, p_correct: right })),
+      // ---- Times tables (trainer.js) ----
+      // One finished run, 25 answers at most. The run's id makes sure it counts once, even if it is sent twice.
+      saveMtcRunBatch: async ({ rider_id, mode, attempts, run_id }) => ok(await db.rpc('record_mtc_run_attempts', { p_rider_id: rider_id, p_mode: mode, p_attempts: attempts, p_run_id: run_id })),
+      facts: async (id) => ok(await db.from('fact_attempts').select('factor_a,factor_b,correct,response_ms,mode,created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(500)),
+      // ---- Starting Check (starting-check.js), Smart Detours (smart-detour.js) and the parent progress page (parent-progress.js) ----
+      savePlacement: async (row) => { ok(await db.from('placement_checks').insert(row)); },
+      choosePlacement: async (id, year) => { ok(await db.from('placement_checks').update({ accepted_year: year }).eq('id', id)); },
+      detourOffered: async (row) => { ok(await db.from('detour_events').insert(row)); },
+      detourDone: async (id) => { ok(await db.from('detour_events').update({ completed: true }).eq('id', id)); },
+      async progressPage(id, since, week) {
+        const [rounds, facts, placement, detours, stars] = await Promise.all([
+          db.from('score_events').select('topic_id,correct_count,total_questions').eq('learner_id', id).gte('completed_at', since).order('completed_at', { ascending: false }).limit(1000),
+          db.from('fact_attempts').select('factor_a,factor_b,correct,response_ms').eq('rider_id', id).gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
+          db.from('placement_checks').select('recommended_year,accepted_year,completed_at').eq('rider_id', id).order('completed_at', { ascending: false }).limit(1).maybeSingle(),
+          db.from('detour_events').select('prereq_slug,completed').eq('rider_id', id).gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
+          db.rpc('puzzle_stars_since', { p_rider_id: id, p_since: week })]);
+        return { rounds: ok(rounds), facts: ok(facts), placement: ok(placement), detours: ok(detours), puzzleStars: ok(stars) };
+      },
       equip: async (id, reward) => ok(await db.rpc('equip_reward', { p_rider_id: id, p_reward_id: reward })),
       addReward: async (id, title, stars) => { ok(await db.from('parent_custom_rewards').insert({ parent_id: (await me()).id, rider_id: id, title, star_threshold: stars })); },
       removeReward: async (id) => { ok(await db.from('parent_custom_rewards').delete().eq('id', id)); },

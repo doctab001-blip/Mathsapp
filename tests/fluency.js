@@ -1,6 +1,6 @@
-// Checks fact_attempts, placement_checks and record_mtc_run_attempts() against a real local Supabase.
+// Checks fact_attempts, placement_checks, detour_events, record_mtc_run_attempts() and puzzle_stars_since() against a real local Supabase.
 // Run: npx supabase start, then: node tests/fluency.js
-const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), { randomUUID } = require('crypto');
 const root = path.join(__dirname, '..'), DB = 'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
 const env = JSON.parse(execFileSync(process.env.SUPABASE_BIN || 'npx', [...(process.env.SUPABASE_BIN ? [] : ['supabase']), 'status', '-o', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 vm.runInThisContext(fs.readFileSync(path.join(root, 'vendor/supabase.js'), 'utf8') + ';globalThis.supabase=supabase');
@@ -40,10 +40,14 @@ const count = (id) => +sql(`select count(*) from fact_attempts where rider_id = 
     for (const bad of [{ factor_a: 1 }, { factor_b: 13 }]) await fails(save(a, sam, [fact(), fact(bad)]), /check constraint/);
     await fails(save(a, sam, [fact(), { factor_b: 7, correct: true, response_ms: 10 }]), /null value/); assert.equal(count(sam), was);
   });
+  await test('a run sent twice counts once, and another run or another child is not mixed up with it', async () => {
+    const run_id = randomUUID(), send = (id) => a.rpc('record_mtc_run_attempts', { p_rider_id: id, p_mode: 'sprint', p_attempts: [fact(), fact({ factor_a: 8 })], p_run_id: run_id }), was = [count(sam), count(lee)];
+    assert.equal(ok(await send(sam)).inserted_count, 2); assert.equal(ok(await send(sam)).inserted_count, 0); assert.equal(ok(await send(lee)).inserted_count, 2); assert.deepEqual([count(sam), count(lee)], [was[0] + 2, was[1] + 2]); sql(`delete from fact_attempts where rider_id = '${lee}' and mode = 'sprint'`);
+  });
   await test('nobody can save for another family’s child, for a bot, or without signing in', async () => {
     await fails(save(b, sam, [fact()]), /Forbidden/); await fails(save(a, sql('select id from rider_profiles where is_bot limit 1'), [fact()]), /Forbidden/); await fails(save(out, sam, [fact()]), /permission denied/);
   });
-  sql(`insert into placement_checks (rider_id, recommended_year, score_pct, weak_slugs) values ('${sam}', 3, 62.5, '{y3-tables}'), ('${mia}', 4, 80, '{}')`); ok(await save(b, mia, [fact()]));
+  sql(`insert into placement_checks (rider_id, recommended_year, questions_asked, score_pct, weak_slugs) values ('${sam}', 3, 8, 62.5, '{y3-tables}'), ('${mia}', 4, 10, 80, '{}')`); ok(await save(b, mia, [fact()]));
   await test('a parent reads their own children, each apart, and nobody else’s', async () => {
     for (const table of ['fact_attempts', 'placement_checks']) {
       const mine = new Set(ok(await a.from(table).select('rider_id')).map((x) => x.rider_id)); assert(mine.has(sam) && !mine.has(mia));
@@ -51,14 +55,27 @@ const count = (id) => +sql(`select count(*) from fact_attempts where rider_id = 
     }
     assert.equal(ok(await a.from('fact_attempts').select('id').eq('rider_id', lee)).length, 3);
   });
-  await test('the app cannot write to either table directly', async () => {
-    const row = { fact_attempts: { rider_id: sam, ...fact(), mode: 'quiz' }, placement_checks: { rider_id: sam, recommended_year: 9, score_pct: 100 } }, edit = { fact_attempts: { correct: true }, placement_checks: { score_pct: 1 } };
-    for (const table of Object.keys(row)) {
-      await fails(a.from(table).insert(row[table]), /permission denied/); await fails(a.from(table).update(edit[table]).eq('rider_id', sam), /permission denied/); await fails(a.from(table).delete().eq('rider_id', sam), /permission denied/);
-    }
+  await test('the app cannot write answers directly', async () => {
+    await fails(a.from('fact_attempts').insert({ rider_id: sam, ...fact(), mode: 'quiz' }), /permission denied/); await fails(a.from('fact_attempts').update({ correct: true }).eq('rider_id', sam), /permission denied/); await fails(a.from('fact_attempts').delete().eq('rider_id', sam), /permission denied/);
+  });
+  await test('a parent adds a Starting Check for their own child, and changes only the chosen year', async () => {
+    const check = { rider_id: lee, recommended_year: 4, questions_asked: 9, unsure_count: 2, score_pct: 55.56, weak_slugs: ['y4-tables'] }, table = () => a.from('placement_checks'), { id } = ok(await table().insert(check).select('id').single());
+    await fails(b.from('placement_checks').insert(check), /row-level security/); await fails(table().insert({ ...check, completed_at: '2020-01-01' }), /permission denied/); await fails(table().insert({ ...check, unsure_count: 10 }), /check constraint/);
+    assert.equal(ok(await table().update({ accepted_year: 5 }).eq('id', id).select('*').single()).accepted_year, 5); assert.deepEqual(ok(await b.from('placement_checks').update({ accepted_year: 1 }).eq('id', id).select('id')), []);
+    await fails(table().update({ score_pct: 100 }).eq('id', id), /permission denied/); await fails(table().delete().eq('id', id), /permission denied/);
+  });
+  await test('a detour is added for an own child, and only finishing it can change it', async () => {
+    const row = { id: randomUUID(), rider_id: sam, topic_slug: 'y4-area', prereq_slug: 'y3-perim' }, table = () => a.from('detour_events'); ok(await table().insert(row));
+    await fails(b.from('detour_events').insert({ ...row, id: randomUUID() }), /row-level security/); await fails(table().insert({ ...row, id: randomUUID(), completed: true }), /permission denied/); await fails(out.from('detour_events').select('id'), /permission denied/);
+    assert.deepEqual(ok(await b.from('detour_events').update({ completed: true }).eq('id', row.id).select('id')), []); assert.deepEqual(ok(await b.from('detour_events').select('id')), []); assert.equal(ok(await table().update({ completed: true }).eq('id', row.id).select('*').single()).completed, true);
+    await fails(table().update({ topic_slug: 'x' }).eq('id', row.id), /permission denied/); await fails(table().delete().eq('id', row.id), /permission denied/);
+  });
+  await test('puzzle stars are added up for an own child only, and only since the day asked for', async () => {
+    const round = (stars, days) => sql(`insert into private.rider_rounds (round_id, rider_id, result, created_at) values (gen_random_uuid(), '${lee}', '{"puzzle_stars": ${stars}}', now() - interval '${days} days')`), since = new Date(Date.now() - 7 * 864e5).toISOString(), ask = (c, id) => c.rpc('puzzle_stars_since', { p_rider_id: id, p_since: since });
+    round(20, 1); round(10, 6); round(40, 9); assert.equal(ok(await ask(a, lee)), 30); assert.equal(ok(await ask(a, sam)), 0); await fails(ask(b, lee), /./); await fails(ask(out, lee), /permission denied/);
   });
   await test('the tables refuse impossible values', async () => {
-    const place = (year, pct, slugs) => () => sql(`insert into placement_checks (rider_id, recommended_year, score_pct, weak_slugs) values ('${sam}', ${year}, ${pct}, ${slugs})`);
+    const place = (year, pct, slugs) => () => sql(`insert into placement_checks (rider_id, recommended_year, questions_asked, score_pct, weak_slugs) values ('${sam}', ${year}, 8, ${pct}, ${slugs})`);
     for (const f of [place(0, 50, "'{}'"), place(10, 50, "'{}'"), place(4, 101, "'{}'"), place(4, 50, "'{a,null}'"), place(4, 50, "array_fill('a'::text, array[13])")]) assert.throws(f, /check constraint/);
   });
   await test('the row rules look the parent up once, and the parent’s rows come through the index', async () => {
@@ -67,7 +84,7 @@ const count = (id) => +sql(`select count(*) from fact_attempts where rider_id = 
   });
   await test('stars, trophies, shields and XP did not move', async () => assert.equal(profile(), before));
   await test('running the migration again changes nothing', async () => {
-    const was = count(sam); psql('-1', '-f', path.join(root, 'supabase/migrations/011_wave1_fluency_diagnostics.sql')); assert.equal(count(sam), was); assert.equal(sql("select count(*) from pg_policies where tablename in ('fact_attempts', 'placement_checks')"), '2');
+    const was = count(sam); psql('-1', '-f', path.join(root, 'supabase/migrations/011_wave1_fluency_diagnostics.sql')); assert.equal(count(sam), was); assert.equal(sql("select count(*) from pg_policies where tablename in ('fact_attempts', 'placement_checks', 'detour_events')"), '7');
   });
   await test('removing a child removes their rows, and leaves a brother’s or sister’s', async () => {
     ok(await a.from('learner_profiles').delete().eq('id', sam)); assert.equal(count(sam), 0); assert.equal(sql(`select count(*) from placement_checks where rider_id = '${sam}'`), '0'); assert.equal(count(lee), 3);

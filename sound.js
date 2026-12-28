@@ -15,13 +15,26 @@
 
   const PARTS = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth', 12: 'twelfth', 100: 'hundredth' };
   const fraction = (n, d) => (!PARTS[d] || n === '?' ? `${n} over ${d}` : `${n} ${n === '1' ? PARTS[d] : d === '2' ? 'halves' : PARTS[d] + 's'}`);
-  // Maths signs as words.
-  const words = (s, year) => s.replace(/goes in the gap\? (.+) \? (.+)/, 'goes between $1 and $2?').replace(/(\d+)\/(\d+)/g, (_, n, d) => fraction(n, d)).replace(/(\d),(?=\d{3})/g, '$1')
-    .replace(/cm²/g, 'square centimetres').replace(/cm³/g, 'cubic centimetres').replace(/(\d) cm\b/g, '$1 centimetres').replace(/²/g, ' squared').replace(/³/g, ' cubed')
-    .replace(/\^\{([^}]+)\}/g, ' to the power $1').replace(/∛/g, 'the cube root of ').replace(/√/g, 'the square root of ').replace(/π/g, ' pi').replace(/θ/g, 'theta').replace(/°C/g, ' degrees Celsius').replace(/°/g, ' degrees')
-    .replace(/\)\(/g, ') times (').replace(/(\d)([a-z])(?![a-z])/g, '$1 $2').replace(/ : /g, ' to ').replace(/≤/g, 'is less than or equal to').replace(/≥/g, 'is greater than or equal to').replace(/ < /g, ' is less than ').replace(/ > /g, ' is greater than ')
+  // Maths signs as words, first tidied so that nothing is run together: "2√5", "?/8", "= 2as", "£4.95", "3 kg", "09:05".
+  const ALGEBRA = /simplify|expand|factorise|solve|subject|\bn\b|(^|[^a-z£])\d*[a-z]²|\b[a-z] = |\d[a-z] [+−=]|\b[xy]\b/i, UNITS = { kg: 'kilogram', g: 'gram', km: 'kilometre', m: 'metre', cm: 'centimetre', mm: 'millimetre', ml: 'millilitre', l: 'litre' }, UNIT = '(kg|km|cm|mm|ml|g|m|l)(?![\\w²³])';
+  const clock = (_, h, m) => `${+h} ${m === '00' ? (+h > 12 || +h === 0 ? 'hundred' : "o'clock") : +m < 10 ? `oh ${+m}` : m}`;
+  const money = (_, p, d) => `${p} ${p === '1' ? 'pound' : 'pounds'}${+d ? ` ${+d}` : ''}`;
+  const tidy = (s) => {
+    s = s.replace(/([.?!])\.(?=\s|$)/g, '$1').replace(/(\d),(?=\d{3})/g, '$1').replace(/£(\d+)(?:\.(\d\d))?/g, money).replace(/\b(\d\d?):(\d\d)\b/g, clock)
+      .replace(/\b(2|3|4|5|10|100)s\b/g, (_, n) => ({ 2: 'twos', 3: 'threes', 4: 'fours', 5: 'fives', 10: 'tens', 100: 'hundreds' })[n]).replace(/= \? ([a-z]{3,})$/, '= how many $1?').replace(/ −(?=[.,]| [a-z]{2})/g, ' minus').replace(/\?\/(\d+)/g, 'what over $1').replace(/(\d+)\/\?/g, '$1 over what').replace(/\b(\d+) (\d+)\/(\d+)/g, (_, w, n, d) => `${w} and ${fraction(n, d)}`)
+      .replace(/([+=−] ?\d*)([a-z]{2,3}|[A-Z]{2})(?![A-Za-z])/g, (all, a, l) => (/^(and|the|or|to|of|is|cm|mm|km|kg|ml|sq)$/.test(l) ? all : a + [...l].join(' ')));
+    // In algebra a letter is a number, not a unit, and "a" is the letter A.
+    if (ALGEBRA.test(s) && !/^[\d.]+ (kg|g|km|m|cm|mm|ml|l) = \?/.test(s)) return s.replace(/\bax\b/g, 'A x').replace('Make a the', 'Make A the').replace(/(^|[^A-Za-z])a(?=[²³)^]|( [+−=×÷] )|\()/g, '$1A').replace(/([+−=×÷] |\d|\()a(?![a-z])/g, '$1A');
+    return s.replace(new RegExp(`= \\? ?${UNIT}`, 'g'), (_, u) => `= how many ${UNITS[u]}s?`).replace(new RegExp(`(\\d) ?${UNIT}`, 'g'), (all, n, u, at, t) => `${n} ${UNITS[u]}${n === '1' && !/[\d.]/.test(t[at - 1] || ' ') ? '' : 's'}`).replace(/\b(kg|km|cm|mm|ml)\b(?![²³])/g, (u) => `${UNITS[u]}s`);
+  };
+  const words = (raw, year) => tidy(raw).replace(/goes in the gap\? (.+) \? (.+)/, 'goes between $1 and $2?').replace(/(\d+)\/(\d+)/g, (_, n, d) => fraction(n, d))
+    .replace(/sq cm\b/g, 'square centimetres').replace(/sq m\b/g, 'square metres').replace(/cm²/g, 'square centimetres').replace(/cm³/g, 'cubic centimetres').replace(/\bm²/g, 'square metres').replace(/\bm³/g, 'cubic metres').replace(/(\d) cm\b/g, '$1 centimetres').replace(/²/g, ' squared ').replace(/³/g, ' cubed ')
+    .replace(/\^\{([^}]+)\}/g, ' to the power $1').replace(/∛/g, ' the cube root of ').replace(/√/g, ' the square root of ').replace(/π/g, ' pi ').replace(/θ/g, 'theta').replace(/°C/g, ' degrees Celsius').replace(/°/g, ' degrees')
+    .replace(/\)\(/g, ') times (').replace(/(\d)([a-zA])(?![a-z])/g, '$1 $2').replace(/ : /g, ' to ').replace(/≤/g, 'is less than or equal to').replace(/≥/g, 'is greater than or equal to').replace(/ < /g, ' is less than ').replace(/ > /g, ' is greater than ')
     .replace(/ − /g, year < 3 ? ' take away ' : ' minus ').replace(/−/g, 'negative ').replace(/ × /g, ' times ').replace(/ ÷ /g, ' divided by ').replace(/ \+ /g, ' add ')
-    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ');
+    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/, \?(?=,)/g, ', what').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ')
+    .replace(/\b(add|minus|times|take away|divided by|equals) \?/g, '$1 what').replace(/([\w)]) ?\/ ?([\w(])/g, '$1 over $2').replace(/×/g, 'times').replace(/÷/g, 'divide').replace(/\+/g, 'add').replace(/ +/g, ' ').replace(/ (?=[.,?!)])/g, '').trim();
+
   // Picks the most natural British voice on the device. The first one listed is often the most mechanical.
   // Order: online neural voices (Edge), voices a family has downloaded (Apple's Premium and Enhanced), Google's, then the clearest basic ones.
   // Apple's Eloquence voices (Eddy, Grandma and others) are left out: they sound like an old computer.
@@ -37,10 +50,10 @@
   if (canRead) speechSynthesis.getVoices(); // Chrome fills the list only after it is first asked for.
   let turn = 0;
   const hush = () => { turn++; if (canRead) speechSynthesis.cancel(); };
-  const read = (s, year) => {
+  const read = (text) => {
     if (!canRead) return;
     hush();
-    const mine = turn, text = words(s, year), voices = speechSynthesis.getVoices();
+    const mine = turn, voices = speechSynthesis.getVoices();
     const say = (v) => {
       // Chrome's online voices stop after about 15 seconds, so they get one sentence at a time.
       const parts = v && v.localService === false ? text.match(/\S[^]*?(?:[.?!](?=\s|$)|$)/g) || [text] : [text];
@@ -54,5 +67,37 @@
     };
     say(best(voices));
   };
-  window.Sound = { play, read, hush, words, best, canRead };
+
+  // The device's own voice. The phone apps put their own in its place (store/native.js).
+  const device = { read, hush };
+  // "Emma", a free open voice that api/voice.py runs on our own website. It gets the words being read and nothing else.
+  // The device reads instead when there is no internet, when Emma is slow, or when the month's free allowance is used up.
+  const WAIT = 7000, MOST = 400, kept = new Map();
+  let ask = 0, playing, asking;
+  const quiet = () => { ask++; asking?.abort(); asking = null; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
+  const readAloud = async (s, year) => {
+    const text = words(s, year), url = window.MathsConfig?.voiceUrl;
+    quiet();
+    const mine = ask;
+    if (!url || navigator.onLine === false || text.length > MOST) return device.read(text);
+    try {
+      // The sound must be opened during the tap itself, or iPhones keep it silent.
+      ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      if (canRead) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+      let sound = kept.get(text);
+      if (!sound) {
+        asking = new AbortController(); const late = setTimeout(() => asking?.abort(), WAIT);
+        try {
+          const answer = await fetch(`${url}?text=${encodeURIComponent(text)}`, { signal: asking.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+          if (!answer.ok) throw new Error('no voice');
+          sound = await ctx.decodeAudioData(await answer.arrayBuffer());
+        } finally { clearTimeout(late); }
+        kept.set(text, sound); if (kept.size > 20) kept.delete(kept.keys().next().value);
+      }
+      if (mine !== ask) return;
+      playing = ctx.createBufferSource(); playing.buffer = sound; playing.connect(ctx.destination); playing.start();
+    } catch { if (mine === ask) return device.read(text); }
+  };
+  window.Sound = { play, read: readAloud, hush: quiet, words, best, canRead, device };
 })();

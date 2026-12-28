@@ -22,8 +22,8 @@ test('the most natural British voice wins', () => {
 test('the website: no list yet, a long text, and no internet', () => {
   const none = site([]); none.w.Sound.read('2 + 3 = ?', 3); assert.deepEqual([none.said.length, none.said[0].text, none.said[0].lang, none.said[0].voice], [1, '2 add 3 equals what?', 'en-GB', undefined]);
   const own = site([DANIEL]); own.w.Sound.read('One. Two.', 3); assert.equal(own.said.length, 1);
-  const net = site([DANIEL, GOOGLE]); net.w.Sound.read('Bear has 2.5 kg. How much is left?', 3); assert.deepEqual(net.said.map((u) => u.text), ['Bear has 2.5 kg.', 'How much is left?']); assert.equal(net.said[0].voice, GOOGLE);
-  net.said[0].onerror({ error: 'interrupted' }); assert.equal(net.said.length, 2); net.said[0].onerror({ error: 'network' }); assert.equal(net.said.length, 3); assert.equal(net.said[2].voice, DANIEL); assert.equal(net.said[2].text, 'Bear has 2.5 kg. How much is left?');
+  const net = site([DANIEL, GOOGLE]); net.w.Sound.read('Bear has 2.5 kg. How much is left?', 3); assert.deepEqual(net.said.map((u) => u.text), ['Bear has 2.5 kilograms.', 'How much is left?']); assert.equal(net.said[0].voice, GOOGLE);
+  net.said[0].onerror({ error: 'interrupted' }); assert.equal(net.said.length, 2); net.said[0].onerror({ error: 'network' }); assert.equal(net.said.length, 3); assert.equal(net.said[2].voice, DANIEL); assert.equal(net.said[2].text, 'Bear has 2.5 kilograms. How much is left?');
   const late = site([DANIEL, GOOGLE]); late.w.Sound.read('Hello', 3); late.w.Sound.hush(); late.said[0].onerror({ error: 'network' }); assert.equal(late.said.length, 1);
 });
 test('the phone apps name the best Apple voice and leave Android alone', async () => {
@@ -36,4 +36,37 @@ test('the phone apps name the best Apple voice and leave Android alone', async (
   const android = app([v('en-gb-x-gba-network'), v('en-GB-language')]); await android.w.Sound.read('Hi', 3); assert.equal('voice' in android.spoken[0], false);
   const quick = app([DANIEL]), first = quick.w.Sound.read('One', 3), second = quick.w.Sound.read('Two', 3); await Promise.all([first, second]); assert.deepEqual(quick.spoken.map((o) => o.text), ['Two']);
   const left = app([DANIEL]), going = left.w.Sound.read('One', 3); left.w.Sound.hush(); await going; assert.equal(left.spoken.length, 0);
+});
+
+// Emma, the voice from our own website.
+const emma = (answer, { online = true } = {}) => {
+  const asked = [], heard = [], said = [], speechSynthesis = { getVoices: () => [DANIEL], cancel() {}, speak: (u) => u.text && said.push(u.text) };
+  const w = { speechSynthesis, SpeechSynthesisUtterance: function (text) { this.text = text; }, Progress: {}, navigator: { onLine: online }, MathsConfig: { voiceUrl: 'https://voice.test/api/voice' }, AbortController, setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout, encodeURIComponent,
+    fetch: async (url, o) => { asked.push(decodeURIComponent(url.split('text=')[1])); return answer(o); },
+    AudioContext: function () { return { resume() {}, decodeAudioData: async (b) => b, createBufferSource: () => { const n = { connect() {}, start: () => heard.push(n.buffer), stop: () => heard.push('stop') }; return n; } }; } };
+  w.window = w; vm.runInNewContext(file('sound.js'), w); return { read: w.Sound.read, hush: w.Sound.hush, asked, heard, said };
+};
+const good = async () => ({ ok: true, arrayBuffer: async () => 'mp3' }), slow = ({ signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(new Error('stopped'))));
+test('Emma reads, and is asked only once for the same words', async () => {
+  const e = emma(good); await e.read('2 + 3 = ?', 3); await e.read('2 + 3 = ?', 3); assert.deepEqual(e.asked, ['2 add 3 equals what?']); assert.deepEqual(e.heard, ['mp3', 'stop', 'mp3']); assert.deepEqual(e.said, []);
+});
+test('the device reads when Emma cannot', async () => {
+  const full = emma(async () => ({ ok: false })); await full.read('Hello', 3); assert.deepEqual(full.said, ['Hello']);
+  const late = emma(slow); await late.read('Hello', 3); assert.deepEqual([late.said, late.heard], [['Hello'], []]);
+  const off = emma(good, { online: false }); await off.read('Hello', 3); assert.deepEqual([off.asked, off.said], [[], ['Hello']]);
+  const long = emma(good); await long.read('word '.repeat(90), 3); assert.deepEqual([long.asked.length, long.said.length], [0, 1]);
+});
+test('leaving the question stops a voice that has not started', async () => {
+  const e = emma(slow), going = e.read('Hello', 3); e.hush(); await going; assert.deepEqual([e.heard, e.said], [[], []]);
+});
+test('maths is said the way a teacher says it', () => {
+  const say = (s, year = 6) => site([]).w.Sound.words(s, year);
+  for (const [s, want] of [['£7.95 + £1.05 = ?', '7 pounds 95 add 1 pound 5 equals what?'], ['1/2 = ?/6', '1 half equals what over 6'], ['2 × 3 = 3 × ?', '2 times 3 equals 3 times what'], ['A blue bag is 38 kg.', 'A blue bag is 38 kilograms.'], ['4.6 m = ? cm', '4.6 metres equals how many centimetres?'], ['A lesson starts at 09:05.', 'A lesson starts at 9 oh 5.'], ['Simplify 9a + 9b', 'Simplify 9 A add 9 b'], ['Solve 5x = 10', 'Solve 5 x equals 10'], ['Make r the subject of V = πr²h', 'Make r the subject of V equals pi r squared h'], ['Simplify 2√5', 'Simplify 2 the square root of 5'], ['What is the missing number? 0, 9, ?, 27', 'What is the missing number? 0, 9, what, 27'], ['2, 4, ?', '2, 4. What comes next?'], ['Which sign goes in the gap? 3 m ? 5 m', 'Which sign goes between 3 metres and 5 metres?']]) assert.equal(say(s), want);
+});
+test('every question can be read by Emma, and api/voice.py uses the same project as the app', () => {
+  const py = file('api/voice.py'), config = file('config.js'); for (const k of ['supabaseUrl', 'supabaseKey']) assert(py.includes(new RegExp(`${k}: '([^']+)'`).exec(config)[1]), k);
+  globalThis.window = globalThis; require('../questions/core.js'); for (let y = 1; y <= 9; y++) require(`../questions/year${y}.js`);
+  const { words } = site([]).w.Sound, allowed = /^[\p{L}\p{N}_\s.,;:?!%£€'’‘“”"()[\]&*=+/<>-]+$/u, bad = new Set();
+  for (const { year, topics } of Maths.YEARS) for (const t of topics) for (let l = 0; l < 3; l++) for (let k = 0; k < 6; k++) for (const q of Maths.makeRound(t, l, { length: 'full' })) { const s = words(q.prompt, year); if (!allowed.test(s) || s.length > 400 || /undefined|NaN|\d(the|squared)|[a-z]squared/.test(s)) bad.add(s); }
+  assert.deepEqual([...bad].slice(0, 5), []);
 });

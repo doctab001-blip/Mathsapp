@@ -5,7 +5,7 @@
 
   Sound.canRead = true;
   let turn = 0;
-  Sound.hush = () => { turn++; return Voice.stop().catch(() => {}); };
+  Sound.device.hush = () => { turn++; return Voice.stop().catch(() => {}); };
   // iPhone and iPad use a basic voice unless one is named, even when the family has downloaded a better one. Android already uses its best.
   const appleVoice = async () => {
     try {
@@ -13,9 +13,9 @@
       return pick ? { voice: voices.indexOf(pick) } : {};
     } catch { return {}; }
   };
-  Sound.read = async (text, year) => {
-    const stopped = Sound.hush(), mine = turn, [voice] = await Promise.all([appleVoice(), stopped]);
-    if (mine === turn) await Voice.speak({ text: Sound.words(text, year), lang: 'en-GB', rate: 0.9, category: 'playback', ...voice }).catch(() => {});
+  Sound.device.read = async (text) => {
+    const stopped = Sound.device.hush(), mine = turn, [voice] = await Promise.all([appleVoice(), stopped]);
+    if (mine === turn) await Voice.speak({ text, lang: 'en-GB', rate: 0.9, category: 'playback', ...voice }).catch(() => {});
   };
 
   // A phone that is short of space can clear a web page's storage, so progress is copied to the app's own storage.

@@ -14,3 +14,5 @@ window.MathsConfig.brainPuzzles = true;
 window.MathsConfig.webSignUpFirst = true;
 window.MathsConfig.androidSignUpFirst = true;
 window.MathsConfig.iphoneSignUpFirst = false;
+// Where the read-aloud voice comes from (api/voice.py). Leave it empty and the app reads with the device's own voice.
+window.MathsConfig.voiceUrl = 'https://mathsride.com/api/voice';

@@ -16,8 +16,9 @@ ORIGINS = {'https://mathsride.com', 'https://www.mathsride.com', 'capacitor://lo
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
 MOST, TEXT = 400, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
 # Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
-# Measured on Vercel (19 letters took 1416, 51 took 2864, starting up about 2300), then rounded up.
-PER_READING, PER_LETTER, START = 700, 50, 4000
+# Measured on the live website on 28 December 2026 (19 letters took 2447, 26 took 3577, and 6 with starting up 6045), then rounded up.
+# Previews are quicker, so check these numbers against the live log and not a preview's.
+PER_READING, PER_LETTER, START = 900, 105, 4500
 
 lock, engine = threading.Lock(), None
 

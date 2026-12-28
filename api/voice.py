@@ -1,9 +1,10 @@
-# GET /api/voice?text=...: reads a short text aloud with "Emma", a free open voice (Kokoro, Apache 2.0), and sends back an MP3.
+# GET /api/voice?text=...: reads a short text aloud with "Cori", a free open voice (Piper, made from public domain
+# recordings), and sends back an MP3.
 #
 # It runs inside Vercel's free plan. Going over that plan's processor time would stop our other functions for up to 30 days,
 # so every reading first asks the database for room (migration 014). When there is none, or the database does not answer,
 # this says 503 and the app reads with the device's own voice. It keeps no text and learns nothing about the child.
-import json, os, re, threading, time, urllib.request
+import json, os, re, threading, time, unicodedata, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,9 +18,8 @@ MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
 # Vercel stops us after 30 seconds, so a longer text could never be finished. The device reads it instead.
 MOST, TEXT = 150, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
 # Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
-# Measured on the live website on 28 December 2026, on the slower of the two places it ran, Mumbai (6 letters took 1832, 19 took 3265, 22 took 3710,
-# 54 took 8704, and 77 with starting up 17517), then rounded up. Previews are quicker, so check these against the live log only.
-PER_READING, PER_LETTER, START = 900, 165, 5000
+# Guessed high from tests elsewhere. Set them from the live website's log ("read N letters in X ms"): a preview is about twice as quick.
+PER_READING, PER_LETTER, START = 200, 40, 5000
 
 lock, engine = threading.Lock(), None
 
@@ -27,16 +27,22 @@ lock, engine = threading.Lock(), None
 def load():
     global engine
     if engine is None:
+        import espeakng_loader
         import onnxruntime
+        from phonemizer.backend import EspeakBackend
+        from phonemizer.backend.espeak.wrapper import EspeakWrapper
         # Its maker's usage reports stay off.
         onnxruntime.disable_telemetry_events()
-        from kokoro_onnx import Kokoro
+        EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
+        EspeakWrapper.set_library(espeakng_loader.get_library_path())
         options = onnxruntime.SessionOptions()
         # Vercel gives us one processor. More threads would only wait for each other, and that waiting used a third of the time.
         options.intra_op_num_threads = 1
         options.add_session_config_entry('session.intra_op.allow_spinning', '0')
         session = onnxruntime.InferenceSession(os.path.join(MODEL, 'model.onnx'), options, providers=['CPUExecutionProvider'])
-        engine = Kokoro.from_session(session, os.path.join(MODEL, 'emma.bin'))
+        with open(os.path.join(MODEL, 'model.json'), encoding='utf-8') as file:
+            settings = json.load(file)
+        engine = session, EspeakBackend('en-gb', preserve_punctuation=True, with_stress=True), settings['phoneme_id_map'], settings['audio']['sample_rate']
     return engine
 
 
@@ -61,10 +67,22 @@ LETTER_A = re.compile(r'\bA\b(?= ?(?:$|[.,?!:)(]|(?:add|minus|times|equals|squar
 def speak(text):
     import lameenc
     import numpy
-    sound, rate = load().create(LETTER_A.sub('eh', text), voice='bf_emma', speed=0.92, lang='en-gb')
+    session, sounds, numbers, rate = load()
+    parts = []
+    # One sentence at a time, with a short rest after each. "3.5" stays whole.
+    for sentence in re.split(r'(?<=[.?!])\s+', LETTER_A.sub('eh', text)):
+        said = unicodedata.normalize('NFD', sounds.phonemize([sentence], strip=True)[0])
+        ids = numbers['^'] + numbers['_']
+        for sound in said:
+            if sound in numbers:
+                ids = ids + numbers[sound] + numbers['_']
+        ids = numpy.array([ids + numbers['$']], numpy.int64)
+        # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies.
+        wave = session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, 1.08, 0.7], numpy.float32)})[0].squeeze()
+        parts += [wave / max(0.01, numpy.abs(wave).max()) * 0.8, numpy.zeros(rate // 4, numpy.float32)]
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(48), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()
-    return bytes(encoder.encode((numpy.clip(sound, -1, 1) * 32767).astype('<i2').tobytes()) + encoder.flush())
+    return bytes(encoder.encode((numpy.concatenate(parts) * 32767).astype('<i2').tobytes()) + encoder.flush())
 
 
 class handler(BaseHTTPRequestHandler):

@@ -90,5 +90,7 @@ jobs:
       - run: |
           mkdir out && cd out && git init -q -b store-pictures
           find ../all -name '*.png' -exec cp {} . \; -o -name '*log.txt' -exec cp {} . \;
+          # Vercel allows only so many deployments a day, and these pictures need none.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Pictures from run $GITHUB_RUN_ID"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" store-pictures

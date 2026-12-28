@@ -1,0 +1,17 @@
+/* The Times Tables Trainer: its button, the four modes, the clock and the map of facts. */
+.ttopen{border-color:#7CC5BD;background:linear-gradient(#F3FCFA,#D5F1EC);box-shadow:0 3px 0 #7CC5BD,0 8px 18px #1d34611a}.ttopen:active{box-shadow:0 1px 0 #7CC5BD}
+.ttx{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--teal);color:#fff;font:600 27px/1 var(--head)}
+.tt{display:grid;justify-items:center;gap:14px;padding-top:12px}.tttitle{align-items:center}.tttitle>div{display:block;padding:0}.tttitle h1{font-size:clamp(28px,5vw,44px);white-space:normal}
+.ttmodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;max-width:860px}
+.ttmodes .card{display:flex;flex-direction:column;gap:10px;padding:16px 18px 20px;background:linear-gradient(var(--t),#fff 70%)}.ttmodes header{display:flex;align-items:center;gap:10px}.ttmodes header .ico{width:34px;height:34px}.ttmodes h2{font-size:24px}.ttmodes p{flex:1}.ttmodes .btn{width:100%}.ttmodes .btn:disabled{background:#E4EBF0;color:var(--soft);--e:#CFDAE1;cursor:default}
+.ttname{font-size:24px}.ttinfo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;min-height:48px}.ttinfo .count{margin:0}
+.ttclock{display:flex;align-items:center;gap:10px;width:200px}.ttclock i{flex:1;height:14px;border:2px solid var(--mint);border-radius:99px;background:linear-gradient(var(--amber),var(--amber)) left/var(--p,100%) 100% no-repeat #fff}.ttclock b{min-width:34px;font:600 19px/1 var(--head);color:var(--navy)}
+.tt .stage{margin-top:4px}.tt .board h2{font-size:clamp(34px,8vw,52px);font-variant-numeric:tabular-nums;min-height:1.2em}
+.ttsay{min-height:28px;font-size:18px;text-align:center}.ttsay span{display:inline-flex;align-items:center;gap:7px}.ttsay strong{color:var(--navy)}.ttsay .good{color:var(--green)}
+.pad button:disabled{opacity:.45;cursor:default}
+.heat{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}.heat th{text-align:center;font:600 14px/1 var(--head);color:var(--soft);padding:2px 0}.heat td{height:clamp(22px,6vw,34px);padding:0;border-radius:7px;background:#F0F4FA;text-align:center;font:800 15px/1 Nunito,sans-serif}
+.heat .fast,.heatkey .fast{background:#8AD9B0;color:#0E4A30}.heat .slow,.heatkey .slow{background:#D5F1EC;color:#075953}.heat .timed_out,.heatkey .timed_out{background:#FFDF82;color:#5E3F00}.heat .missed,.heatkey .missed{background:#F9C3B4;color:#8A2413}
+.heatkey{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:12px 0 0;padding:0;font-size:15px}.heatkey li{display:flex;align-items:center;gap:7px}.heatkey i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;font:800 14px/1 Nunito,sans-serif}
+.ttfix{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0}.ttfix li{padding:7px 14px;border:2px solid #F0D48E;border-radius:99px;background:#FFFAEC;color:var(--navy);font-size:18px}
+#ttsaved:empty{display:none}
+@media(max-width:620px){.ttmodes{grid-template-columns:1fr;gap:12px}.ttmodes .card{padding:12px 16px 16px;gap:8px}.tttitle .cheer.small{display:none}.sum:has(.heat){padding:14px 10px}.heat{border-spacing:2px}.ttclock{width:150px}}

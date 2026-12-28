@@ -1,0 +1,6 @@
+/* The parent progress page. Teal for what goes well, gold for what to practise. No red. */
+.pp{display:grid;justify-items:center;gap:16px;max-width:860px;padding-top:12px;text-align:center}.pp h1{font-size:clamp(28px,6vw,42px);overflow-wrap:anywhere}.pp .switch{flex-wrap:wrap;max-width:100%}.pp .sum p+ul,.pp .sum p+.heat{margin-top:10px}.pp .skills{gap:9px;font-size:17px}.pp .skills em{font-size:17px;color:var(--navy)}.pp .skills small{color:var(--soft);white-space:nowrap}
+.ppnums,.pptwo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}.pptwo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ppnums .card{display:grid;align-content:start;gap:4px;padding:14px 16px;text-align:center;font-size:15px;line-height:1.35}.ppnums b{font:600 30px/1.1 var(--head);color:var(--teal-dark)}.ppnums .gold{background:#FFFAEC;border-color:#F0D48E}.ppnums .gold b{color:#7A5200}
+.heat .needs_work,.heatkey .needs_work{background:#FFDF82;color:#5E3F00}
+@media(max-width:620px){.ppnums,.pptwo{grid-template-columns:1fr;gap:10px}.ppnums .card{padding:10px 14px}.pp .sum{padding:14px 12px}}

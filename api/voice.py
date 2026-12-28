@@ -15,8 +15,9 @@ SUPABASE_KEY = 'sb_publishable_S4NgAVhSvWESVtPavXd2ig_tAcHTHhA'
 ORIGINS = {'https://mathsride.com', 'https://www.mathsride.com', 'capacitor://localhost', 'https://localhost'}
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
 MOST, TEXT = 400, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
-# Processor time in thousandths of a second: for each letter, and for starting up. Measured, then rounded up.
-PER_LETTER, START = 60, 4000
+# Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
+# Measured on Vercel (19 letters took 1416, 51 took 2864, starting up about 2300), then rounded up.
+PER_READING, PER_LETTER, START = 700, 50, 4000
 
 lock, engine = threading.Lock(), None
 
@@ -79,12 +80,12 @@ class handler(BaseHTTPRequestHandler):
             return self.reply(400)
         with lock:
             first = engine is None
-            if not has_room(len(text) * PER_LETTER + (START if first else 0)):
+            if not has_room(PER_READING + len(text) * PER_LETTER + (START if first else 0)):
                 return self.reply(503)
             began = 0 if first else time.process_time()
             try:
                 sound = speak(text)
-                # Real processor time, to check PER_LETTER and START against. A first reading includes the starting up.
+                # Real processor time, to check the three numbers above against. A first reading includes the starting up.
                 print(f'read {len(text)} letters in {round((time.process_time() - began) * 1000)} ms' + (', starting up' if first else ''))
             except Exception as problem:
                 print('the voice failed', repr(problem))

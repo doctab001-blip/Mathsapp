@@ -86,7 +86,7 @@
   const play = () => {
     const t = topicOf();
     return `<div class="top play"><div class="l"><button class="chip" data-topics aria-label="Back to topics">${UI.back}<span>Back<span class="wide"> to Topics</span></span></button>${brand}</div>
-      <div class="now"><span class="tab">${S.pit ? 'Pit Stop' : `Year ${S.year} · ${maths(t.name)}`}</span>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
+      <div class="now"><span class="tab">${S.pit ? 'Pit Stop' : S.mix ? 'Daily 10-Min Mix' : `Year ${S.year} · ${maths(t.name)}`}</span>${S.pit ? `<p class="against">${PitStop.WRENCH} Fix-It: one more go at tricky questions</p>` : S.mix ? '<p class="against" id="from"></p>' : S.race ? `<p class="against">${LEVEL[S.level][2]} ${LEVEL[S.level][0]} race with ${Riders.rivalName(S.race)} ${S.race.is_bot_opponent ? Riders.BOT : ''}</p>` : `<div class="switch" role="group" aria-label="Level">${LEVEL.map(([n, , ico], l) => `<button data-swap="${l}" aria-pressed="${l === S.level}">${n} ${ico}</button>`).join('')}</div>`}<span class="count" id="count"></span></div>
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div></div>
@@ -100,6 +100,7 @@
   };
   const end = () => {
     if (S.pit) return pitEnd();
+    if (S.mix) return DailyMix.end(S);
     const t = topicOf(), first = S.marks.filter((m) => m === 'star').length, n = S.qs.length, stars = starsFor(first, n), up = stars >= 2 && S.level < 2, by = {};
     S.qs.forEach((q, i) => { const k = (by[q.skill] ||= [0, 0]); k[1]++; if (S.marks[i] === 'star') k[0]++; });
     return `<div class="wrap end">${fullPic(buddy(), 'big')}<h1 tabindex="-1">${['Round finished!', 'Great hopping!', 'Topic champion!'][stars - 1]}</h1>
@@ -150,6 +151,8 @@
     el.classList.toggle('indetour', inDetour()); el.classList.toggle('inpuzzle', inPuzzle());
     if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${S.i + 1} of ${n}`); $('#count').textContent = `Detour ${S.i + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, S.i, S.marks, name); return; }
     el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${S.i + 1} of ${n}`);
+    // Where this question of a mix came from.
+    if (S.mix) $('#from').innerHTML = inPuzzle() ? '' : DailyMix.label(S.qs[S.i]);
     if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${S.i + 1} of ${n}`;
     el.style.setProperty('--n', n);
     const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
@@ -188,16 +191,17 @@
   const hub = () => `${top('data-home', 'years', 'Years', streak())}${Riders.screen(S.view)}`;
   const trainer = () => `${top('data-home', 'years', 'Years', muteIcon())}${Trainer.screen()}`;
   const check = () => `${top('data-home', 'years', 'Years', muteIcon())}${StartingCheck.screen()}`;
+  const mix = () => `${top('data-home', 'years', 'Years', muteIcon())}${DailyMix.screen()}`;
   const progress = () => `${top('data-home', 'years', 'Years', '')}${ParentProgress.screen()}`;
   const show = (focus) => {
-    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub, trainer, check, progress }[S.view]();
+    app.innerHTML = { home, topics, picker, play, end, board: hub, races: hub, rewards: hub, trainer, check, mix, progress }[S.view]();
     if (S.view === 'play') { drawPills(); drawTrack(); drawBoard(); }
     if (S.view === 'trainer') Trainer.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
   const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
   // These have their own addresses, so the back button and links work.
-  const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
+  const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
   const openHub = (v) => { go(v, { year: S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
   const route = () => { const want = HUB[S.view] || ''; if (location.hash !== want && (want || hubAt(location.hash))) try { history.pushState(null, '', want || location.pathname + location.search); } catch {} };
   // The two screens with a round of their own.
@@ -209,7 +213,7 @@
       '#/parent-progress': () => leave('Stop this round?', 'See progress', () => { if (!Accounts.openProgress()) openGrown(); }), '#/trainer/check': () => leave('Stop this round?', 'Open the trainer', () => { openHub('trainer'); Trainer.start(/calm=1/.test(query) ? 'mtc_calm' : 'mtc_check'); }) }[address];
     if (open) { try { history.replaceState(null, '', HUB[S.view] || location.pathname + location.search); } catch {} if (!document.querySelector('dialog[open]')) open(); return; }
     const v = hubAt(location.hash);
-    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check' }[v], () => openHub(v)); }
+    if (v) { if (S.view !== v) leave('Stop this round?', { board: 'See the leaderboard', races: 'See the races', rewards: 'See the rewards', trainer: 'Open the trainer', check: 'Open the Starting Check', mix: 'Open the Daily Mix' }[v], () => openHub(v)); }
     else if (inside()?.running) { route(); leave('Stop this round?', 'Back to years', () => go('home')); }
     else if (HUB[S.view]) go('home');
   };
@@ -220,6 +224,8 @@
     const qs = PitStop.begin(); if (!qs) return go('home');
     go('play', { year: qs[0].year, topic: qs[0].topic, level: qs[0].level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], pit: true, began: Date.now(), qs });
   };
+  // The Daily Mix (daily-mix.js) mixes topics, so it gives no topic stars. Its puzzles come after questions 5 and 10.
+  const startMix = ({ year, level, qs }) => { go('play', { year, level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], mix: true, brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), asked: Date.now(), qs }); Sound.play('hop'); };
   // A race is a normal round of 10, made from the race's own number so both riders get the same questions.
   const startRace = (race) => {
     const y = YEARS.find((x) => x.topics.some((t) => t.id === race.topic_slug)), level = Maths.LEVELS.indexOf(race.difficulty); if (!y) return;
@@ -238,9 +244,10 @@
     else if (first && !(q.options && q.options.length === 2)) { S.phase = 'retry'; S.wrong.push(given); }
     else { S.marks[S.i] = 'miss'; S.wrong.push(given); S.phase = 'done'; }
     if (first) Progress.answered(q.topic || S.topic, q.skill, right);
-    if (first && S.pit) PitStop.answered(q, right);
+    if (first && q.pair) Trainer.note(q.pair, right, Date.now() - S.asked);
+    if (first && q.item) PitStop.answered(q, right);
     // Races are not practice, and a detour is already help, so a miss there is not kept.
-    else if (first && !right && !S.race && !inDetour()) PitStop.missed(q, S.topic, S.level);
+    else if (first && !right && !S.race && !inDetour()) { const { topic = S.topic, level = S.level, from, weak, pair, ...plain } = q; PitStop.missed(plain, topic, level); }
     S.entry = '';
     drawTrack(); drawBoard();
     Sound.play(right ? 'right' : 'miss');
@@ -278,7 +285,7 @@
     if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
     if (S.i < S.qs.length - 1) {
       const from = S.i++;
-      S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false;
+      S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false; S.asked = Date.now();
       drawTrack(from); drawBoard(); Sound.play('hop');
       $('#board h2').focus({ preventScroll: true });
       scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
@@ -287,13 +294,13 @@
     }
     if (S.pit) { S.view = 'end'; show(true); Sound.play('finish'); confetti(60); PitStop.finish(); return; }
     record();
-    S.view = 'end'; show(true); Sound.play('finish'); confetti(90);
+    S.view = 'end'; show(true); Sound.play('finish'); confetti(90); if (S.mix) PitStop.finish();
   };
   // Saves a finished round. Only the maths questions make the score. The puzzles are sent apart from it, for the Bonus Stars.
   const record = () => {
     const first = S.marks.filter((m) => m === 'star').length, n = S.qs.length;
-    Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
-    Accounts.finished({ topic: S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, detour: !!S.detour?.completed, brain: S.brain, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
+    if (S.mix) Progress.finishedMix(); else Progress.finished(S.topic, S.level, starsFor(first, n), Math.round((first / n) * 100));
+    Accounts.finished({ topic: S.mix ? DailyMix.TOPIC : S.topic, level: S.level, right: first, total: n, hints: S.usedHint.length, detour: !!S.detour?.completed, brain: S.brain, race: S.race?.id, seconds: Math.max(1, Math.round((Date.now() - S.began) / 1000)) });
   };
   // The clock moves on by the time a puzzle took, as it does for a detour.
   const closePuzzle = () => { S.began += Brain.close(S.brain, Date.now()); };
@@ -318,7 +325,7 @@
     const d = b.dataset;
     if (e.detail && 'key' in d) b.blur();
     if (!('say' in d) && !('key' in d) && !('hint' in d)) Sound.hush();
-    if (inside()?.click(b, e.detail > 0) || (S.view === 'progress' && ParentProgress.click(b))) return;
+    if (inside()?.click(b, e.detail > 0) || (S.view === 'progress' && ParentProgress.click(b)) || (S.view === 'mix' && DailyMix.click(b))) return;
     if (d.year) go('topics', { year: +d.year });
     else if ('home' in d) leave('Stop this round?', 'Back to years', () => go('home'));
     else if ('topics' in d) leave('Stop this round?', 'Back to topics', () => go('topics'));
@@ -375,11 +382,12 @@
     if (saved?.v === 2 && saved.view) S = saved; show(); if (S.view === 'play' && S.detour?.state === 'detour_prompt') offerDetour();
     // An account can load at any moment, so only the screens without a round on them are drawn again.
     const refresh = () => { if (['home', 'topics', 'picker', ...Object.keys(HUB)].includes(S.view)) { const y = scrollY; show(); scrollTo(0, y); } else if (S.view === 'play') drawPills(); else if (S.view === 'end') Accounts.drawResult(); if (grown.open) Accounts.settings(); };
-    Accounts.start({ progress: () => { go('progress', { year: S.year || Accounts.boardYear() }); ParentProgress.open(); }, year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics'].includes(S.view)) refresh(); } });
+    Accounts.start({ progress: () => { go('progress', { year: S.year || Accounts.boardYear() }); ParentProgress.open(); }, year: () => S.year, playing: () => S.view === 'play', play: (level) => { if (level === 'mix') { if (S.view === 'mix') DailyMix.start(); } else if (S.view === 'picker') start(level); }, race: startRace, show: () => show(), confetti, render: refresh, refresh: () => { if (['home', 'topics', 'mix'].includes(S.view)) refresh(); } });
     addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
   };
   Trainer.ui({ render: () => { if (S.view === 'trainer') show(); }, confetti, buddy: (cls) => fullPic(buddy(), cls) });
   StartingCheck.ui({ render: () => { if (S.view === 'check') show(); }, confetti, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), buddyName: (year) => getStageMascot(year).name, openYear: (year) => go('topics', { year }), openTopic: (year, topic) => go('picker', { year, topic }) });
+  DailyMix.ui({ render: () => { if (S.view === 'mix') show(); }, maths, year: () => S.year, buddy: (year, cls) => fullPic(getStageMascot(year), cls), play: startMix });
   ParentProgress.ui({ render: () => { if (S.view === 'progress') { const y = scrollY; show(); scrollTo(0, y); } }, maths });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => S);

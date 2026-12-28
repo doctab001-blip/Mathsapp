@@ -43,6 +43,11 @@
     return box.add(jobs);
   };
 
+  // One fact as an ordinary question, for the Pit Stop and the Daily Mix.
+  const fact = (a, b) => ({ prompt: `${a} × ${b} = ?`, answer: String(a * b), hint: `${a} rows of ${b}.`, help: { t: 'array', rows: a, cols: b }, explain: `${a} × ${b} = ${a * b}`, skill: 'Times tables' });
+  // A fact answered in the Daily Mix, which has no clock. A right answer that took over a minute says nothing about speed, so it is left out.
+  const note = ([a, b], right, ms) => { if (right && ms > 60000) return; const t = { factor_a: a, factor_b: b, correct: right, response_ms: ms, mode: 'mtc_calm' }; learn(who(), [{ ...t, at: Date.now() }]); save([t]).catch(() => {}); };
+
   // ---- Playing ----
   const question = () => run.qs[run.i], text = (q) => `${q.factorA} × ${q.factorB}`;
   const start = (mode) => {
@@ -85,7 +90,7 @@
     clearInterval(timer); const attempts = run.attempts, repairs = M.repairsFrom(attempts), at = Date.now();
     if (!attempts.length) { stop(); return ui.render(); }
     learn(who(), attempts.map((t) => ({ ...t, at }))); const mine = (result = { kind: run.kind, attempts, repairs, saved: null, garage: !!(kid() && cloud()?.saveMiss) }); run = null;
-    for (const r of repairs) PitStop.missed({ prompt: `${r.factorA} × ${r.factorB} = ?`, answer: String(r.factorA * r.factorB), hint: `${r.factorA} rows of ${r.factorB}.`, help: { t: 'array', rows: r.factorA, cols: r.factorB }, explain: `${r.factorA} × ${r.factorB} = ${r.factorA * r.factorB}`, skill: 'Times tables' }, 'y4-tables', 0);
+    for (const r of repairs) PitStop.missed(fact(r.factorA, r.factorB), 'y4-tables', 0);
     ui.render(); scrollTo(0, 0); $('h1').focus({ preventScroll: true }); Sound.play('finish'); ui.confetti(60);
     save(attempts).catch(() => false).then((ok) => { mine.saved = ok; if (result === mine && $('#ttsaved')) $('#ttsaved').textContent = savedText(); });
   };
@@ -135,7 +140,7 @@
   };
   const key = (e) => { if (!run) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') { e.preventDefault(); press('del'); } else if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); if (run.phase === 'told') next(); else press('go'); } };
 
-  window.Trainer = { banner, start, click, key, load, stop, get running() { return !!run && (run.attempts.length > 0 || run.phase !== 'rest'); },
+  window.Trainer = { weak, fact, note, banner, start, click, key, load, stop, get running() { return !!run && (run.attempts.length > 0 || run.phase !== 'rest'); },
     screen: () => `<div class="wrap tt">${run ? playing() : result ? done() : menu()}</div>`, fill: () => { if (run) draw(); },
     // app.js gives the drawing parts.
     ui: (x) => { ui = x; },

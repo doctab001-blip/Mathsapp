@@ -42,12 +42,12 @@ const look = () => {
       if (OUT) await page.screenshot({ path: path.join(OUT, `${w}-${name}.png`) }); await page.context().close();
     } }));
     const n = (p, s) => p.locator(s).count(), now = await open(390, 844, { pages: [] });
-    assert.equal(await n(now, '.quick,[data-go],[data-calm]'), 0); assert.equal(await n(now, '.hubbar button'), 3); console.log('  ok  nothing new shows until its page exists');
+    assert.equal(await n(now, '[data-go="#/sats"]'), 0); assert.equal(await n(now, '.hubbar button'), 4); assert.equal(await n(now, '[data-go="#/daily-mix"]'), 1); console.log('  ok  a button shows only once its page exists');
     const p = await open(390, 844), at = () => p.evaluate(() => location.hash);
     assert.equal(await n(p, '.hubbar button'), 5); assert.equal(await n(await open(390, 844, { ios: true }), '.hubbar button'), 4);
-    for (const to of ['#/starting-check', '#/trainer', '#/sats', '#/daily-mix', '#/trainer/check?calm=0']) { await p.locator(`[data-go="${to}"]`).click(); assert.equal(await at(), to); }
-    await p.locator('[data-calm]').click(); assert.equal(await p.locator('[data-calm]').getAttribute('aria-checked'), 'true'); await p.locator('.mtc small', { hasText: 'no timer' }).waitFor(); await p.locator('[data-go="#/trainer/check?calm=1"]').click(); assert.equal(await at(), '#/trainer/check?calm=1');
-    await p.goto(url); await p.locator('[data-calm][aria-checked=true]').waitFor(); console.log('  ok  each button opens its address, and Calm Mode is remembered');
+    for (const to of ['#/starting-check', '#/trainer', '#/sats', '#/daily-mix', '#/trainer/check?calm=0']) { await p.locator(`[data-go="${to}"]`).click(); if (to.includes('?')) await p.locator('.ttname').waitFor(); else assert.equal(await at(), to); await p.goto('about:blank'); await p.goto(url); await p.locator('.hubbar').waitFor(); }
+    await p.locator('[data-calm]').click(); assert.equal(await p.locator('[data-calm]').getAttribute('aria-checked'), 'true'); await p.locator('.mtc small', { hasText: 'no timer' }).waitFor(); await p.locator('[data-go="#/trainer/check?calm=1"]').click(); await p.locator('.ttname', { hasText: 'Calm Practice' }).waitFor();
+    await p.goto('about:blank'); await p.goto(url); await p.locator('[data-calm][aria-checked=true]').waitFor(); console.log('  ok  each button opens its address, and Calm Mode is remembered');
     await p.locator('[data-year="4"]').click(); assert.equal(await n(p, '.lesson'), 0); await p.locator('[data-topic="y4-tables"]').click(); const r = await p.evaluate(look); faults += r.bad.length; r.bad.forEach((b) => console.log('    ' + b)); if (OUT) await p.screenshot({ path: path.join(OUT, 'lesson.png') });
     await p.locator('.lesson').click(); assert.equal(await at(), '#/lesson/y4-tables'); console.log('  ok  Short Lesson shows inside a topic only');
     assert.deepEqual(errors, []);

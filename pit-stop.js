@@ -42,9 +42,9 @@
     const bonus = garage.bonus_ready, need = bonus ? Math.min(n, Math.max(1, 2 - garage.fixed_today)) : n;
     return `<div class="accbar"><button class="pitstop" data-pit>${WRENCH}<span><b>Pit Stop Ready!</b> Fix ${need} tricky ${need === 1 ? 'question' : 'questions'}${bonus ? ' for <strong>+15 Bonus Stars</strong>' : ''}.</span>${UI.next}</button></div>`;
   };
-  // The questions for one Fix-It round, or null if none are due.
-  const begin = () => {
-    const items = due().slice(0, 5); round = { ids: [], fixed: 0, got: null, done: false };
+  // The questions for one Fix-It round, or null if none are due. The Daily Mix takes fewer.
+  const begin = (most = 5) => {
+    const items = due().slice(0, most); round = { ids: [], fixed: 0, got: null, done: false };
     return items.length ? items.map((x) => ({ ...x.question_payload, item: x.id, topic: x.topic_slug, year: x.year_level, level: Maths.LEVELS.indexOf(x.difficulty) })) : null;
   };
   // For the address #/pit-stop, which can open before the garage is here.
@@ -65,7 +65,7 @@
     await load();
   };
 
-  window.PitStop = { WRENCH, load, flush, missed, banner, open, begin, answered, result, finish,
+  window.PitStop = { WRENCH, get due() { return due().length; }, load, flush, missed, banner, open, begin, answered, result, finish,
     attach: (a) => { api = a; document.addEventListener('visibilitychange', () => { if (!document.hidden && kid()) flush().then(load); }); addEventListener('online', () => { if (kid()) flush().then(load); }); },
     // Forgets what is waiting, for one child or for everyone.
     forget: (id) => write(id ? read().filter((j) => j.kid !== id) : []) };

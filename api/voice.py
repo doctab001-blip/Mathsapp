@@ -3,7 +3,7 @@
 # It runs inside Vercel's free plan. Going over that plan's processor time would stop our other functions for up to 30 days,
 # so every reading first asks the database for room (migration 014). When there is none, or the database does not answer,
 # this says 503 and the app reads with the device's own voice. It keeps no text and learns nothing about the child.
-import json, os, re, threading, urllib.request
+import json, os, re, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
@@ -78,10 +78,14 @@ class handler(BaseHTTPRequestHandler):
         if not text or len(text) > MOST or not TEXT.fullmatch(text):
             return self.reply(400)
         with lock:
-            if not has_room(len(text) * PER_LETTER + (START if engine is None else 0)):
+            first = engine is None
+            if not has_room(len(text) * PER_LETTER + (START if first else 0)):
                 return self.reply(503)
+            began = 0 if first else time.process_time()
             try:
                 sound = speak(text)
+                # Real processor time, to check PER_LETTER and START against. A first reading includes the starting up.
+                print(f'read {len(text)} letters in {round((time.process_time() - began) * 1000)} ms' + (', starting up' if first else ''))
             except Exception as problem:
                 print('the voice failed', repr(problem))
                 return self.reply(500)

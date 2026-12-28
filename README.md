@@ -21,7 +21,7 @@ Open `index.html` in a browser. There is no build step.
 - `quick-launch.js` and `quick-launch.css`: the home page's extra pills and Today's Quick Launch.
 - `short-lessons.js` and `short-lessons.css`: the Short Lesson for each topic, at `#/lesson/<topic id>`. The words are in `questions/lessons-1-3.js`, `lessons-4-6.js` and `lessons-7-9.js`. A lesson gives no stars or XP and saves nothing.
 - `supabase/`: the database (`migrations`), the hourly reminder function (`functions`) and email wording (`templates`). Setup steps: `docs/accounts-setup.md`.
-- `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too.
+- `vercel.json` and `.vercelignore`: the website, mathsride.com. It serves only the files listed in `.vercelignore`, so add new app files there too. The build moves them into a folder called `site`, so nothing in `api` can be downloaded.
 - `sw.js`: shows reminders in the browser. `vendor/`: Supabase's own browser library.
 - `demo/`: the app with a pretend server, for trying accounts without Supabase.
 - `brand/`: the MathsRide logo with a clear background (`mathsride.webp`) and the browser tab picture.

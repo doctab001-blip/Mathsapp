@@ -2,11 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "grep -q \"supabaseUrl: 'https://\" config.js || { echo 'Accounts are off in config.js, so this must not go live.'; exit 1; }; sh api/_voice/get.sh",
-  "outputDirectory": ".",
-  "functions": { "api/voice.py": { "includeFiles": "api/_voice/*", "maxDuration": 30 } },
+  "buildCommand": "grep -q \"supabaseUrl: 'https://\" config.js || { echo 'Accounts are off in config.js, so this must not go live.'; exit 1; }; sh api/_voice/get.sh; mkdir site && for f in *; do case $f in site|api|types|node_modules|vercel.json|requirements.txt) ;; *) mv \"$f\" site/ || exit 1;; esac; done",
+  "outputDirectory": "site",
+  "functions": { "api/voice.py": { "includeFiles": "api/_voice/*", "excludeFiles": "site/**", "maxDuration": 30 } },
   "redirects": [
-    { "source": "/api/_voice/:file*", "destination": "/", "permanent": false },
     { "source": "/leaderboard", "destination": "/#/leaderboard", "permanent": false },
     { "source": "/challenges", "destination": "/#/challenges", "permanent": false },
     { "source": "/rewards", "destination": "/#/rewards", "permanent": false }

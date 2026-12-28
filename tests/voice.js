@@ -73,6 +73,13 @@ test('every question can be read by Emma, and api/voice.py uses the same project
 
 // The voice's model is 177 MB. If anyone could download it from the site, that would soon use up the free plan's traffic.
 test('the voice files cannot be downloaded from the website', () => {
-  const { redirects } = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../vercel.json'), 'utf8'));
-  assert.ok(redirects.some((r) => r.source === '/api/_voice/:file*'));
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const { buildCommand, outputDirectory } = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  // Runs the last part of the website's build on a small pretend copy.
+  const copy = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'site-'));
+  for (const file of ['api/_voice/model.onnx', 'types/a.ts', 'store/privacy.html', 'index.html', 'vercel.json', 'requirements.txt']) { fs.mkdirSync(path.dirname(path.join(copy, file)), { recursive: true }); fs.writeFileSync(path.join(copy, file), ''); }
+  require('node:child_process').execSync(buildCommand.slice(buildCommand.indexOf('mkdir site')), { cwd: copy });
+  assert.deepEqual(fs.readdirSync(path.join(copy, outputDirectory)).sort(), ['index.html', 'store']);
+  assert.ok(fs.existsSync(path.join(copy, 'api/_voice/model.onnx')));
+  fs.rmSync(copy, { recursive: true });
 });

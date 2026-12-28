@@ -20,7 +20,7 @@ const server = http.createServer((q, r) => q.url === '/config.js' ? r.writeHead(
       // Answers one question and goes on. wrong is how many wrong tries come first.
       const reply = (wrong = 0) => page.evaluate((w) => {
         const app = document.getElementById('app'), $ = (s) => app.querySelector(s), s = window.state(), q = s.qs[s.i], put = (v) => { if (q.options) return app.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); for (const c of String(v).replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); };
-        const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (let k = 0; k < w && !$('[data-next]'); k++) put(bad[k]); if (!$('[data-next]')) put(q.answer); $('[data-next]').click();
+        const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (let k = 0; k < w && !$('[data-next]'); k++) put(bad[k]); if (!$('[data-next]')) put(q.answer); $('[data-next]').click(); while ($('.puzzle')) $('[data-brain=next]') ? $('[data-brain=next]').click() : $('[data-pick]').click();
       }, wrong);
       const start = async (year, topic, level) => { await page.goto('about:blank'); await page.goto(url); await page.locator(`[data-year="${year}"]`).click(); await page.locator(`[data-topic="${topic}"]`).click(); await page.locator(`[data-level="${level}"]`).click(); await page.locator('#track').waitFor(); }, asked = () => page.locator('#detour[open]').count();
 
@@ -34,7 +34,7 @@ const server = http.createServer((q, r) => q.url === '/config.js' ? r.writeHead(
       assert.match(await text('.detourdone'), /Confidence Boost!/); assert(!/XP/.test(await text('.detourdone')), 'no XP is promised without an account'); await look('done');
       await page.waitForTimeout(400); await page.locator('[data-detour=back]').click();
       const after = await S((s) => ({ i: s.i, began: s.began, qs: JSON.stringify(s.qs), marks: s.marks, phase: s.phase })), away = after.began - before.began;
-      assert.equal(after.i, 5); assert.equal(after.qs, before.qs); assert.deepEqual(after.marks, ['star', 'miss', 'ok', 'miss', 'miss']); assert.equal(after.phase, 'ask'); assert(away >= 1100 && away <= Date.now() - t0, `paused for ${away} ms`); assert.match(await text('#count'), /Question 6 of 10/);
+      assert.equal(after.i, 5); assert.equal(after.qs, before.qs); assert.deepEqual(after.marks, ['star', 'miss', 'ok', 'miss', 'miss']); assert.equal(after.phase, 'ask'); assert(away >= 1100 && away <= Date.now() - t0, `paused for ${away} ms`); assert.match(await text('#count'), /Maths Q6 of 10/);
       await reply(2); await reply(2); await reply(2); assert.equal(await asked(), 0, 'only once a round'); await reply(); await reply(); assert.match(await text('.end'), /3 of 10 right first time/);
 
       // Skipping, with the button and with Escape. The next round can offer it again.

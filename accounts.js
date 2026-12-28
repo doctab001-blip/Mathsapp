@@ -2,7 +2,7 @@
 // app.js calls the few functions at the end of this file. If config.js is empty, everything here stays off.
 (function () {
   const config = window.MathsConfig || {}, on = !!(config.supabaseUrl || config.cloud);
-  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family', PENDING = 'hopscotch-maths-signup', PIN = 'hopscotch-maths-pin';
+  const P = Pictures, UI = P.ui, $ = (s, el = document) => el.querySelector(s), ACTIVE = 'hopscotch-maths-active', OUTBOX = 'hopscotch-maths-outbox', CACHE = 'hopscotch-maths-family', BRAIN = 'hopscotch-maths-brain', PUZZLES = 'hopscotch-maths-puzzles', PENDING = 'hopscotch-maths-signup', PIN = 'hopscotch-maths-pin';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -158,14 +158,15 @@
     if (k && got.streak_freezes > k.streak_freezes) got.freeze_earned = true;
     if (k) Object.assign(k, { total_xp: got.total_xp, weekly_xp: got.weekly_xp, current_streak: got.current_streak, longest_streak: Math.max(k.longest_streak, got.current_streak), streak_freezes: got.streak_freezes });
     if (last?.round === r.round) { last.got = got; drawResult(); }
+    if (got.more?.puzzle_stars_left !== undefined) write(BRAIN, { ...read(BRAIN, {}), [r.kid]: { day: new Date().toDateString(), left: got.more.puzzle_stars_left } });
     if (got.more) Riders.settled(r.kid, got.more, last?.round === r.round);
     if (kid?.id === r.kid) Progress.merge({ stars: {}, best: {}, streak: { ...streakOf(k), last: Progress.lastDay } });
     if (got.notice) loadNotices();
   };
-  const finished = async ({ topic, level, right, total, hints, detour, race, seconds }) => {
+  const finished = async ({ topic, level, right, total, hints, detour, brain, race, seconds }) => {
     if (!on || !kid) return;
-    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, hints, detour, race, seconds }, k = kid;
-    last = { round: r.round }; write(OUTBOX, [...read(OUTBOX, []), r]);
+    const r = { round: crypto.randomUUID(), user: user.id, kid: kid.id, topic, level: Maths.LEVELS[level], right, total, hints, detour, puzzles: brain?.solved || 0, race, seconds }, k = kid;
+    last = { round: r.round, brain }; write(OUTBOX, [...read(OUTBOX, []), r]);
     // A send may already be running with an older list, so go round once more after it.
     await flush(); if (read(OUTBOX, []).some((x) => x.round === r.round)) await flush();
     if (last?.round === r.round && !last.got) { last.got = 'later'; drawResult(); }
@@ -183,7 +184,13 @@
     return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.more?.hint_xp ? `<span>${g.more.hint_xp} XP less for using hints</span>` : ''}${g.more?.detour_xp ? `<span>includes ${g.more.detour_xp} for your detour</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
       ${g.freeze_used ? `<p class="xp ice saved">${ICON.snow}<span>${esc(shield(g.notice || 'A Freeze saved your streak!'))}</span></p>` : ''}${g.freeze_earned ? `<p class="xp ice">${ICON.snow}<span>You earned a Streak Shield!</span></p>` : ''}${Riders.result(g.more)}`;
   };
-  const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); };
+  const drawResult = () => { const el = $('#result'); if (el) el.innerHTML = resultText(); Brain.paint(last?.brain, last?.got); };
+  // Puzzle stars this child can still get today. The server keeps the limit (migration 010) and says what is left.
+  const puzzleStarsLeft = () => { if (!kid) return 0; const b = read(BRAIN, {})[kid.id]; return b?.day === new Date().toDateString() ? b.left : 100; };
+
+  // The off switch for the brain puzzles. The device remembers the last answer, so it also holds without internet. An older database has no switch, and then they are on.
+  const askPuzzles = () => cloud?.puzzlesOn?.().then((yes) => write(PUZZLES, yes !== false)).catch(() => {});
+  const puzzlesOn = () => config.brainPuzzles !== false && read(PUZZLES, true) !== false;
 
   // ---- The bar on the home and topic screens ----
   const invite = () => pending() ? '<div class="invite"><span>Check your email to save your stars</span><button class="btn teal" data-acc="pending">Show me</button></div>' : signUpFirst ? '<div class="invite"><span>Sign up to start playing!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>' : `<div class="invite"><span>Save your stars${hasBoard ? ' &amp; join the leaderboard' : ' on every device'}!</span><button class="btn teal" data-acc="up">Ask a grown-up</button></div>`;
@@ -347,7 +354,7 @@
       if (bring) await moveGuest(k);
       box.close(); await choose(kids.find((x) => x.id === k.id)); resume();
     },
-    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); PitStop.forget(); },
+    async delete() { await pushOff(); await cloud.deleteAccount(); box.close(); kids.forEach((k) => Progress.forget(k.id)); write(OUTBOX, []); write(BRAIN, {}); PitStop.forget(); },
   };
   // Two quick changes go one after the other, so the second never undoes the first.
   let saving = Promise.resolve();
@@ -388,11 +395,11 @@
     document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), async () => { if (!cloud) await ready; return forms[f.dataset.form](f); }); });
     document.addEventListener('change', (e) => { if (e.target.matches('[data-pref],[data-zone]')) savePref(e.target); });
     addEventListener('online', () => { if (user) flush(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } else tryPending().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; askPuzzles(); if ($('#lbrows') && !board.timer) loadBoard(); if (user) { flush(); loadNotices(); } else tryPending().catch(() => {}); });
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.notice && user) loadNotices().then(() => markOpened([e.data.notice])); });
     // The link in our email was too old, or already used.
     if (/error_code=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (pending()) { showPending(); $('.oops', box).textContent = 'That link is too old or was already used. Try “I tapped the link”, or ask for another email.'; } }
-    ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
+    ready = (config.cloud || makeCloud)(config).then((c) => { cloud = c; askPuzzles(); c.watch(signedIn); }).catch((e) => { console.warn('Accounts are not available', e.message); throw e; }); ready.catch(() => {});
   };
 
   window.Accounts = {
@@ -401,6 +408,6 @@
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, hasBoard, hasRaces, get signedIn() { return !!user; },
     // Whether the next finished round earns XP.
-    get earning() { return !!kid; },
+    get earning() { return !!kid; }, get puzzleStarsLeft() { return puzzleStarsLeft(); }, get puzzlesOn() { return puzzlesOn(); }, get lastResult() { return last?.got || null; },
   };
 })();

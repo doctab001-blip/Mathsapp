@@ -38,9 +38,10 @@ const SCENES = [
           const wanted = (q) => q.visual?.rows !== 1 && (!s.skill || q.skill === s.skill) && (!s.visual || q.visual?.t === s.visual);
           for (let tries = 0; tries < 50; tries++) { $(`[data-level="${s.level}"]`).click(); if (state().qs.some(wanted)) break; $('[data-topics]').click(); $(`[data-topic="${s.topic}"]`).click(); }
           const S = state(), at = S.qs.findIndex(wanted), put = () => { const q = S.qs[S.i]; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(q.answer)].click(); else { for (const c of q.answer.replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } };
+          const past = () => { while ($('.puzzle')) $('[data-brain=next]') ? $('[data-brain=next]').click() : $('[data-pick]').click(); };
           if (!s.all) [S.qs[at], S.qs[s.skip]] = [S.qs[s.skip], S.qs[at]];
-          for (let j = 0; j < (s.all ? S.qs.length : s.skip); j++) { put(); $('[data-next]').click(); }
-          for (let j = 0; j < (s.miss || 0); j++) { const q = state().qs[state().i], bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (const v of bad.slice(0, 2)) { if ($('[data-next]')) break; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); else { for (const c of v) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } } $('[data-next]').click(); }
+          for (let j = 0; j < (s.all ? S.qs.length : s.skip); j++) { put(); $('[data-next]').click(); past(); }
+          for (let j = 0; j < (s.miss || 0); j++) { const q = state().qs[state().i], bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; for (const v of bad.slice(0, 2)) { if ($('[data-next]')) break; if (q.options) document.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); else { for (const c of v) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); } } $('[data-next]').click(); past(); }
           if (s.right) put();
           if (s.hint) $('[data-hint]').click();
         }

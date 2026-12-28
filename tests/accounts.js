@@ -46,7 +46,7 @@ const code = async (to, after = 0) => { for (let i = 0; i < 80; i++) { const { m
         const q = S().qs[i], put = (v) => { if (q.options) return app.querySelectorAll('.opts button')[q.options.indexOf(v)].click(); for (const c of String(v).replace('-', '−').replace(/,/g, '')) $(`[data-key="${c}"]`).click(); $('[data-key=go]').click(); };
         if (i < w) { const bad = q.options ? q.options.filter((o) => o !== q.answer) : ['98765', '98764']; put(bad[0]); if (!$('[data-next]')) put(bad[1] ?? q.answer); }
         if (!$('[data-next]')) put(q.answer);
-        $('[data-next]').click();
+        $('[data-next]').click(); while ($('.puzzle')) $('[data-brain=next]') ? $('[data-brain=next]').click() : $('[data-pick]').click();
       }
     }, [year, topic, level, wrong]);
   };

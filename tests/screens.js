@@ -58,9 +58,17 @@ const playAll = (years) => {
         asked++;
         if (!$('[data-next]')) { note('no next button'); return { bad, asked, tall }; }
         $('[data-next]').click();
+        // The brain puzzles, halfway and at the end. They change nothing about the maths.
+        if (!!$('.puzzle') !== (i === n - 1 || i === Math.floor(n / 2) - 1)) note(`puzzle missing or unexpected after question ${i + 1}`);
+        if ($('.puzzle')) {
+          const p = S().brain.puzzle, before = JSON.stringify([S().qs, S().marks, S().detour]), right = (l + i) % 2 === 0; look(); if ($('#count').textContent !== 'Logic Break') note('no Logic Break badge'); if (!!$('.skip') !== (i === n - 1)) note('Skip shown or hidden wrongly');
+          const deep = Math.max(...[...app.querySelectorAll('.puzzle [data-pick]')].map((b) => b.getBoundingClientRect().bottom + scrollY)) - innerHeight; if (deep > 0) tall[`puzzle-${p.domain}`] = Math.max(tall[`puzzle-${p.domain}`] || 0, Math.round(deep));
+          app.querySelectorAll('[data-pick]')[p.options.indexOf(right ? p.answer : p.options.find((o) => o !== p.answer))].click(); look(); if (!$('.aha p')?.textContent) note('no Aha'); if ($('.opts .yes') !== app.querySelectorAll('[data-pick]')[p.options.indexOf(p.answer)]) note('right answer not shown');
+          if (JSON.stringify([S().qs, S().marks, S().detour]) !== before) note('a puzzle changed the round'); $('[data-brain=next]').click(); if ($('.puzzle')) note('puzzle did not close');
+        }
       }
       look();
-      if (S().view !== 'end') note('no end screen');
+      if (S().view !== 'end') note('no end screen'); if ($('.brainsum dd').textContent !== `${S().marks.filter((m) => m === 'star').length} / ${n}`) note('wrong Maths Accuracy'); if ($('#brainstars')) note('stars promised without an account');
       app.querySelector('.end [data-topics]').click();
     }
     $('[data-home]').click(); look();

@@ -14,7 +14,7 @@ const SCENES = [
   { say: 'Hints, one step at a time', year: 4, topic: 'y4-area', level: 1, skill: 'Add Rectangle A and B', skip: 5, hint: true },
   { say: 'Algebra and graphs too', year: 8, topic: 'y8-graphs', level: 0, skip: 6, visual: 'plane' },
   { say: 'Stuck? Take an easier detour', year: 5, topic: 'y5-frac', level: 1, skip: 3, miss: 2 },
-  { say: 'Clocks, coins and shapes', year: 3, topic: 'y3-time', level: 0, skip: 2, visual: 'clock' },
+  { say: 'A short lesson for every topic', go: '#/lesson/y3-time' },
   { say: 'A cheer after every round', year: 5, topic: 'y5-frac', level: 0, all: true },
 ];
 (async () => {
@@ -32,6 +32,7 @@ const SCENES = [
       await page.reload();
       await page.evaluate(async (s) => {
         const $ = (q) => document.querySelector(q);
+        if (s.go) { location.hash = s.go; await new Promise((ok) => setTimeout(ok, 500)); }
         if (s.year) $(`[data-year="${s.year}"]`).click();
         if (s.topic) $(`[data-topic="${s.topic}"]`).click();
         if (s.level !== undefined) {

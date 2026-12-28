@@ -75,11 +75,14 @@ test('every question can be read by Emma, and api/voice.py uses the same project
 test('the voice files cannot be downloaded from the website', () => {
   const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
   const { buildCommand, outputDirectory } = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-  // Runs the last part of the website's build on a small pretend copy.
+  // Runs the website's build on a small pretend copy.
   const copy = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'site-'));
-  for (const file of ['api/_voice/model.onnx', 'types/a.ts', 'store/privacy.html', 'index.html', 'vercel.json', 'requirements.txt']) { fs.mkdirSync(path.dirname(path.join(copy, file)), { recursive: true }); fs.writeFileSync(path.join(copy, file), ''); }
-  require('node:child_process').execSync(buildCommand.slice(buildCommand.indexOf('mkdir site')), { cwd: copy });
-  assert.deepEqual(fs.readdirSync(path.join(copy, outputDirectory)).sort(), ['index.html', 'store']);
+  const add = (file, text) => { fs.mkdirSync(path.dirname(path.join(copy, file)), { recursive: true }); fs.writeFileSync(path.join(copy, file), text); };
+  for (const file of ['types/a.ts', 'store/privacy.html', 'index.html', 'vercel.json', 'requirements.txt']) add(file, '');
+  for (const file of ['config.js', 'api/_build.sh']) add(file, fs.readFileSync(path.join(root, file)));
+  add('api/_voice/get.sh', 'touch api/_voice/model.onnx');
+  require('node:child_process').execSync(buildCommand, { cwd: copy });
+  assert.deepEqual(fs.readdirSync(path.join(copy, outputDirectory)).sort(), ['config.js', 'index.html', 'store']);
   assert.ok(fs.existsSync(path.join(copy, 'api/_voice/model.onnx')));
   fs.rmSync(copy, { recursive: true });
 });

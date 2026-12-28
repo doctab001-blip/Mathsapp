@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "grep -q \"supabaseUrl: 'https://\" config.js || { echo 'Accounts are off in config.js, so this must not go live.'; exit 1; }; sh api/_voice/get.sh; mkdir site && for f in *; do case $f in site|api|types|node_modules|vercel.json|requirements.txt) ;; *) mv \"$f\" site/ || exit 1;; esac; done",
+  "buildCommand": "sh api/_build.sh",
   "outputDirectory": "site",
   "functions": { "api/voice.py": { "includeFiles": "api/_voice/*", "excludeFiles": "site/**", "maxDuration": 30 } },
   "redirects": [

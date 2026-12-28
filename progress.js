@@ -2,7 +2,7 @@
 // here, and accounts.js keeps it in step with the server.
 (function () {
   const KEY = 'hopscotch-maths-v2', OLD = 'hopscotch-stars';
-  const fresh = () => ({ stars: {}, best: {}, skills: {}, streak: { last: '', days: 0 }, muted: false, length: 'full' });
+  const fresh = () => ({ stars: {}, best: {}, skills: {}, streak: { last: '', days: 0 }, muted: false, length: 'full', calm: false });
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   let key = KEY, data = Object.assign(fresh(), read(KEY));
   // The first version kept one score out of 8 for each topic. Count it as the Easy level.
@@ -13,6 +13,7 @@
   window.Progress = {
     get muted() { return data.muted; }, set muted(v) { data.muted = v; keep(); },
     get length() { return data.length; }, set length(v) { data.length = v; keep(); },
+    get calm() { return data.calm; }, set calm(v) { data.calm = v; keep(); },
     stars: (id) => data.stars[id] || [0, 0, 0],
     // Best share right first time at one level, as a percentage.
     best: (id, level) => (data.best[id] || [])[level],

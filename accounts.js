@@ -212,7 +212,8 @@
     const n = unread();
     return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
   };
-  const strip = () => (!on ? '' : !user ? `<div class="accbar">${invite()}</div>` : Riders.strip() + PitStop.banner());
+  // The home page adds its own pills to the strip.
+  const strip = (more) => (on && !user ? `<div class="accbar">${invite()}</div>` : '') + Riders.strip(more) + (user ? PitStop.banner() : '');
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;

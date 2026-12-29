@@ -42,9 +42,9 @@ test('the phone apps name the best Apple voice and leave Android alone', async (
 const cori = (answer, { online = true } = {}) => {
   const asked = [], heard = [], said = [], speechSynthesis = { getVoices: () => [DANIEL], cancel() {}, speak: (u) => u.text && said.push(u.text) };
   const w = { speechSynthesis, SpeechSynthesisUtterance: function (text) { this.text = text; }, Progress: {}, navigator: { onLine: online }, MathsConfig: { voiceUrl: 'https://voice.test/api/voice' }, AbortController, setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout, encodeURIComponent,
-    fetch: async (url, o) => { asked.push(decodeURIComponent(url.split('text=')[1])); return answer(o); },
-    AudioContext: function () { return { resume() {}, decodeAudioData: async (b) => b, createBufferSource: () => { const n = { connect() {}, start: () => heard.push(n.buffer), stop: () => heard.push('stop') }; return n; } }; } };
-  w.window = w; vm.runInNewContext(file('sound.js'), w); return { read: w.Sound.read, ready: w.Sound.ready, hush: w.Sound.hush, asked, heard, said };
+    fetch: async (url, o) => { const text = String(url).split('text=')[1]; asked.push(text ? decodeURIComponent(text) : new URL(url).pathname); return answer(o, String(url)); }, URL,
+    AudioContext: function () { return { resume() {}, decodeAudioData: async (b) => b, createBufferSource: () => { const n = { connect() {}, start: () => { heard.push(n.buffer); setTimeout(() => n.onended?.(), 2); }, stop: () => heard.push('stop') }; return n; } }; } };
+  w.window = w; vm.runInNewContext(file('sound.js'), w); return { read: w.Sound.read, ready: w.Sound.ready, hush: w.Sound.hush, recording: w.Sound.recording, asked, heard, said };
 };
 const good = async () => ({ ok: true, arrayBuffer: async () => 'mp3' }), slow = ({ signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(new Error('stopped'))));
 test('Cori reads, and is asked only once for the same words', async () => {
@@ -80,6 +80,20 @@ test('a slow reading is kept for the next tap', async () => {
   const e = cori(() => new Promise((yes) => setTimeout(() => yes({ ok: true, arrayBuffer: async () => 'mp3' }), 60)));
   await e.read('Hello', 3); assert.deepEqual([e.said, e.heard], [['Hello'], []]);
   await new Promise((f) => setTimeout(f, 60)); await e.read('Hello', 3); assert.deepEqual([e.asked, e.said, e.heard], [['Hello'], ['Hello'], ['mp3']]);
+});
+test('a lesson plays its recordings one after the other, and never needs the server', async () => {
+  const e = cori(good), texts = ['Add them.', '2 + 3 = ?', 'So it is 5.']; await e.read(texts, 3);
+  assert.deepEqual(e.asked, ['Add them.', '2 add 3 equals what?', 'So it is 5.'].map((t) => `/${e.recording(t)}`)); assert.deepEqual([e.heard, e.said], [['mp3', 'mp3', 'mp3'], []]);
+  assert.match(e.asked[0], /^\/voice\/cori-1\/[0-9a-f]{8}\.mp3$/);
+});
+test('a lesson text with no recording is read by Cori, and what Cori cannot read by the device', async () => {
+  const none = (path) => path.includes('/voice/cori-1/');
+  const e = cori(async (o, url) => (none(url) ? { ok: false } : good())); await e.read(['One', 'Two'], 3); assert.deepEqual([e.heard, e.said], [['mp3', 'mp3'], []]); assert.deepEqual(e.asked.filter((t) => !t.startsWith('/')), ['One', 'Two']);
+  let n = 0; const half = cori(async () => (n++ ? { ok: false } : good())); await half.read(['One', 'What is 2 + 3?', 'Three'], 3); assert.deepEqual([half.heard, half.said], [['mp3'], ['What is 2 add 3? Three.']]);
+  const off = cori(good, { online: false }); await off.read(['One', 'Two'], 3); assert.deepEqual([off.asked, off.said], [[], ['One. Two.']]);
+});
+test('leaving a lesson stops it between two recordings', async () => {
+  const e = cori(good), going = e.read(['One', 'Two', 'Three'], 3); while (!e.heard.length) await new Promise((f) => setTimeout(f, 1)); e.hush(); await going; assert.deepEqual([e.heard, e.said], [['mp3', 'stop'], []]);
 });
 test('maths is said the way a teacher says it', () => {
   const say = (s, year = 6) => site([]).w.Sound.words(s, year);

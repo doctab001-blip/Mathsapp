@@ -360,7 +360,7 @@
 
   const tapLesson = (what) => {
     if (what === 'say') return Sound.read(ShortLessons.words(S.lesson), S.year);
-    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); if (S.lesson.part >= 0) Sound.ready([ShortLessons.words(S.lesson)], S.year); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
+    const { top, sound, party, focus } = ShortLessons.act(S.lesson, what); show(top); if (sound) Sound.play(sound); if (party) confetti(26, $('.opts .yes'));
     if (focus) { $(focus).focus({ preventScroll: true }); near($('.lrow')); }
   };
   app.addEventListener('click', (e) => {

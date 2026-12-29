@@ -85,15 +85,15 @@
       <div class="howone"><small>Here is one like it</small><h4>${maths(e[0])}</h4>${picture(e[1], maths)}<ol class="steps lsteps">${e[2].map((s) => `<li><span>${say(s)}</span></li>`).join('')}</ol></div><p class="ltip">${UI.bulb}<span><b>Remember:</b> ${say(part[3])}</span></p></section>`;
   };
   const explains = (topic, skill) => !!find(topic, skill);
-  const explainWords = (topic, skill) => { const { part, e } = find(topic, skill); return [part[1], e[0], ...e[2]].join(' '); };
-  // The words on the card, for the voice.
+  const explainWords = (topic, skill) => { const { part, e } = find(topic, skill); return [part[1], e[0], ...e[2]]; };
+  // The words on the card, for the voice, as a list of the pieces below.
   const words = (l) => {
-    const { parts } = LESSONS[l.topic]; if (l.part < 0) return '';
-    const part = parts[l.part], c = cards(part)[l.card]; if (c.t === 'idea') return part[1]; if (c.t === 'show') return [c.e[0], ...c.e[2].slice(0, l.shown)].join('. ');
-    const q = turn(l.topic, c.skill); return l.done ? q.explain : q.prompt;
+    const { parts } = LESSONS[l.topic]; if (l.part < 0) return [];
+    const part = parts[l.part], c = cards(part)[l.card]; if (c.t === 'idea') return [part[1]]; if (c.t === 'show') return [c.e[0], ...c.e[2].slice(0, l.shown)];
+    const q = turn(l.topic, c.skill); return [l.done ? q.explain : q.prompt];
   };
-  // Every fixed text the voice can be asked for, one short piece each, so that they can be recorded ahead.
-  const pieces = () => [...new Set(Object.entries(LESSONS).flatMap(([id, { parts }]) => parts.flatMap((part) => [part[1], part[3], ...examples(part).flatMap(({ e, tries }) => [e[0], ...e[2], ...tries.flatMap((skill) => { const q = turn(id, skill); return [q.prompt, q.explain]; })])])))];
+  // Every fixed text the voice can be asked for, one short piece each, so that they can be recorded ahead (api/_voice/record.py).
+  const pieces = (ids = Object.keys(LESSONS)) => [...new Set(ids.flatMap((id) => LESSONS[id].parts.flatMap((part) => [part[1], part[3], ...examples(part).flatMap(({ e, tries }) => [e[0], ...e[2], ...tries.flatMap((skill) => { const q = turn(id, skill); return [q.prompt, q.explain]; })])])))];
   // One tap. Gives back what to do next: { top } goes to the top of a new card, { sound } plays a sound.
   const act = (l, what) => {
     const to = (more) => { Object.assign(l, { shown: 1, wrong: [], done: false }, more); return { top: true, sound: 'hop' }; }, { parts } = LESSONS[l.topic];

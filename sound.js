@@ -108,22 +108,43 @@
   };
   let ask = 0, playing;
   const quiet = () => { ask++; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
+  // The words of the Short Lessons never change, so Cori has read them already (api/_voice/record.py), and they play at once and cost nothing.
+  // A recording's name is made from its words. If the words are new and have no recording yet, Cori reads them then.
+  const recording = (text) => { let n = 2166136261; for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619); return `voice/cori-1/${(n >>> 0).toString(16).padStart(8, '0')}.mp3`; };
+  const tapes = new Map(), taped = (text) => {
+    if (tapes.has(text)) return tapes.get(text);
+    const got = fetch(new URL(`/${recording(text)}`, window.MathsConfig.voiceUrl), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then((answer) => { if (!answer.ok) throw new Error('no recording'); return answer.arrayBuffer(); }).catch((e) => { if (usable(text)) return fetched(text); throw e; });
+    tapes.set(text, got); if (tapes.size > 20) tapes.delete(tapes.keys().next().value);
+    got.catch(() => tapes.delete(text));
+    return got;
+  };
+  // Reads one text, or a list of a lesson's texts one after the other.
   const readAloud = async (s, year) => {
-    const text = words(s, year);
+    const lesson = Array.isArray(s), texts = [].concat(s).map((t) => words(t, year));
     quiet(); listens(true); unheard = 0;
-    const mine = ask, after = coming;
-    if (!usable(text)) { prepare(); return device.read(text); }
-    let late;
+    const mine = ask, after = coming, get = lesson ? taped : fetched;
+    // The device reads what is left, with a rest after each text.
+    const rest = (i) => device.read(i === texts.length - 1 ? texts[i] : texts.slice(i).map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(' '));
+    if (lesson ? !window.MathsConfig?.voiceUrl || navigator.onLine === false : !usable(texts[0])) { if (!lesson) prepare(); return rest(0); }
+    let late, i = 0;
     try {
       // The sound must be opened during the tap itself, or iPhones keep it silent.
       ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       if (canRead) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-      const mp3 = await Promise.race([fetched(text), new Promise((_, no) => { late = setTimeout(() => no(new Error('too slow')), WAIT); })]);
-      const sound = await ctx.decodeAudioData(mp3.slice(0));
-      if (mine !== ask) return;
-      playing = ctx.createBufferSource(); playing.buffer = sound; playing.connect(ctx.destination); playing.start();
-    } catch { if (mine === ask) return device.read(text); } finally { clearTimeout(late); if (after === coming) prepare(); }
+      for (; i < texts.length; i++) {
+        const mp3 = await Promise.race([get(texts[i]), new Promise((_, no) => { late = setTimeout(() => no(new Error('too slow')), WAIT); })]);
+        clearTimeout(late);
+        const sound = await ctx.decodeAudioData(mp3.slice(0));
+        if (mine !== ask) return;
+        const now = playing = ctx.createBufferSource(); now.buffer = sound; now.connect(ctx.destination);
+        const over = new Promise((done) => { now.onended = done; }); now.start();
+        if (i === texts.length - 1) return;
+        get(texts[i + 1]).catch(() => {}); await over;
+        if (mine !== ask) return;
+      }
+    } catch { if (mine === ask) return rest(i); } finally { clearTimeout(late); if (!lesson && after === coming) prepare(); }
   };
-  window.Sound = { play, read: readAloud, ready, hush: quiet, words, best, canRead, device };
+  window.Sound = { play, read: readAloud, ready, hush: quiet, words, recording, best, canRead, device };
 })();

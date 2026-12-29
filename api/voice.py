@@ -64,24 +64,33 @@ def has_room(cost):
 LETTER_A = re.compile(r'\bA\b(?= ?(?:$|[.,?!:)(]|(?:add|minus|times|equals|squared|cubed|to the power|divided|over|is|the subject|[b-z])\b))')
 
 
-def speak(text):
+def speak(text, bits=48):
     import lameenc
     import numpy
     session, sounds, numbers, rate = load()
     parts = []
     # One sentence at a time, with a short rest after each. "3.5" stays whole.
     for sentence in re.split(r'(?<=[.?!])\s+', LETTER_A.sub('eh', text)):
-        said = unicodedata.normalize('NFD', sounds.phonemize([sentence], strip=True)[0])
+        # Without a full stop at the end, a short sentence drags.
+        said = unicodedata.normalize('NFD', sounds.phonemize([sentence if sentence[-1:] in ('.', '?', '!') else sentence + '.'], strip=True)[0])
         ids = numbers['^'] + numbers['_']
         for sound in said:
             if sound in numbers:
                 ids = ids + numbers[sound] + numbers['_']
         ids = numpy.array([ids + numbers['$']], numpy.int64)
-        # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies. Any variation in length makes a short "Add 5." drag on for up to 6 seconds.
-        wave = session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, 1.08, 0], numpy.float32)})[0].squeeze()
+
+        def wave_at(slow):
+            # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies. Any variation in length makes a short "Add 5." drag on for up to 6 seconds.
+            return session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, slow, 0], numpy.float32)})[0].squeeze()
+
+        wave = wave_at(1.08)
+        # She rushes through long numbers, at up to twice her usual speed. Then she says the sentence again, more slowly.
+        pace = len(wave) / rate / max(1, sum(sound.isalpha() and sound not in 'ˈˌː' for sound in said))
+        if pace < 0.08:
+            wave = wave_at(1.08 * 0.085 / pace)
         parts += [wave / max(0.01, numpy.abs(wave).max()) * 0.8, numpy.zeros(rate // 4, numpy.float32)]
     encoder = lameenc.Encoder()
-    encoder.set_bit_rate(48), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()
+    encoder.set_bit_rate(bits), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()
     return bytes(encoder.encode((numpy.concatenate(parts) * 32767).astype('<i2').tobytes()) + encoder.flush())
 
 

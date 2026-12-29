@@ -16,7 +16,7 @@
   // Call after each question of the round. missed means no right answer in either try. True when it is time to offer the detour.
   const registerMainAnswer = (d, missed, now) => {
     only(d, 'main'); d.misses = missed ? d.misses + 1 : 0;
-    if (d.offered || d.misses < MISSES || !SkillDependencies[d.topic]) return false;
+    if (d.offered || d.misses < MISSES || !SkillDependencies[d.topic] || topicFor(d.topic)?.off) return false;
     d.offered = true; d.state = 'detour_prompt'; d.pausedAt = now; return true;
   };
   const startDetour = (d) => { only(d, 'detour_prompt'); d.state = 'detour_active'; };

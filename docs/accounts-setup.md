@@ -106,7 +106,18 @@ rollback;
 
 **See the timed jobs:** `select jobname, schedule, active from cron.job;`
 
-**Take a child off the board, for example for made-up scores:** `update learner_profiles set board_blocked = true where board_name = 'THE NAME ON THE BOARD';`
+**Take a child off the board, for example for made-up scores:** use Leaderboard in the admin console (below).
+
+## The admin console
+
+It is at `mathsride.com/admin`. It is for the website only, and is not in the phone apps.
+
+1. Run `supabase/migrations/015_admin_system.sql` in the SQL Editor, before the new site goes live.
+2. Make a normal MathsRide account with the email you want to use, and open the link in the email. Use a long password that you use nowhere else.
+3. Open `supabase/switches/first-admin.sql`, put that email in, and run it in the SQL Editor. Do not save the email in this repository. This is also the way back in if every super admin is locked out.
+4. Sign in at `mathsride.com/admin`. Add other people under Team and settings. They need a MathsRide account first.
+
+Where the rules are: every admin function starts with `private.admin_guard(roles)`, and no admin table can be written to from a browser. Each change and its line in the audit log are saved together or not at all. The pages in `admin/` only show what the database allows, and the types are in `types/admin.ts`.
 
 ## How scoring is protected, and its limit
 

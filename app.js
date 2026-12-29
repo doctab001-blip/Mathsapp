@@ -62,16 +62,16 @@
   const headline = 'Pick your year and learn with your buddy!';
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${Accounts.strip(QuickLaunch.pills())}
+    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${LiveSettings.banner(Accounts.kidYear)}${Accounts.strip(QuickLaunch.pills())}
     <div class="wrap">${QuickLaunch.strip()}<svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
   };
 
   const SMALL = /^(and|to|the|of|by|with|in|two|x|y|n)$/;
   const capitals = (s) => s.split(' ').map((w, i) => (i && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
-  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${Accounts.strip()}${S.year >= 2 && S.year <= 6 ? Trainer.banner() : ''}
-    <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>10 topics, all open. Pick any one!</p></div></div>
-    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
+  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${LiveSettings.banner(S.year)}${Accounts.strip()}${S.year >= 2 && S.year <= 6 ? Trainer.banner() : ''}
+    <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>${plural(yearOf().topics.filter((t) => !t.off).length, 'topic')}, all open. Pick any one!</p></div></div>
+    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { if (t.off) return ''; const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
 
   const picker = () => {
     const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);
@@ -90,7 +90,7 @@
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div><div id="howbox"></div></div>
-      <div class="foot"><span id="mute">${muteButton()}</span></div>`;
+      <div class="foot"><span id="mute">${muteButton()}</span>${ReportQuestion.button()}</div>`;
   };
 
   const pitEnd = () => {
@@ -228,7 +228,7 @@
     if (S.view === 'trainer') Trainer.fill(); else if (S.view === 'sats') SatsPrep.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); SatsPrep.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
+  const go = (view, more = {}) => { if (['picker', 'lesson', 'play'].includes(view) && !more.race && !more.pit && !more.mix && LiveSettings.isOff(more.topic || S.topic)) view = 'topics'; Trainer.stop(); StartingCheck.stop(); SatsPrep.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
   // These have their own addresses, so the back button and links work.
   const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', sats: '#/sats', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
   const openHub = (v) => { go(v, { year: v === 'sats' ? 6 : S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
@@ -285,6 +285,8 @@
     S.year = y.year; S.topic = race.topic_slug;
     go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], race, began: Date.now(), qs: makeRound(topicOf(), level, { length: 'quick', rand: Riders.seeded(race.question_seed) }) });
   };
+  // The question on the screen, also while looking back.
+  const report = () => { const s = shown(), q = S.qs[s.i], topic = q.topic || S.topic; ReportQuestion.open({ q, topic, level: q.level ?? (inDetour() ? 0 : S.level), year: YEARS.find((y) => y.topics.some((t) => t.id === topic)).year, tries: s.wrong }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----
@@ -415,6 +417,7 @@
     else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
     else if (d.how) tapHow(d.how);
+    else if ('report' in d) report();
     else if ('pit' in d) startPit();
     else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[shown().i]).prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }

@@ -6,6 +6,10 @@
   "outputDirectory": "site",
   "functions": { "api/voice.py": { "includeFiles": "api/_voice/*", "excludeFiles": "site/**", "maxDuration": 30 } },
   "headers": [
+    { "source": "/admin(.*)", "headers": [
+      { "key": "content-security-policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://tyiugvpbfswcweojxqhj.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+      { "key": "x-robots-tag", "value": "noindex, nofollow" }, { "key": "x-content-type-options", "value": "nosniff" }, { "key": "referrer-policy", "value": "no-referrer" }, { "key": "cache-control", "value": "no-cache" }
+    ] },
     { "source": "/voice/(.*)", "headers": [{ "key": "access-control-allow-origin", "value": "*" }, { "key": "cache-control", "value": "public, max-age=2592000, immutable" }] }
   ],
   "redirects": [
@@ -15,6 +19,8 @@
   ],
   "rewrites": [
     { "source": "/privacy.html", "destination": "/store/privacy.html" },
-    { "source": "/support.html", "destination": "/store/support.html" }
+    { "source": "/support.html", "destination": "/store/support.html" },
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/:page([a-z]+)", "destination": "/admin/index.html" }
   ]
 }

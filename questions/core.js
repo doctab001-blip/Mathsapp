@@ -261,8 +261,9 @@
   const TAPS = { 1: [3, 4, 4], 2: [4, 4, 0] };
 
   // One round of different questions. It takes turns through the level's sub-skills, so none is left out.
-  const makeRound = (topic, level, { length = 'full', rand = Math.random } = {}) => {
-    const r = helper(rand), seen = new Set(), skills = r.shuffle(Object.entries(topic.levels[level])), taps = (TAPS[topic.year] || [0, 0, 0])[level], round = [], total = countFor(topic, level, length);
+  // choose is for the Short Lessons: every question gets this many choices, whatever the year.
+  const makeRound = (topic, level, { length = 'full', rand = Math.random, choose = 0 } = {}) => {
+    const r = helper(rand), seen = new Set(), skills = r.shuffle(Object.entries(topic.levels[level])), taps = choose || (TAPS[topic.year] || [0, 0, 0])[level], round = [], total = countFor(topic, level, length);
     for (let tries = 0, stuck = 0; round.length < total && tries < 20000; tries++, stuck++) {
       const [skill, make] = skills[(round.length + Math.floor(stuck / 300)) % skills.length], q = make(r);
       if (!q) continue;
@@ -271,8 +272,10 @@
       seen.add(key);
       stuck = 0;
       if (!q.options && taps) {
-        const n = value(q.answer), near = r.shuffle([n + 1, n - 1, n + 2, n - 2, n + 10]).concat(n + 3, n + 4).filter((x) => x >= 0);
-        q.options = choices(r, q.answer, [...r.shuffle((q.wrong || []).filter((x) => x >= 0)).slice(0, 2), ...near], taps);
+        // A step the size of the last digit that counts, so 3.4 gets 3.5 and 2,400 gets 2,500. 0 is too easy to rule out.
+        const n = value(q.answer), k = !choose ? 1 : n % 1 ? 10 ** -String(n).split('.')[1].length : Math.abs(n) > 500 && n % 100 === 0 ? 100 : Math.abs(n) > 50 && n % 10 === 0 ? 10 : 1, ok = (x) => (choose && n > 4 ? x > 0 : x >= 0 || (choose && n < 0));
+        const near = r.shuffle([n + k, n - k, n + 2 * k, n - 2 * k, n + 10 * k]).concat(n + 3 * k, n + 4 * k).filter(ok).map((x) => (choose ? tidy(x) : x));
+        q.options = choices(r, q.answer, [...r.shuffle((q.wrong || []).filter((x) => ok(x)).map((x) => (choose ? tidy(x) : x))).slice(0, 2), ...near], taps);
       }
       // Older children always see "." and "−", so the keys give nothing away.
       if (!q.options && topic.year > 6) q.point = q.minus = true;

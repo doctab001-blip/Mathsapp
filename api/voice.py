@@ -64,6 +64,30 @@ def has_room(cost):
 LETTER_A = re.compile(r'\bA\b(?= ?(?:$|[.,?!:)(]|(?:add|minus|times|equals|squared|cubed|to the power|divided|over|is|the subject|[b-z])\b))')
 
 
+SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
+
+
+def in_words(n):
+    if n < 20:
+        return SMALL[n]
+    if n < 100:
+        return TENS[n // 10 - 2] + (' ' + SMALL[n % 10] if n % 10 else '')
+    size, name = (100, 'hundred') if n < 1000 else (1000, 'thousand') if n < 10 ** 6 else (10 ** 6, 'million')
+    rest = n % size
+    return in_words(n // size) + ' ' + name + (' and ' if 0 < rest < 100 else ' ' if rest else '') + (in_words(rest) if rest else '')
+
+
+# Whole numbers from 100 up, also "12,500". From digits, the sounds of "hundred and" come out joined to the next word, and she swallows them.
+LONG = re.compile(r'(?<![\d.,])(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{2,8})(?!\d|[.,]\d)')
+# A short pause before these, in the sounds of the sentence, also keeps long numbers clear.
+PAUSE = re.compile(r'(?<![,.]) (?=(?:ɪz|ˈad|ˈiːkwəlz|tə|tˈeɪk|mˈaɪnəs)\b)')
+
+
+def worded(text):
+    return LONG.sub(lambda number: in_words(int(number[0].replace(',', ''))), text)
+
+
 def speak(text, bits=48):
     import lameenc
     import numpy
@@ -71,8 +95,12 @@ def speak(text, bits=48):
     parts = []
     # One sentence at a time, with a short rest after each. "3.5" stays whole.
     for sentence in re.split(r'(?<=[.?!])\s+', LETTER_A.sub('eh', text)):
+        words = worded(sentence)
         # Without a full stop at the end, a short sentence drags.
-        said = unicodedata.normalize('NFD', sounds.phonemize([sentence if sentence[-1:] in ('.', '?', '!') else sentence + '.'], strip=True)[0])
+        said = sounds.phonemize([words if words[-1:] in ('.', '?', '!') else words + '.'], strip=True)[0]
+        if words != sentence:
+            said = PAUSE.sub(', ', said)
+        said = unicodedata.normalize('NFD', said)
         ids = numbers['^'] + numbers['_']
         for sound in said:
             if sound in numbers:
@@ -113,7 +141,7 @@ class handler(BaseHTTPRequestHandler):
             return self.reply(400)
         with lock:
             first = engine is None
-            if not has_room(PER_READING + len(text) * PER_LETTER + (START if first else 0)):
+            if not has_room(PER_READING + len(worded(text)) * PER_LETTER + (START if first else 0)):
                 return self.reply(503)
             began = 0 if first else time.process_time()
             try:

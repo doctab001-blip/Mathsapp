@@ -110,7 +110,7 @@
   const quiet = () => { ask++; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
   // The words of the Short Lessons never change, so Cori has read them already (api/_voice/record.py), and they play at once and cost nothing.
   // A recording's name is made from its words. If the words are new and have no recording yet, Cori reads them then.
-  const recording = (text) => { let n = 2166136261; for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619); return `voice/cori-1/${(n >>> 0).toString(16).padStart(8, '0')}.mp3`; };
+  const recording = (text) => { let n = 2166136261; for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619); return `voice/cori-2/${(n >>> 0).toString(16).padStart(8, '0')}.mp3`; };
   const tapes = new Map(), taped = (text) => {
     if (tapes.has(text)) return tapes.get(text);
     const got = fetch(new URL(`/${recording(text)}`, window.MathsConfig.voiceUrl), { credentials: 'omit', referrerPolicy: 'no-referrer' })

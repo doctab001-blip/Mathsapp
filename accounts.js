@@ -214,8 +214,9 @@
     const n = unread();
     return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
   };
-  // The home page adds its own pills to the strip.
-  const strip = (more) => (on && !user ? `<div class="accbar">${invite()}</div>` : '') + Riders.strip(more) + (user ? PitStop.banner() : '');
+  const strip = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '') + Riders.strip() + (user ? PitStop.banner() : '');
+  // On the home page, League, Races and Rewards are planks at the side.
+  const banners = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '') + (user ? PitStop.banner() : '');
 
   // ---- Leaderboard ----
   const boardYear = () => kid?.year_group || hooks.year() || 1;
@@ -424,7 +425,7 @@
   };
 
   window.Accounts = {
-    on, start, strip, chips, finished, settings, stopsPlay, drawResult, openProgress,
+    on, start, strip, banners, chips, finished, settings, stopsPlay, drawResult, openProgress,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, get hasBoard() { return hasBoard(); }, hasRaces, get kidYear() { return kid?.year_group || 0; }, get canReport() { return !!kid && !!cloud?.reportQuestion; }, report: (row) => cloud.reportQuestion({ ...row, learner_id: kid.id }), get signedIn() { return !!user; },

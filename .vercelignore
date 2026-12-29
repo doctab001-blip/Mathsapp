@@ -36,6 +36,9 @@
 !/live-settings.js
 !/live-settings.css
 !/report-question.js
+!/game-board.js
+!/game-board.css
+!/board
 !/admin
 !/cloud.js
 !/config.js

@@ -7,17 +7,17 @@
   const PRAISE = ['Spot on!', 'Well done!', 'You got it!', 'Brilliant!', 'That’s right!', 'Super work!'];
   // Face, lower edge and number colour of each stepping stone.
   const STONE = [['#CFE3F9', '#8DB4DE', '#2F6399'], ['#FBD9BF', '#E5A273', '#A85213'], ['#D3EFDC', '#8FCBA4', '#2A7A4B'], ['#FBEBB4', '#E3C05A', '#8A6400'], ['#DAD0F5', '#A995DE', '#5B41A6'], ['#CDEDEA', '#84C8C1', '#1C716A'], ['#F9D3DC', '#DE95A8', '#A63C5A']];
-  // Light and dark shade of the number on each year's button, and the frame and panel of each topic card.
-  const YEAR_TILE = [['#7DB8EE', '#4A8FD6'], ['#FBAE74', '#EC8038'], ['#7FD095', '#46A663'], ['#FFD36E', '#EFAE2C'], ['#BE9AEE', '#8F61D2'], ['#62CBBD', '#2D9F92'], ['#F690A5', '#DF5F7C'], ['#8AA2EB', '#5670CB'], ['#FFA45F', '#EA7728']];
+  // Light and dark shade of the number on each year's card, and the frame and panel of each topic card.
+  const YEAR_TILE = [['#7CC752', '#3F8F2E'], ['#FB9A4F', '#DD5F1E'], ['#7CC752', '#3F8F2E'], ['#FFCB45', '#E59B14'], ['#B57BE0', '#7E3FB4'], ['#B57BE0', '#7E3FB4'], ['#5D9BE0', '#2A62AE'], ['#5D9BE0', '#2A62AE'], ['#5D9BE0', '#2A62AE']];
   const PANEL = [['#B9D9F6', '#DAE8FA'], ['#B5DDEC', '#DBF0F5'], ['#B9E2C2', '#DFF3E3'], ['#F8DA9C', '#FFEFCB'], ['#D6C4F2', '#EAE1FB'], ['#F8DA9C', '#FFEFCB'], ['#D6C4F2', '#EAE1FB'], ['#BDD3F6', '#DCE9FC'], ['#F9C9B4', '#FFE5DA'], ['#B5E0DA', '#DCF2EE']];
   // Each stage of three years has a buddy, who follows the learner from screen to screen.
   // image is the full picture, hop the one that stands on the stones, face the round badge.
-  // scene is the picture at the top of the stage's card, foot the two corners at its lower edge, and peek the buddy behind the topic cards.
+  // peek is the buddy behind the topic cards. The home page's frames are in game-board.js.
   const STAGES = [
     { id: 'frog', name: 'Hop the Frog', stageLabel: 'Foundation Stage', ico: UI.seed, w: 484, hopW: 222, peekW: 351, look: '--ink:#17776B;--edge:#8FDCC6;--pale:#DDF7F0;--fill:#35A590;--rest:#C3EBE2' },
     { id: 'fox', name: 'Felix the Fox', stageLabel: 'Explorer Stage', ico: UI.rocket, w: 387, hopW: 178, peekW: 320, look: '--ink:#BA3C1C;--edge:#F9A58F;--pale:#FEE9DF;--fill:#F0835F;--rest:#FBD3C6' },
     { id: 'owl', name: 'Ollie the Owl', stageLabel: 'Mastery Stage', ico: UI.star, w: 471, hopW: 216, peekW: 384, look: '--ink:#2C4397;--edge:#93AEEC;--pale:#E4EDFE;--fill:#5B74D2;--rest:#CBD9F6' },
-  ].map((m) => ({ ...m, image: `mascots/${m.id}.webp`, hop: `mascots/${m.id}-hop.webp`, face: `mascots/${m.id}-face.webp`, scene: `mascots/${m.id}-scene.webp`, peek: `mascots/${m.id}-peek.webp`, foot: (side) => `<img class="foot-${side}" src="mascots/${m.id}-foot-${side}.webp" width="242" height="168" alt="">` }));
+  ].map((m) => ({ ...m, image: `mascots/${m.id}.webp`, hop: `mascots/${m.id}-hop.webp`, face: `mascots/${m.id}-face.webp`, peek: `mascots/${m.id}-peek.webp` }));
   const getStageMascot = (year) => STAGES[Math.floor((year - 1) / 3)];
   const buddy = () => getStageMascot(S.year);
   const fullPic = (m, cls) => `<img class="${cls}" src="${m.image}" width="${m.w}" height="480" alt="${m.name}">`;
@@ -58,14 +58,7 @@
     4: doodle('<g fill="none" stroke-linecap="round" stroke-width="7"><path d="m10 22 18 18M28 22 10 40" stroke="#8F61D2"/><path d="M40 13h18" stroke="#F0A63A" stroke-width="5"/></g><g fill="#F0A63A"><circle cx="49" cy="5" r="3.500"/><circle cx="49" cy="21" r="3.500"/></g><path d="m44 44 30-30 7 7-30 30Z" fill="#7CCB7F" stroke="#3F8F4C" stroke-width="2" stroke-linejoin="round"/><path d="m52 38 3 3m3-9 3 3m3-9 3 3" stroke="#2D7A3D" stroke-width="2" stroke-linecap="round"/>'),
     7: doodle('<g fill="none" stroke="#4A6FC0" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 4-2 6 13L18 4h20"/><path d="M46 46h34M46 46 74 10"/><path d="M60 46a14 14 0 0 0-5-11"/></g><text x="21" y="27" font-size="19" fill="#4A6FC0">16</text>'),
   };
-  const spark = (x, y, r) => `<path d="M${x} ${y - r}q${r * 0.18} ${r * 0.82} ${r} ${r}-${r * 0.82} ${r * 0.18}-${r} ${r}-${r * 0.18}-${r * 0.82}-${r}-${r} ${r * 0.82}-${r * 0.18} ${r}-${r}Z"/>`;
-  const headline = 'Pick your year and learn with your buddy!';
-  const home = () => {
-    const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${LiveSettings.banner(Accounts.kidYear)}${Accounts.strip(QuickLaunch.pills())}
-    <div class="wrap">${QuickLaunch.strip()}<svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
-    <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
-  };
+  const home = () => GameBoard.home({ days: Progress.streak(), stars: YEARS.reduce((n, y) => n + Progress.yearStars(y), 0), stages: STAGES, card: (n) => yearCard(YEARS[n - 1]) });
 
   const SMALL = /^(and|to|the|of|by|with|in|two|x|y|n)$/;
   const capitals = (s) => s.split(' ').map((w, i) => (i && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
@@ -421,12 +414,11 @@
     else if ('report' in d) report();
     else if ('pit' in d) startPit();
     else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[shown().i]).prompt, S.year);
-    else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
+    else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute === 'plank' ? GameBoard.sound() : d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();
     else if ('board' in d) openHub('board');
     else if (d.hub) openHub(d.hub);
     else if (d.go) location.hash = d.go;
-    else if ('calm' in d) { Progress.calm = !Progress.calm; show(); $('[data-calm]').focus({ preventScroll: true }); }
   });
   addEventListener('keydown', (e) => {
     if (inside()) { if (!document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) inside().key(e); return; }
@@ -454,7 +446,7 @@
   document.getElementById('privacyopen').addEventListener('click', () => privacy.showModal());
   document.getElementById('privacyclose').addEventListener('click', () => privacy.close());
   document.getElementById('askno').addEventListener('click', () => ask.close());
-  document.getElementById('scenery').innerHTML = P.scenery;
+  document.getElementById('scenery').innerHTML = P.scenery + GameBoard.land;
 
   // If the page updates while a child is playing, carry on from the same question.
   const boot = (saved) => {

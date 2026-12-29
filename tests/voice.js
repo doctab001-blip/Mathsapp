@@ -72,9 +72,9 @@ test('Emma makes one reading at a time, the one on the screen first, and the res
   let now = 0, most = 0;
   const e = emma(async () => { most = Math.max(most, ++now); await new Promise((f) => setTimeout(f, 5)); now--; return good(); });
   await e.ready(['One', 'Two', 'Three'], 3); assert.deepEqual(e.asked, []);
-  await e.read('One', 3); await new Promise((f) => setTimeout(f, 60)); assert.deepEqual(e.asked, ['One', 'Two', 'Three']);
+  await e.read('One', 3); await new Promise((f) => setTimeout(f, 60)); assert.deepEqual(e.asked, ['One', 'Two']);
   e.ready(['Four', 'Five', 'Six'], 3); await new Promise((f) => setTimeout(f, 2)); await e.ready(['Six', 'Seven'], 3);
-  assert.deepEqual(e.asked.slice(3), ['Four', 'Six', 'Seven']); assert.equal(most, 1);
+  assert.deepEqual(e.asked.slice(2), ['Four', 'Six', 'Seven']); assert.equal(most, 1);
   await e.ready(['word '.repeat(40), 'Eight'], 3); assert.equal(e.asked.at(-1), 'Eight');
 });
 test('a slow reading is kept for the next tap', async () => {

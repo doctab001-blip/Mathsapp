@@ -88,9 +88,9 @@
     got.catch(() => { kept.delete(text); unheard = ENOUGH; });
     return got;
   };
-  // Making a reading takes several seconds, so for a child who uses the voice the question on the screen and the next two are ready before the tap.
+  // Making a reading takes several seconds, so for a child who uses the voice the question on the screen and the next one are ready before the tap.
   // After 4 screens in a row that nobody listened to, it stops until the next tap, to save the free allowance.
-  const AHEAD = 3, ENOUGH = 4, USES = 'hopscotch-maths-listens';
+  const AHEAD = 2, ENOUGH = 4, USES = 'hopscotch-maths-listens';
   let uses = false, unheard = 0, lap = 0, coming = [], shown;
   try { uses = !!localStorage.getItem(USES); } catch {}
   const listens = (yes) => { if (yes === uses) return; uses = yes; try { if (yes) localStorage.setItem(USES, '1'); else localStorage.removeItem(USES); } catch {} };

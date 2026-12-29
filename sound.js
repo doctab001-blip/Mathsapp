@@ -24,7 +24,7 @@
       .replace(/\b(2|3|4|5|10|100)s\b/g, (_, n) => ({ 2: 'twos', 3: 'threes', 4: 'fours', 5: 'fives', 10: 'tens', 100: 'hundreds' })[n]).replace(/= \? ([a-z]{3,})$/, '= how many $1?').replace(/ −(?=[.,]| [a-z]{2})/g, ' minus').replace(/\?\/(\d+)/g, 'what over $1').replace(/(\d+)\/\?/g, '$1 over what').replace(/\b(\d+) (\d+)\/(\d+)/g, (_, w, n, d) => `${w} and ${fraction(n, d)}`)
       .replace(/([+=−] ?\d*)([a-z]{2,3}|[A-Z]{2})(?![A-Za-z])/g, (all, a, l) => (/^(and|the|or|to|of|is|cm|mm|km|kg|ml|sq)$/.test(l) ? all : a + [...l].join(' ')));
     // In algebra a letter is a number, not a unit, and "a" is the letter A.
-    if (ALGEBRA.test(s) && !/^[\d.]+ (kg|g|km|m|cm|mm|ml|l) = \?/.test(s)) return s.replace(/\bax\b/g, 'A x').replace('Make a the', 'Make A the').replace(/(^|[^A-Za-z])a(?=[²³)^]|( [+−=×÷] )|\()/g, '$1A').replace(/([+−=×÷] |\d|\()a(?![a-z])/g, '$1A');
+    if (ALGEBRA.test(s) && !/^[\d.]+ (kg|g|km|m|cm|mm|ml|l)( [\d.]+ (kg|g|km|m|cm|mm|ml|l))? = \?/.test(s)) return s.replace(/\bax\b/g, 'A x').replace('Make a the', 'Make A the').replace(/(^|[^A-Za-z])a(?=[²³)^]|( [+−=×÷] )|\()/g, '$1A').replace(/([+−=×÷] |\d|\()a(?![a-z])/g, '$1A');
     return s.replace(new RegExp(`= \\? ?${UNIT}`, 'g'), (_, u) => `= how many ${UNITS[u]}s?`).replace(new RegExp(`(\\d) ?${UNIT}`, 'g'), (all, n, u, at, t) => `${n} ${UNITS[u]}${n === '1' && !/[\d.]/.test(t[at - 1] || ' ') ? '' : 's'}`).replace(/\b(kg|km|cm|mm|ml)\b(?![²³])/g, (u) => `${UNITS[u]}s`);
   };
   const words = (raw, year) => tidy(raw).replace(/goes in the gap\? (.+) \? (.+)/, 'goes between $1 and $2?').replace(/(\d+)\/(\d+)/g, (_, n, d) => fraction(n, d))
@@ -32,7 +32,7 @@
     .replace(/\^\{([^}]+)\}/g, ' to the power $1').replace(/∛/g, ' the cube root of ').replace(/√/g, ' the square root of ').replace(/π/g, ' pi ').replace(/θ/g, 'theta').replace(/°C/g, ' degrees Celsius').replace(/°/g, ' degrees')
     .replace(/\)\(/g, ') times (').replace(/(\d)([a-zA])(?![a-z])/g, '$1 $2').replace(/ : /g, ' to ').replace(/≤/g, 'is less than or equal to').replace(/≥/g, 'is greater than or equal to').replace(/ < /g, ' is less than ').replace(/ > /g, ' is greater than ')
     .replace(/ − /g, year < 3 ? ' take away ' : ' minus ').replace(/−/g, 'negative ').replace(/ × /g, ' times ').replace(/ ÷ /g, ' divided by ').replace(/ \+ /g, ' add ')
-    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/, \?(?=,)/g, ', what').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ')
+    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/\(\? /g, '(what ').replace(/, \?(?=,)/g, ', what').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ')
     .replace(/\b(add|minus|times|take away|divided by|equals) \?/g, '$1 what').replace(/([\w)]) ?\/ ?([\w(])/g, '$1 over $2').replace(/×/g, 'times').replace(/÷/g, 'divide').replace(/\+/g, 'add').replace(/ +/g, ' ').replace(/ (?=[.,?!)])/g, '').trim();
 
   // Picks the most natural British voice on the device. The first one listed is often the most mechanical.
@@ -70,23 +70,25 @@
 
   // The device's own voice. The phone apps put their own in its place (store/native.js).
   const device = { read, hush };
-  // "Cori", a free open voice that api/voice.py runs on our own website. It gets the words being read and nothing else.
-  // The device reads instead when there is no internet, when Cori is slow, or when the month's free allowance is used up.
+  // "Emma", a free open voice (Kokoro). She has already read the lessons and the most common question sentences (api/_voice/record.py), so those
+  // play at once and cost nothing. api/voice.py on our own website reads the rest. It gets the words being read and nothing else.
+  // The device reads instead when there is no internet, when Emma is slow, or when the month's free allowance is used up.
   const WAIT = 3000, MOST = 150, kept = new Map(), usable = (text) => text && text.length <= MOST && window.MathsConfig?.voiceUrl && navigator.onLine !== false;
-  // Cori makes one reading at a time. Asking for two at once starts a second Cori, which takes three times as long.
+  // Emma makes one reading at a time. Asking for two at once starts a second Emma, which takes three times as long.
   let busy = Promise.resolve();
   // Asks for a reading once, and keeps it. It goes on after the child has moved away or the device has read, so it is ready the next time.
   const fetched = (text) => {
     if (kept.has(text)) return kept.get(text);
-    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 20000);
+    let late;
+    const start = () => { const stop = new AbortController(); late = setTimeout(() => stop.abort(), 25000); return stop.signal; };
     // The voice's name is only there so that a browser never plays an older voice that it has kept.
-    const got = fetch(`${window.MathsConfig.voiceUrl}?voice=cori&text=${encodeURIComponent(text)}`, { signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    const got = busy.then(() => fetch(`${window.MathsConfig.voiceUrl}?voice=emma-1&text=${encodeURIComponent(text)}`, { signal: start(), credentials: 'omit', referrerPolicy: 'no-referrer' }))
       .then((answer) => { if (!answer.ok) throw new Error('no voice'); return answer.arrayBuffer(); }).finally(() => clearTimeout(late));
-    busy = Promise.allSettled([busy, got]); kept.set(text, got); if (kept.size > 20) kept.delete(kept.keys().next().value);
+    busy = got.catch(() => {}); kept.set(text, got); if (kept.size > 20) kept.delete(kept.keys().next().value);
     got.catch(() => { kept.delete(text); unheard = ENOUGH; });
     return got;
   };
-  // Making a reading takes a moment, so for a child who uses the voice the question on the screen and the next one are made before the tap.
+  // Making a reading takes several seconds, so for a child who uses the voice the question on the screen and the next one are ready before the tap.
   // After 4 screens in a row that nobody listened to, it stops until the next tap, to save the free allowance.
   const AHEAD = 2, ENOUGH = 4, USES = 'hopscotch-maths-listens';
   let uses = false, unheard = 0, lap = 0, coming = [], shown;
@@ -94,10 +96,11 @@
   const listens = (yes) => { if (yes === uses) return; uses = yes; try { if (yes) localStorage.setItem(USES, '1'); else localStorage.removeItem(USES); } catch {} };
   const prepare = async () => {
     const mine = ++lap;
-    for (const text of coming.filter(usable)) {
+    if (!window.MathsConfig?.voiceUrl || navigator.onLine === false) return;
+    for (const text of coming.flatMap(sentences)) {
       await busy;
       if (mine !== lap || !uses || unheard >= ENOUGH) return;
-      try { await fetched(text); } catch { return; }
+      try { await taped(text); } catch { if (unheard >= ENOUGH) return; }
     }
   };
   // The first in the list is on the screen now.
@@ -108,43 +111,46 @@
   };
   let ask = 0, playing;
   const quiet = () => { ask++; try { playing?.stop(); } catch {} playing = null; return device.hush(); };
-  // The words of the Short Lessons never change, so Cori has read them already (api/_voice/record.py), and they play at once and cost nothing.
-  // A recording's name is made from its words. If the words are new and have no recording yet, Cori reads them then.
-  const recording = (text) => { let n = 2166136261; for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619); return `voice/cori-2/${(n >>> 0).toString(16).padStart(8, '0')}.mp3`; };
+  // A recording's name is made from its words. Words without a recording are read live.
+  const code = (text, n) => { for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619); return (n >>> 0).toString(16).padStart(8, '0'); };
+  const recording = (text) => `voice/emma-1/${code(text, 2166136261)}${code(text, 84696351)}.mp3`;
+  const sentences = (text) => text.match(/\S[^]*?(?:[.?!](?=\s|$)|$)/g) || [text];
   const tapes = new Map(), taped = (text) => {
     if (tapes.has(text)) return tapes.get(text);
     const got = fetch(new URL(`/${recording(text)}`, window.MathsConfig.voiceUrl), { credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then((answer) => { if (!answer.ok) throw new Error('no recording'); return answer.arrayBuffer(); }).catch((e) => { if (usable(text)) return fetched(text); throw e; });
-    tapes.set(text, got); if (tapes.size > 20) tapes.delete(tapes.keys().next().value);
+    tapes.set(text, got); if (tapes.size > 60) tapes.delete(tapes.keys().next().value);
     got.catch(() => tapes.delete(text));
     return got;
   };
-  // Reads one text, or a list of a lesson's texts one after the other.
+  // Reads a question sentence by sentence, or a list of a lesson's texts, one after the other.
   const readAloud = async (s, year) => {
-    const lesson = Array.isArray(s), texts = [].concat(s).map((t) => words(t, year));
+    const lesson = Array.isArray(s), texts = lesson ? s.map((t) => words(t, year)) : sentences(words(s, year));
     quiet(); listens(true); unheard = 0;
-    const mine = ask, after = coming, get = lesson ? taped : fetched;
+    const mine = ask, after = coming;
     // The device reads what is left, with a rest after each text.
     const rest = (i) => device.read(i === texts.length - 1 ? texts[i] : texts.slice(i).map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(' '));
-    if (lesson ? !window.MathsConfig?.voiceUrl || navigator.onLine === false : !usable(texts[0])) { if (!lesson) prepare(); return rest(0); }
+    if (!window.MathsConfig?.voiceUrl || navigator.onLine === false) return rest(0);
     let late, i = 0;
     try {
       // The sound must be opened during the tap itself, or iPhones keep it silent.
       ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       if (canRead) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+      // A question is short, so all of it is fetched at once: a sentence without a recording is then being made while the first ones play.
+      if (!lesson) texts.forEach((t) => taped(t).catch(() => {}));
       for (; i < texts.length; i++) {
-        const mp3 = await Promise.race([get(texts[i]), new Promise((_, no) => { late = setTimeout(() => no(new Error('too slow')), WAIT); })]);
+        const mp3 = await Promise.race([taped(texts[i]), new Promise((_, no) => { late = setTimeout(() => no(new Error('too slow')), WAIT); })]);
         clearTimeout(late);
         const sound = await ctx.decodeAudioData(mp3.slice(0));
         if (mine !== ask) return;
         const now = playing = ctx.createBufferSource(); now.buffer = sound; now.connect(ctx.destination);
         const over = new Promise((done) => { now.onended = done; }); now.start();
         if (i === texts.length - 1) return;
-        get(texts[i + 1]).catch(() => {}); await over;
+        taped(texts[i + 1]).catch(() => {}); await over;
         if (mine !== ask) return;
       }
     } catch { if (mine === ask) return rest(i); } finally { clearTimeout(late); if (!lesson && after === coming) prepare(); }
   };
-  window.Sound = { play, read: readAloud, ready, hush: quiet, words, recording, best, canRead, device };
+  window.Sound = { play, read: readAloud, ready, hush: quiet, words, recording, sentences, best, canRead, device };
 })();

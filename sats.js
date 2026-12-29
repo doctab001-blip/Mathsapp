@@ -40,13 +40,16 @@
   const right = (q, g) => Q.isRight(q, q.pair ? g || [] : asText(q, g));
   const set = (g) => { run.given[run.i] = g; save(); };
 
-  // Quick practice marks each answer at once, so going back there is only to look. run.at is the question in play, and run.kept is how it was left.
+  // Quick practice marks each answer at once, and the first answer makes the marks. run.at is the question in play, and run.kept is how it was left.
+  // A wrong one can be answered again for practice. run.was keeps the first answers of those.
   const go = (i) => {
     if (run.quick && run.i === run.at) run.kept = { told: run.told, hint: run.hint };
+    if (run.quick && run.i < run.at && !run.told) run.given[run.i] = run.was[run.i];
     run.i = i; run.map = false; run.box = 1; run.told = run.hint = false;
     if (run.quick) { if (i < run.at) run.told = true; else if (i === run.at) Object.assign(run, run.kept); else run.at = i; }
     ui.render(); top('#board h2');
   };
+  const again = () => { run.was ||= {}; run.was[run.i] ??= run.given[run.i]; run.given[run.i] = null; run.told = run.hint = false; run.box = 1; ui.render(); top('#board h2'); };
   const next = () => {
     const q = run.qs[run.i], g = run.given[run.i];
     if (!run.quick) { if (run.i < run.qs.length - 1) return go(run.i + 1); run.map = true; ui.render(); return top(); }
@@ -56,7 +59,7 @@
   };
   const finish = () => {
     if (!run.quick) time(); clearInterval(timer);
-    const { id, qs, given, spent, owner } = run, ok = qs.map((q, i) => right(q, given[i])), got = qs.reduce((n, q, i) => n + (ok[i] ? q.marks : 0), 0), of = qs.reduce((n, q) => n + q.marks, 0);
+    const { id, qs, spent, owner } = run, given = run.given.map((g, i) => run.was?.[i] ?? g), ok = qs.map((q, i) => right(q, given[i])), got = qs.reduce((n, q, i) => n + (ok[i] ? q.marks : 0), 0), of = qs.reduce((n, q) => n + q.marks, 0);
     result = { id, quick: run.quick, qs, given, ok, got, of, over: !run.quick && run.clock && spent > limit(), before: run.quick ? undefined : read()[owner]?.best?.[id] };
     if (!run.quick) keep(owner, { run: null, best: { ...read()[owner]?.best, [id]: Math.max(got, result.before || 0) } });
     run = null;
@@ -92,12 +95,12 @@
   const shown = (q) => (q.pair ? q.pair.join(' and ') : `${q.pre || ''}${/^−?\d{4,}$/.test(q.answer) ? Maths.make.comma(+q.answer.replace('−', '-')) : q.answer}${q.unit ? `${q.unit === '°' || q.unit === '°C' ? '' : ' '}${q.unit}` : ''}`);
   const picture = (q) => (q.visual ? `<div class="vis ${['coords', 'graph', 'bars'].includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : '');
   const board = () => {
-    const q = run.qs[run.i], g = run.given[run.i], n = q.prompt.length, ok = run.told && right(q, g);
+    const q = run.qs[run.i], g = run.given[run.i], n = q.prompt.length, ok = run.told && right(q, g), redo = run.quick && run.i < run.at && !run.told;
     const back = run.quick ? '' : `<button class="btn quiet" data-sp="back" ${run.i ? '' : 'disabled'}>Back</button>`, typed = !q.options || q.frac;
     Sound.ready(run.qs.slice(run.i).map((x) => x.prompt), 6);
-    return `<div class="stage"><section class="board" id="board"><div class="tools">${run.quick && run.i ? `<button class="chip look" data-sp="back">${UI.back}<span>Previous</span></button>` : ''}${Sound.canRead ? `<button class="chip read" data-sp="say">${UI.sound} Read question</button>` : ''}${run.quick && !run.told ? `<button class="chip" data-sp="hint" aria-expanded="${run.hint}">${UI.bulb} Hint</button>` : ''}</div>
+    return `<div class="stage"><section class="board" id="board">${redo ? '<p class="lookback">Fix it for practice. Your marks stay the same.</p>' : ''}<div class="tools">${run.quick && run.i ? `<button class="chip look" data-sp="back">${UI.back}<span>Previous</span></button>` : ''}${redo ? `<button class="chip look" data-sp="go" data-i="${run.at}"><span>Back to question ${run.at + 1}</span></button>` : ''}${Sound.canRead ? `<button class="chip read" data-sp="say">${UI.sound} Read question</button>` : ''}${run.quick && !run.told ? `<button class="chip" data-sp="hint" aria-expanded="${run.hint}">${UI.bulb} Hint</button>` : ''}</div>
       <h2 tabindex="-1" class="${n > 34 ? 'long' : n > 18 ? 'mid' : ''}">${ui.maths(q.prompt)}</h2>${picture(q)}${run.hint && !run.told ? `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${ui.maths(h)}</span></li>`).join('')}</ol>` : ''}${answerBox(q, g, run.told)}<p id="satsay" class="ttsay" role="status"></p></section>
-      ${run.told ? `<div class="say"><div class="fb"><span class="face ${ok ? '' : 'buddyface'}">${ok ? UI.tick : ui.face()}</span><div><strong>${ok ? 'That’s right!' : `The answer is ${ui.maths(shown(q))}`}</strong><p>${ui.maths(q.explain)}</p></div><button class="btn coral" data-sp="next">${run.i < run.qs.length - 1 ? 'Next question' : 'See my marks'} ${UI.next}</button></div></div>` : ''}</div>
+      ${run.told ? `<div class="say"><div class="fb"><span class="face ${ok ? '' : 'buddyface'}">${ok ? UI.tick : ui.face()}</span><div><strong>${ok ? 'That’s right!' : `The answer is ${ui.maths(shown(q))}`}</strong><p>${ui.maths(q.explain)}</p></div><div class="lookgo">${run.quick && run.i < run.at && !ok ? '<button class="btn teal" data-sp="again">Change my answer</button>' : ''}<button class="btn coral" data-sp="next">${run.i < run.qs.length - 1 ? 'Next question' : 'See my marks'} ${UI.next}</button></div></div></div>` : ''}</div>
       ${run.told || (typed && run.quick) ? '' : `<div class="row satsnav">${back}${typed ? '' : `<button class="btn teal" data-sp="next">${run.quick ? 'Check' : run.i < run.qs.length - 1 ? 'Next' : 'Finish'} ${UI.next}</button>`}</div>`}`;
   };
   const playing = () => {
@@ -139,7 +142,7 @@
   const pickBox = (i) => { run.box = i; $('.fracbox').querySelectorAll('button').forEach((el, j) => el.setAttribute('aria-pressed', j === i)); };
   const pick = (i) => { const q = run.qs[run.i], o = q.options[i]; if (run.told || o === undefined) return; const g = run.given[run.i]; set(q.pair ? ((g || []).includes(o) ? g.filter((x) => x !== o) : [...(g || []), o].slice(-2)) : o); draw(); $(`[data-sp=opt][data-i="${i}"]`).focus({ preventScroll: true }); };
   const act = {
-    start: (d) => start(d.id), quick: (d) => quick(d.id), resume, next, finish, key: (d) => press(d.k), box: (d) => pickBox(+d.i), opt: (d) => pick(+d.i), go: (d) => go(+d.i), back: () => go(run.i - 1),
+    start: (d) => start(d.id), quick: (d) => quick(d.id), resume, next, again, finish, key: (d) => press(d.k), box: (d) => pickBox(+d.i), opt: (d) => pick(+d.i), go: (d) => go(+d.i), back: () => go(run.i - 1),
     map: () => { run.map = true; ui.render(); top(); }, clock: () => { run.clock = !run.clock; save(); ui.render(); $('[data-sp=clock]').focus({ preventScroll: true }); }, hint: () => { run.hint = !run.hint; draw(); $('[data-sp=hint]').focus({ preventScroll: true }); },
     say: () => Sound.read(run.qs[run.i].prompt, 6), topic: (d) => { const t = topic(d.id); ui.openTopic(t.year, t.id); }, menu: () => { stop(); ui.render(); top(); },
   };

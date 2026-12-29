@@ -1,12 +1,12 @@
 // Goes back to earlier questions in a real browser, with accounts off: in a round, a Smart Detour, a race and SATs quick practice.
-// Looking back must never change the score, the tries or what is typed. Needs Playwright. Run: node tests/look-back.js [folder for pictures]
+// Looking back must never change what waits in play, and a changed answer must never change the score. Needs Playwright. Run: node tests/look-back.js [folder for pictures]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..'), OUT = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => q.url === '/config.js' ? r.writeHead(200, { 'content-type': 'text/javascript' }).end('window.MathsConfig = {};') : fs.readFile(path.join(root, path.normalize(q.url === '/' ? '/index.html' : q.url)), (e, d) => (e ? r.writeHead(q.url === '/favicon.ico' ? 204 : 404).end() : r.writeHead(200, { 'content-type': TYPE[path.extname(q.url)] || 'text/html' }).end(d))));
 
 (async () => {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch();
+  const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(); let satsChanged = 0;
   try {
     for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1280, 720], [1440, 900]]) {
       const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', deviceScaleFactor: OUT ? 2 : 1 }), errors = []; page.setDefaultTimeout(6000);
@@ -43,12 +43,19 @@ const server = http.createServer((q, r) => q.url === '/config.js' ? r.writeHead(
       await tap(now); assert.equal(await n('.lookback'), 0); assert.equal(await kept(), before, 'the question in play is as it was'); assert.equal(await saved(), store, 'nothing is saved'); assert.equal(await text('#entry'), '7'); assert.match(await text('.fb'), /have another go/i);
       // Leaving while looking back still asks first.
       await tap(prev); await tap('[data-topics]'); await page.locator('#ask[open]').waitFor(); await tap('#askno'); await tap(now);
+      // Question 3 was missed, so it can be changed. The others were right, so they cannot. Giving up, or two more wrong tries, leaves it missed.
+      const score = () => S((s) => JSON.stringify([s.marks.filter((m) => m === 'star').length, s.usedHint, s.entry, s.wrong, s.phase, s.i])), was = await score(), type = async (v) => { for (const c of v) await page.keyboard.press(c); await page.keyboard.press('Enter'); };
+      await tap(prev); await tap('[data-redo]'); assert.match(await text('.lookback'), /Changing question 3/); assert.equal(await text('#entry'), ''); assert.equal(await n('[data-hint]'), 0, 'a hint here would be paid for on question 4'); await look('change');
+      await tap('[data-key="5"]'); await tap(now); assert.equal(await kept(), before); await tap(prev); assert.equal(await n('[data-redo]'), 1);
+      await tap('[data-redo]'); await tap('[data-key=go]'); assert.equal(await n('.redo'), 1, 'an empty answer is not a try'); await type('55'); assert.match(await text('.redo'), /One more go/); await look('change-again'); await tap('.howto'); assert.equal(await n('#how'), 1); await type('56'); assert.match(await text('.fb'), /A tricky one[\s\S]*You put 55, then 56/); assert.equal(await S((s) => s.marks[2]), 'miss');
+      await tap('[data-redo]'); await type('12'); assert.match(await text('.fb'), /You fixed it!/); assert.equal(await n('[data-redo]'), 0); assert.equal(await S((s) => s.marks[2]), 'ok'); await look('fixed');
+      await tap(prev); assert.equal(await n('[data-redo]'), 0); assert.match(await text('.fb'), /second try/); await tap(now); assert.equal(await score(), was, 'the score and question 4 are as they were'); assert.equal(await saved(), store, 'nothing new is saved');
       // From a finished question too, and past the puzzle, to the end.
       await tap('[data-key=del]'); for (const c of '12') await tap(`[data-key="${c}"]`); await tap('[data-key=go]'); await tap(prev); await tap(now); assert.equal(await n('[data-next]'), 1); await next();
       for (let i = 4; i < 9; i++) { await put(0); await next(); } await tap(prev); await tap(now); await put(0); await tap(prev); await tap(now); await next(); assert.match(await text('.end'), /7 of 10 right first time/);
 
       // Choices, some of them pictures.
-      for (const [y, t] of [[1, 'y1-shape'], [9, 'y9-trig'], [6, 'y6-ratio']]) { await start(y, t, 0); for (let i = 0; i < 3; i++) { await put(i % 2 ? 0 : 2); await next(); await tap(prev); const opts = await n('.opts button'); assert.equal(await n('.opts button:not(:disabled)'), 0); if (opts) assert.equal(await n('.opts .yes'), 1); if (opts && i % 2 === 0) assert(await n('.opts .no'), 'the wrong try is marked'); await look(`${t}-${i}`); await tap(now); } }
+      for (const [y, t] of [[1, 'y1-shape'], [9, 'y9-trig'], [6, 'y6-ratio']]) { await start(y, t, 0); for (let i = 0; i < 3; i++) { await put(i % 2 ? 0 : 2); await next(); await tap(prev); const opts = await n('.opts button'); assert.equal(await n('.opts button:not(:disabled)'), 0); if (opts) assert.equal(await n('.opts .yes'), 1); if (opts && i % 2 === 0) assert(await n('.opts .no'), 'the wrong try is marked'); await look(`${t}-${i}`); if (await n('[data-redo]')) { const at = await S((s) => s.i); await tap('[data-redo]'); await page.evaluate(() => { const s = window.state(), q = s.qs[s.look]; if (q.options) document.querySelectorAll('#app .opts button')[q.options.indexOf(q.answer)].click(); else { for (const c of String(q.answer).replace(/,/g, '')) document.querySelector(`#app [data-key="${c}"]`).click(); document.querySelector('#app [data-key=go]').click(); } }); assert.match(await text('.fb'), /You fixed it!/); assert.equal(await S((s) => s.i), at); assert.equal(await S((s) => s.wrong.length), 0); } await tap(now); } }
 
       // A detour has its own three questions, and the round's come back after it.
       await start(4, 'y4-area', 1); await put(0); await next(); await put(2); await next(); await put(2); await tap('[data-next]'); await page.locator('#detour[open]').waitFor(); await tap('[data-detour=go]'); assert.equal(await n('.look'), 0);
@@ -64,9 +71,12 @@ const server = http.createServer((q, r) => q.url === '/config.js' ? r.writeHead(
       const on = async () => { await fill(); await tap('[data-sp=next]'); await page.locator('.fb').waitFor(); };
       await on(); await tap('.fb [data-sp=next]'); await on(); await tap('.fb [data-sp=next]'); await tap('[data-sp=hint]'); await fill(); const box = await page.locator('.board').innerHTML();
       await tap(prev); await tap(prev); assert.match(await text('.count'), /Question 1 /); assert.equal(await n('.look'), 0); assert.equal(await n('.pad'), 0); assert.equal(await n('.fb'), 1); await look('sats');
+      // A wrong one can be changed. Going away half way puts the first answer back, and the marks come from the first answers.
+      if (await n('[data-sp=again]')) { satsChanged++; const said = await text('.fb'); await tap('[data-sp=again]'); assert.equal(await n('.fb'), 0); await look('sats-change'); await tap('.tools [data-sp=go]'); assert.match(await text('.count'), /Question 3 /); await tap(prev); await tap(prev); assert.equal(await text('.fb'), said); await tap('[data-sp=again]'); await on(); assert.equal(await n('[data-sp=again]'), 1); }
       await tap('.fb [data-sp=next]'); assert.equal(await n('.fb'), 1); await tap('.fb [data-sp=next]'); assert.match(await text('.count'), /Question 3 /); assert.equal(await n('.fb'), 0); assert.equal((await page.locator('.board').innerHTML()).replace(/aria-pressed="\w+"/g, ''), box.replace(/aria-pressed="\w+"/g, ''), 'as it was left');
       await tap(`.satsnav [data-sp=next], .pad [data-sp=next]`); for (let i = 3; i < 10; i++) { await tap('.fb [data-sp=next]'); await on(); } await tap(prev); await tap('.fb [data-sp=next]'); await tap('.fb [data-sp=next]'); await page.locator('.satsend').waitFor();
       assert.deepEqual(errors, []); await page.close(); console.log(`${width}x${height}: fine`);
     }
+    assert(satsChanged, 'SATs quick practice had a wrong answer to change');
   } finally { await browser.close(); server.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

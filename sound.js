@@ -24,7 +24,7 @@
       .replace(/\b(2|3|4|5|10|100)s\b/g, (_, n) => ({ 2: 'twos', 3: 'threes', 4: 'fours', 5: 'fives', 10: 'tens', 100: 'hundreds' })[n]).replace(/= \? ([a-z]{3,})$/, '= how many $1?').replace(/ −(?=[.,]| [a-z]{2})/g, ' minus').replace(/\?\/(\d+)/g, 'what over $1').replace(/(\d+)\/\?/g, '$1 over what').replace(/\b(\d+) (\d+)\/(\d+)/g, (_, w, n, d) => `${w} and ${fraction(n, d)}`)
       .replace(/([+=−] ?\d*)([a-z]{2,3}|[A-Z]{2})(?![A-Za-z])/g, (all, a, l) => (/^(and|the|or|to|of|is|cm|mm|km|kg|ml|sq)$/.test(l) ? all : a + [...l].join(' ')));
     // In algebra a letter is a number, not a unit, and "a" is the letter A.
-    if (ALGEBRA.test(s) && !/^[\d.]+ (kg|g|km|m|cm|mm|ml|l) = \?/.test(s)) return s.replace(/\bax\b/g, 'A x').replace('Make a the', 'Make A the').replace(/(^|[^A-Za-z])a(?=[²³)^]|( [+−=×÷] )|\()/g, '$1A').replace(/([+−=×÷] |\d|\()a(?![a-z])/g, '$1A');
+    if (ALGEBRA.test(s) && !/^[\d.]+ (kg|g|km|m|cm|mm|ml|l)( [\d.]+ (kg|g|km|m|cm|mm|ml|l))? = \?/.test(s)) return s.replace(/\bax\b/g, 'A x').replace('Make a the', 'Make A the').replace(/(^|[^A-Za-z])a(?=[²³)^]|( [+−=×÷] )|\()/g, '$1A').replace(/([+−=×÷] |\d|\()a(?![a-z])/g, '$1A');
     return s.replace(new RegExp(`= \\? ?${UNIT}`, 'g'), (_, u) => `= how many ${UNITS[u]}s?`).replace(new RegExp(`(\\d) ?${UNIT}`, 'g'), (all, n, u, at, t) => `${n} ${UNITS[u]}${n === '1' && !/[\d.]/.test(t[at - 1] || ' ') ? '' : 's'}`).replace(/\b(kg|km|cm|mm|ml)\b(?![²³])/g, (u) => `${UNITS[u]}s`);
   };
   const words = (raw, year) => tidy(raw).replace(/goes in the gap\? (.+) \? (.+)/, 'goes between $1 and $2?').replace(/(\d+)\/(\d+)/g, (_, n, d) => fraction(n, d))
@@ -32,7 +32,7 @@
     .replace(/\^\{([^}]+)\}/g, ' to the power $1').replace(/∛/g, ' the cube root of ').replace(/√/g, ' the square root of ').replace(/π/g, ' pi ').replace(/θ/g, 'theta').replace(/°C/g, ' degrees Celsius').replace(/°/g, ' degrees')
     .replace(/\)\(/g, ') times (').replace(/(\d)([a-zA])(?![a-z])/g, '$1 $2').replace(/ : /g, ' to ').replace(/≤/g, 'is less than or equal to').replace(/≥/g, 'is greater than or equal to').replace(/ < /g, ' is less than ').replace(/ > /g, ' is greater than ')
     .replace(/ − /g, year < 3 ? ' take away ' : ' minus ').replace(/−/g, 'negative ').replace(/ × /g, ' times ').replace(/ ÷ /g, ' divided by ').replace(/ \+ /g, ' add ')
-    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/, \?(?=,)/g, ', what').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ')
+    .replace(/= \?/g, 'equals what?').replace(/(add|minus|times|take away|divided by) \? =/g, '$1 what number equals').replace(/^\? /, 'What number ').replace(/\(\? /g, '(what ').replace(/, \?(?=,)/g, ', what').replace(/, \?/g, '. What comes next?').replace(/ = /g, ' equals ')
     .replace(/\b(add|minus|times|take away|divided by|equals) \?/g, '$1 what').replace(/([\w)]) ?\/ ?([\w(])/g, '$1 over $2').replace(/×/g, 'times').replace(/÷/g, 'divide').replace(/\+/g, 'add').replace(/ +/g, ' ').replace(/ (?=[.,?!)])/g, '').trim();
 
   // Picks the most natural British voice on the device. The first one listed is often the most mechanical.

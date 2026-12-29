@@ -234,7 +234,7 @@
   const openHub = (v) => { go(v, { year: v === 'sats' ? 6 : S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
   const address = () => (S.view === 'lesson' ? ShortLessons.address(S.topic) : HUB[S.view] || '');
   // Every screen is a step in the browser's history, so Back goes to the screen before and never straight out of the app. Each step keeps what it needs to open its screen again.
-  // A round can't be opened again, so the next screen takes its step. The parents' progress page works the same way, because it asks for the PIN first.
+  // A round can't be opened again, so the next screen takes its step. The parents' progress page works the same way.
   const ONCE = ['play', 'progress'];
   const step = () => { const { view, year, topic } = S; return ['play', 'end'].includes(view) ? { view: 'play' } : view === 'topics' ? { view, year } : ['picker', 'lesson'].includes(view) ? { view, year, topic } : { view }; };
   const sameStep = (a, b) => !!a && a.view === b.view && a.year === b.year && a.topic === b.topic;

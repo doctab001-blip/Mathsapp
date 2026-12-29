@@ -1,0 +1,6 @@
+/* Announcements (live-settings.js) and "Report a question" (report-question.js) */
+.news{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;width:100%;max-width:760px;margin:12px auto 0;padding:10px 10px 10px 18px;background:#EAF3FD;border:2px solid #AFCFF2;border-radius:18px}
+.news b{font:600 18px/1.25 var(--head);color:var(--navy)}.news p{overflow-wrap:anywhere}.news .chip{flex:none;padding:0}
+#report{width:min(440px,calc(100vw - 24px))}
+.reasons{display:grid;gap:12px;margin-bottom:18px}#report .btn{width:100%}
+.track.inpuzzle~.foot [data-report],.track.indetour~.stage:has(.detourdone)~.foot [data-report]{display:none}

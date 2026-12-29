@@ -65,7 +65,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await item('+', 'Off switch', async () => {
     const f = await family('Six'), remembered = (v) => f.page.waitForFunction((x) => localStorage.getItem('hopscotch-maths-puzzles') === x, v), plain = [1, 2, 3, 'detour', 4, 5, 6, 7, 8, 9, 10];
     try {
-      file('supabase/switches/puzzles-off.sql'); file('supabase/migrations/010_brain_puzzles.sql'); assert.equal(sql('select public.puzzles_on()'), 'f', 'running 010 again turned the puzzles on');
+      file('supabase/switches/puzzles-off.sql'); file('supabase/migrations/010_brain_puzzles.sql'); file('supabase/migrations/015_admin_system.sql'); assert.equal(sql('select public.puzzles_on()'), 'f', 'running 010 again turned the puzzles on');
       // The app only comes back to the front. It is not opened again.
       await f.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await remembered('false'); assert.deepEqual(await f.qa(async (qa) => { await qa.open(3, 'y3-money'); return qa.play({ miss: [2, 3], detour: 'finish' }); }), plain); assert.equal(await f.page.locator('.brainsum').count(), 0); await f.page.locator('#result .xp b').waitFor(); assert.equal(sql(`select correct_count from score_events where learner_id = '${f.id}'`), '8');
       // A device that has not heard yet still asks for stars, and gets none.

@@ -29,7 +29,7 @@
   // Opens a dialog with a form and does the job when it is sent. A problem shows inside, so nothing typed is lost. Gives back true once it is done, or false.
   const REASON = { name: 'reason', label: 'Reason', type: 'area', required: true, help: 'This goes in the audit log. Please don’t write names or emails here.' };
   const ask = ({ title, text = '', fields = [], reason = true, yes = 'Save', danger = false, job }) => new Promise((done) => {
-    const from = document.activeElement; let ok = false;
+    const from = document.activeElement; let ok = false; box.className = '';
     box.innerHTML = `<form novalidate><h2 id="asktitle" tabindex="-1">${esc(title)}</h2>${text ? `<p>${text}</p>` : ''}${[...fields, ...(reason ? [REASON] : [])].map(field).join('')}<p class="oops" role="alert"></p><div class="row end"><button type="button" class="btn quiet" data-no>Cancel</button><button class="btn ${danger ? 'danger' : ''}">${esc(yes)}</button></div></form>`;
     const form = $('form', box), oops = $('.oops', box);
     $('[data-no]', box).onclick = () => box.close();
@@ -43,7 +43,7 @@
     box.onclose = () => { box.innerHTML = ''; if (from?.isConnected) from.focus(); done(ok); };
     if (!box.open) box.showModal(); ($('input,select,textarea', box) || $('h2', box)).focus();
   });
-  const info = (title, html) => { const from = document.activeElement; box.innerHTML = `<div class="wide"><div class="head"><h2 id="asktitle" tabindex="-1">${esc(title)}</h2><button type="button" class="btn quiet" data-no>Close</button></div>${html}</div>`; $('[data-no]', box).onclick = () => box.close(); box.onclose = () => { box.innerHTML = ''; if (from?.isConnected) from.focus(); }; if (!box.open) box.showModal(); $('h2', box).focus(); };
+  const info = (title, html) => { const from = document.activeElement; box.className = 'big'; box.innerHTML = `<div class="wide"><div class="head"><h2 id="asktitle" tabindex="-1">${esc(title)}</h2><button type="button" class="btn quiet" data-no>Close</button></div>${html}</div>`; $('[data-no]', box).onclick = () => box.close(); box.onclose = () => { box.innerHTML = ''; if (from?.isConnected) from.focus(); }; if (!box.open) box.showModal(); $('h2', box).focus(); };
 
   // Before and after, one line for each part, with the changed ones marked.
   const parts = (x) => (x === null || x === undefined ? {} : typeof x === 'object' && !Array.isArray(x) ? x : { value: x });

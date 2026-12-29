@@ -6,15 +6,16 @@
   let turn = 0;
 
   const signIn = () => {
+    root.className = '';
     document.title = 'Sign in · MathsRide';
     root.innerHTML = `<main class="signin"><form class="card" data-signin><img src="/brand/mathsride.webp" width="240" height="75" alt="MathsRide"><h1 tabindex="-1">Sign in</h1><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p class="oops" role="alert"></p><button class="btn">Sign in</button><a href="/">Back to MathsRide</a></form></main>`;
     $('input').focus();
   };
-  const frame = (now) => { root.innerHTML = `<a class="skip" href="#main">Skip to the page</a><aside class="side"><a class="logo" href="/admin" data-link><img src="/brand/mathsride.webp" width="180" height="56" alt="MathsRide"></a><nav aria-label="Console">${Object.entries(pages).filter(([, p]) => p.may()).map(([k, p]) => `<a href="${address(k)}" data-link ${k === now ? 'aria-current="page"' : ''}>${p.name}</a>`).join('')}</nav><div class="me"><b>${Guard.ROLES[Guard.me.role]}</b><small>${esc(Guard.me.email)}</small><button type="button" class="btn quiet small" data-out>Sign out</button></div></aside><main id="main" tabindex="-1"><p class="note">Loading…</p></main>`; };
+  const frame = (now) => { root.className = 'in'; root.innerHTML = `<a class="skip" href="#main">Skip to the page</a><aside class="side"><a class="logo" href="/admin" data-link><img src="/brand/mathsride.webp" width="180" height="56" alt="MathsRide"></a><nav aria-label="Console">${Object.entries(pages).filter(([, p]) => p.may()).map(([k, p]) => `<a href="${address(k)}" data-link ${k === now ? 'aria-current="page"' : ''}>${p.name}</a>`).join('')}</nav><div class="me"><b>${Guard.ROLES[Guard.me.role]}</b><small>${esc(Guard.me.email)}</small><button type="button" class="btn quiet small" data-out>Sign out</button></div></aside><main id="main" tabindex="-1"><p class="note">Loading…</p></main>`; };
 
   const show = async (focus = true) => {
     const mine = ++turn; let me;
-    try { me = await Guard.check(); } catch (e) { root.innerHTML = `<main class="signin"><div class="card"><p>${esc(Guard.explain(e))}</p><button type="button" class="btn" data-again>Try again</button></div></main>`; return; }
+    try { me = await Guard.check(); } catch (e) { root.className = ''; root.innerHTML = `<main class="signin"><div class="card"><p>${esc(Guard.explain(e))}</p><button type="button" class="btn" data-again>Try again</button></div></main>`; return; }
     if (mine !== turn) return;
     if (!me) { if (at() !== 'login') history.replaceState(null, '', '/admin/login'); return signIn(); }
     let page = at(); if (!pages[page]?.may()) { page = ''; history.replaceState(null, '', '/admin'); }

@@ -25,7 +25,7 @@ const checkSums = (id, text) => {
 };
 
 // How the game words each kind of question, with the numbers and names left out. A lesson's example must be worded like one of them.
-const bones = (s) => s.replace(/−?\d[\d,.]*(?<![.,])/g, '#').replace(/\b(Frog|Bear|Fox|Owl|Mouse|Rabbit|Duck)\b/g, 'X').replace(/\b(apples|shells|stickers|marbles|buttons|beads|cards|acorns)\b/g, 'T');
+const bones = (s) => s.replace(/number is [IVXLCDM]+\?/, 'number is #?').replace(/−?\d[\d,.]*(?<![.,])/g, '#').replace(/\b(Frog|Bear|Fox|Owl|Mouse|Rabbit|Duck)\b/g, 'X').replace(/\b(apples|shells|stickers|marbles|buttons|beads|cards|acorns)\b/g, 'T');
 let seed = 11; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const asked = (t, skill, example) => { // true once the game asks a question worded like the example
   const want = bones(example);

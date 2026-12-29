@@ -1,6 +1,6 @@
 // Year 4, ages 8 to 9
 {
-  const { tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, equal, fractionSum, digital, graph, rect, ell, angleKind, plot, gcd, timetable, THINGS, WHO } = Maths.make;
+  const { tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, equal, fractionSum, digital, graph, rect, ell, angleKind, plot, gcd, timetable, THINGS, WHO, chart, estimate } = Maths.make;
   const more = (r) => { const s = r.pick([100, 1000]), n = r.int(1112, 8889), up = r.flip(); return num(`What is ${comma(s)} ${up ? 'more' : 'less'} than ${comma(n)}?`, up ? n + s : n - s, { hint: `Change the ${s === 100 ? 'hundreds' : 'thousands'}.`, explain: `${comma(n)} ${up ? '+' : '−'} ${comma(s)} = ${comma(up ? n + s : n - s)}` }); };
   const round = (list) => (r) => { const to = r.pick(list), n = r.that(to === 1000 ? 1100 : to === 100 ? 120 : 12, to === 10 ? 998 : 9890, (x) => x % to); return roundTo(n, to); };
   const smallest = (r) => { const to = r.pick([10, 100]), n = r.int(to === 10 ? 12 : 2, 98) * to; return r.flip() ? num(`What is the smallest whole number that rounds to ${comma(n)} (nearest ${to})?`, n - to / 2, { hint: ['Halfway rounds up.', `Go back half of ${to}.`], explain: `${comma(n - to / 2)} is halfway, and halfway rounds up to ${comma(n)}.` }) : num(`What is the biggest whole number that rounds to ${comma(n)} (nearest ${to})?`, n + to / 2 - 1, { hint: ['Halfway rounds up to the next one.', 'So stop just before halfway.'], explain: `${comma(n + to / 2)} would round up, so ${comma(n + to / 2 - 1)} is the biggest.` }); };
@@ -133,6 +133,12 @@
     return num('Split this shape into two rectangles. What is its area?', A + B, { visual, ...help, unit, hint, explain: full });
   };
 
+  // Bar charts, 24-hour time, estimating and changing units
+  const barChart = (ask) => (r) => chart(r, 'bars', ask, r.pick([2, 5, 10, 20]), 9, true);
+  const clock24 = (r) => { const h = r.int(1, 11), M = String(r.int(0, 59)).padStart(2, '0'), pm = r.int(0, 3) > 0, t = `${String(h + (pm ? 12 : 0)).padStart(2, '0')}:${M}`, two = (n) => String(n).padStart(2, '0'); return r.flip() ? tap(r, `What is ${h}:${M} ${pm ? 'pm' : 'am'} on a 24-hour clock?`, t, [`${two(h + (pm ? 0 : 12))}:${M}`, `${two(h + 10)}:${M}`, `${two(h + 11)}:${M}`], { hint: 'After 12 noon, add 12 to the hour.', explain: pm ? `${h} + 12 = ${h + 12}, so it is ${t}.` : `Morning times stay the same: ${t}.` }) : tap(r, `What is ${t} on a 12-hour clock?`, `${h}:${M} ${pm ? 'pm' : 'am'}`, [`${h}:${M} ${pm ? 'am' : 'pm'}`, `${(h % 11) + 1}:${M} ${pm ? 'pm' : 'am'}`, `${((h + 1) % 11) + 1}:${M} pm`], { hint: 'If the hour is more than 12, take away 12.', explain: pm ? `${h + 12} − 12 = ${h}, so it is ${h}:${M} pm.` : `It is before noon, so ${h}:${M} am.` }); };
+  const guess = (r) => { const to = r.pick([100, 1000]), op = r.pick(['+', '−']), a = to === 100 ? r.int(420, 980) : r.int(4200, 8900), b = to === 100 ? r.int(110, 390) : r.int(1100, 3900); return a % to && b % to ? estimate(a, op, b, to) : null; };
+  const downUnits = (r) => { const [a, b, f] = r.pick([['km', 'm', 1000], ['m', 'cm', 100], ['cm', 'mm', 10], ['kg', 'g', 1000], ['litres', 'ml', 1000]]), n = r.flip() ? r.int(3, 12) : r.int(11, 95) / 10; return num(`${tidy(n)} ${a} = ? ${b}`, n * f, { point: true, hint: [`1 ${a.replace('litres', 'litre')} is ${comma(f)} ${b}.`, `Multiply by ${comma(f)}.`], explain: `${tidy(n)} × ${comma(f)} = ${comma(n * f)}` }); };
+
   Maths.addYear(4, '8 to 9', [
     { id: 'y4-round', name: 'Place value and rounding', sub: 'To 10,000, Roman, negative', levels: [
       { 'What a digit is worth': (r) => digitWorth(r, r.int(1112, 9876)), Rounding: round([10, 100]), '100 or 1,000 more and less': more },
@@ -140,8 +146,8 @@
       { 'Below zero': below, 'Roman numerals': (r) => romanQ(r, r.int(40, 100)), 'Rounding puzzles': smallest, 'Order numbers': (r) => { const d = r.some([1, 2, 3, 4, 5, 6, 7, 8, 9], 3), n = (a, b, c) => a * 1000 + b * 100 + c * 10; return biggest(r, [n(...d), n(d[0], d[2], d[1]), n(d[0], d[1], 0), n(d[1], d[0], d[2])]); } }] },
     { id: 'y4-addsub', name: 'Column add and subtract', sub: 'Up to four digits', levels: [
       { 'Three-digit columns': big(210, 890) },
-      { 'Four-digit columns': big(1200, 6800), 'Number stories': (r) => { const op = r.pick(['+', '−']), a = r.int(1500, 4900); return story(r, op, a, r.int(320, 1400)); } },
-      { 'Missing numbers': (r) => { const op = r.pick(['+', '−']), a = r.int(3200, 6800); return sum(a, op, r.int(450, 2900), r.pick(['mid', 'start'])); }, 'Two-step stories': (r) => twoStep(r, 'gives', r.int(1200, 3800), r.int(450, 1900), r.int(350, 1100)), 'Subtract across zeros': (r) => { const a = r.int(5, 9) * 1000; return col(a, '−', r.int(1234, a - 300)); } }] },
+      { Estimate: guess, 'Four-digit columns': big(1200, 6800), 'Number stories': (r) => { const op = r.pick(['+', '−']), a = r.int(1500, 4900); return story(r, op, a, r.int(320, 1400)); } },
+      { Estimate: guess, 'Missing numbers': (r) => { const op = r.pick(['+', '−']), a = r.int(3200, 6800); return sum(a, op, r.int(450, 2900), r.pick(['mid', 'start'])); }, 'Two-step stories': (r) => twoStep(r, 'gives', r.int(1200, 3800), r.int(450, 1900), r.int(350, 1100)), 'Subtract across zeros': (r) => { const a = r.int(5, 9) * 1000; return col(a, '−', r.int(1234, a - 300)); } }] },
     { id: 'y4-tables', name: 'Times tables to 12 × 12', sub: 'All of them', levels: [
       { 'Times tables': (r) => table(r, r.int(3, 9), r.int(2, 9)), 'Group three numbers': group(4, false) },
       { 'Times tables': (r) => table(r, r.pick([6, 7, 9, 11, 12]), r.int(3, 12)), 'Divide with tables': (r) => table(r, r.pick([6, 7, 8, 9, 11, 12]), r.int(3, 12), 'divide'), 'Group three numbers': group(9, true), 'True or false': truth(6), 'How many more are needed': needed(false) },
@@ -156,8 +162,8 @@
       { 'Subtract from a whole': fromWhole, 'Fraction of a number': (r) => { const d = r.pick([5, 6, 7, 8, 9]); return fractionOf(r, r.int(2, d - 1), d, r.int(8, 15)); }, 'Equal fractions': (r) => { const d = r.pick([5, 7, 8, 9]); return equal(r, r.that(2, d - 1, (n) => gcd(n, d) === 1), d, r.int(4, 9)); } }] },
     { id: 'y4-dec', name: 'Decimals', sub: 'Tenths and hundredths', levels: [
       { 'Tenths as decimals': asDecimal((r) => [[r.int(1, 9), 10]]), 'Read a number line': tenthsLine, 'Divide by 10': shift([10]) },
-      { 'Fractions as decimals': asDecimal((r) => [[r.int(1, 99), 100], [1, 4], [1, 2], [3, 4]]), 'Divide by 10 and 100': shift([10, 100]), 'Multiply by 10 and 100': grow([10, 100]), 'Compare decimals': bigger, 'Round decimals': (r) => roundTo(r.that(11, 99, (n) => n % 10) / 10, 1) },
-      { 'Pounds and pence': pounds, 'Multiply by 10 and 100': grow([10, 100]), 'Divide by 100': shift([100]), 'Compare decimals': bigger, 'Missing numbers': (r) => sum(r.int(12, 78) / 10, '+', r.int(12, 59) / 10, 'mid', { point: true }) }] },
+      { 'Change units': downUnits, 'Fractions as decimals': asDecimal((r) => [[r.int(1, 99), 100], [1, 4], [1, 2], [3, 4]]), 'Divide by 10 and 100': shift([10, 100]), 'Multiply by 10 and 100': grow([10, 100]), 'Compare decimals': bigger, 'Round decimals': (r) => roundTo(r.that(11, 99, (n) => n % 10) / 10, 1) },
+      { 'Change units': downUnits, 'Pounds and pence': pounds, 'Multiply by 10 and 100': grow([10, 100]), 'Divide by 100': shift([100]), 'Compare decimals': bigger, 'Missing numbers': (r) => sum(r.int(12, 78) / 10, '+', r.int(12, 59) / 10, 'mid', { point: true }) }] },
     { id: 'y4-area', name: 'Area and perimeter', sub: 'Inside and around', levels: [
       { 'Count squares': grid(false), 'Area with units': areaUnits, Perimeter: (r) => rect(r, r.int(5, 14), r.int(2, 9), 'perimeter') },
       { 'Area of L shapes': grid(true), 'Perimeter of L shapes': (r) => ell(r, 'perimeter', true), 'Check the unit': unitCheck, 'Missing width or length': sideFromArea(false), 'Add Rectangle A and B': splitL(true) },
@@ -168,11 +174,11 @@
       { 'Order angles': order, 'Shape riddles': riddle, Quadrilaterals: name(QUAD), 'Lines of symmetry': lines(['parallelogram', 'rhombus', 'octagon', 'hexagon', 'pentagon', 'equilateral']) }] },
     { id: 'y4-coords', name: 'Coordinates', sub: 'Along, up and sliding', levels: [
       { 'Find a point': (r) => plot(r, 1, 'find'), 'Read a point': (r) => plot(r, 1, 'read') },
-      { 'Read a point': (r) => plot(r, 1, 'read'), Translations: (r) => plot(r, 1, 'move') },
-      { 'Finish the shape': (r) => plot(r, 1, 'corner'), Translations: (r) => plot(r, 1, 'move') }] },
-    { id: 'y4-sym', name: 'Line graphs and timetables', sub: 'Read changes and times', levels: [
-      { 'Read a line graph': (r) => graph(r, 'read', 1), 'Read a timetable': (r) => timetable(r, 'when') },
-      { 'Read a line graph': (r) => graph(r, 'read', 2), 'Highest point': (r) => graph(r, 'when', 1), 'Read a timetable': (r) => timetable(r, 'when') },
-      { 'Changes on a graph': (r) => graph(r, 'change', r.pick([2, 5])), 'Journey times': (r) => timetable(r, 'long') }] },
+      { 'Mirror line': (r) => plot(r, 1, 'mirror'), 'Read a point': (r) => plot(r, 1, 'read'), Translations: (r) => plot(r, 1, 'move') },
+      { 'Mirror line': (r) => plot(r, 1, 'mirror'), 'Finish the shape': (r) => plot(r, 1, 'corner'), Translations: (r) => plot(r, 1, 'move') }] },
+    { id: 'y4-sym', name: 'Charts, graphs, timetables', sub: 'Read changes and times', levels: [
+      { 'Read a bar chart': barChart('read'), 'Read a line graph': (r) => graph(r, 'read', 1), 'Read a timetable': (r) => timetable(r, 'when') },
+      { 'Compare bars': barChart('more'), '24-hour clock': clock24, 'Read a line graph': (r) => graph(r, 'read', 2), 'Highest point': (r) => graph(r, 'when', 1), 'Read a timetable': (r) => timetable(r, 'when') },
+      { 'Compare bars': barChart('more'), '24-hour clock': clock24, 'Changes on a graph': (r) => graph(r, 'change', r.pick([2, 5])), 'Journey times': (r) => timetable(r, 'long') }] },
   ]);
 }

@@ -1,6 +1,6 @@
 // Year 5, ages 9 to 10
 {
-  const { gcd, lcm, tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, romanQ, roundTo, digitWorth, story, twoStep, fractionOf, equal, fractionSum, digital, chart, graph, rect, ell, anglesQ, angleKind, plot, timetable, net, protractor } = Maths.make;
+  const { gcd, lcm, tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, romanQ, roundTo, digitWorth, story, twoStep, fractionOf, equal, fractionSum, digital, chart, graph, rect, ell, anglesQ, angleKind, plot, timetable, net, protractor, estimate, WHO } = Maths.make;
   const P = (n) => 10 ** n;
   const round = (list) => (r) => { const to = r.pick(list), n = r.that(to * 2 + 1, Math.min(to * 95, 999999), (x) => x % to); return roundTo(n, to); };
   const powerSeq = (r) => { const s = r.pick([1000, 10000, 100000]), up = r.flip(), a = r.int(up ? 1 : 5, up ? 5 : 9) * s + r.int(1, 9) * (s / 10); return sequence(a, up ? s : -s); };
@@ -51,6 +51,13 @@
   const REGULAR = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, octagon: 8 };
   const polygon = (r) => { const s = r.pick(Object.keys(REGULAR)), k = r.int(3, 15); return num('This is a regular polygon. What is its perimeter?', REGULAR[s] * k, { visual: { t: 'shape', name: s, side: `${k} cm` }, unit: 'cm', hint: ['Regular means all the sides are the same.', 'Count the sides, then multiply.'], explain: `${REGULAR[s]} × ${k} = ${REGULAR[s] * k} cm` }); };
 
+  // Estimating, remainders in stories, units of time, and decimals as fractions
+  const guess = (r) => { const to = r.pick([1000, 10000]), op = r.pick(['+', '−']), a = r.int(42, 89) * 1000 + r.int(1, 999), b = r.int(11, 39) * 1000 + r.int(1, 999); return estimate(a, op, b, to); };
+  const leftOver = (r) => { const d = r.int(4, 9), k = r.int(28, 160), m = r.int(1, d - 1), n = d * k + m, up = r.flip(); return num(up ? `${comma(n)} children go by minibus. Each minibus holds ${d}. How many minibuses are needed?` : `${comma(n)} eggs go in boxes of ${d}. How many full boxes are there?`, up ? k + 1 : k, { hint: [`${comma(n)} ÷ ${d} leaves a remainder.`, up ? 'The children left over need a minibus too.' : 'Only count full boxes.'], explain: `${comma(n)} ÷ ${d} = ${k} with ${m} left over, so ${up ? `${k + 1} minibuses are needed` : `there are ${k} full boxes`}.` }); };
+  const TIMES = [['hours', 'minutes', 60], ['minutes', 'seconds', 60], ['days', 'hours', 24], ['weeks', 'days', 7], ['years', 'months', 12]];
+  const timeUnits = (r) => { const [a, b, f] = r.pick(TIMES), n = r.int(2, f === 24 ? 5 : 9), x = r.int(1, f - 1); return r.flip() ? num(`How many ${b} are in ${n} ${a}?`, n * f, { hint: `1 ${a.slice(0, -1)} is ${f} ${b}.`, explain: `${n} × ${f} = ${n * f}` }) : x === 1 ? null : num(`${n} ${a} ${x} ${b} = ? ${b}`, n * f + x, { hint: [`1 ${a.slice(0, -1)} is ${f} ${b}.`, `${n} × ${f} = ${n * f}`], explain: `${n * f} + ${x} = ${n * f + x}` }); };
+  const decFrac = (r) => { const d = r.pick([10, 100, 100, 1000]), n = r.that(1, d - 1, (x) => x % 10), v = n / d; return tap(r, `Write ${tidy(v)} as a fraction`, `${n}/${d}`, [`${n}/${d * 10}`, `${n}/${d === 10 ? 100 : d / 10}`, `1/${n}`, `${n + 1}/${d}`], { hint: ['Look at the place of the last digit.', d === 10 ? 'It is in the tenths.' : d === 100 ? 'It is in the hundredths.' : 'It is in the thousandths.'], explain: `${tidy(v)} is ${n} ${{ 10: 'tenths', 100: 'hundredths', 1000: 'thousandths' }[d]}, so it is ${n}/${d}.` }); };
+
   Maths.addYear(5, '9 to 10', [
     { id: 'y5-place', name: 'Place value and rounding', sub: 'Numbers to 1,000,000', levels: [
       { 'What a digit is worth': (r) => digitWorth(r, r.int(11234, 98765)), Rounding: round([10, 100, 1000]), 'Count in powers of 10': powerSeq },
@@ -58,28 +65,28 @@
       { 'Below zero': cold, 'Roman numerals': (r) => romanQ(r, r.pick([r.int(101, 999), r.int(1000, 2030)])), Rounding: round([10000, 100000]), 'Count back past zero': (r) => sequence(r.int(1, 9), -r.int(3, 9), { minus: true }) }] },
     { id: 'y5-written', name: 'Written add and subtract', sub: 'More than four digits', levels: [
       { 'Four-digit columns': plusMinus(4200, 9800) },
-      { 'Five-digit columns': plusMinus(21000, 98000), 'Number stories': (r) => { const op = r.pick(['+', '−']); return story(r, op, r.int(12000, 48000), r.int(2300, 9800)); } },
-      { 'Six-digit columns': plusMinus(120000, 480000), 'Missing numbers': (r) => { const op = r.pick(['+', '−']); return sum(r.int(32000, 69000), op, r.int(4500, 28000), r.pick(['mid', 'start'])); }, 'Two-step stories': (r) => twoStep(r, 'gives', r.int(12000, 38000), r.int(4500, 19000), r.int(3500, 11000)) }] },
+      { Estimate: guess, 'Five-digit columns': plusMinus(21000, 98000), 'Number stories': (r) => { const op = r.pick(['+', '−']); return story(r, op, r.int(12000, 48000), r.int(2300, 9800)); } },
+      { Estimate: guess, 'Six-digit columns': plusMinus(120000, 480000), 'Missing numbers': (r) => { const op = r.pick(['+', '−']); return sum(r.int(32000, 69000), op, r.int(4500, 28000), r.pick(['mid', 'start'])); }, 'Two-step stories': (r) => twoStep(r, 'gives', r.int(12000, 38000), r.int(4500, 19000), r.int(3500, 11000)) }] },
     { id: 'y5-special', name: 'Primes, squares and factors', sub: 'Cubes and multiples too', levels: [
       { Primes: primeQ(2, 19), Squares: square(2, 9), Factors: factor([12, 16, 18, 20]), Multiples: multiple },
       { Primes: primeQ(10, 50), Cubes: cube, Multiples: multiple, Squares: square(7, 12), Factors: factor([24, 28, 30, 36]) },
       { 'Common factors': hcf, 'Work backwards': root, 'Squares and cubes': mix, Primes: primeQ(40, 97), Factors: factor([42, 48, 60, 72]) }] },
     { id: 'y5-muldiv', name: 'Written multiply and divide', sub: 'Up to four by two digits', levels: [
       { 'Multiply by one digit': (r) => col(r.int(124, 498), '×', r.int(3, 9)), 'Short division': (r) => { const d = r.int(3, 9); return col(d * r.int(112, 198), '÷', d); } },
-      { 'Long multiplication': (r) => col(r.int(23, 89), '×', r.int(12, 48)), 'Short division': (r) => { const d = r.int(4, 9); return col(d * r.int(234, 987), '÷', d); }, 'Multiply by one digit': (r) => col(r.int(1124, 4980), '×', r.int(3, 9)) },
-      { 'Long multiplication': (r) => col(r.flip() ? r.int(124, 468) : r.int(1024, 3980), '×', r.int(13, 48)), 'Two-step stories': (r) => twoStep(r, 'bags', r.int(24, 68), r.int(12, 36), r.int(45, 190)), 'Missing numbers': (r) => { const d = r.int(4, 9), k = r.int(112, 480); return r.flip() ? sum(k, '×', d, 'start') : sum(k * d, '÷', d, 'start', { hint: ['Work backwards.', `${k} × ${d}`], explain: `${k} × ${d} = ${comma(k * d)}` }); } }] },
+      { 'Remainder stories': leftOver, 'Long multiplication': (r) => col(r.int(23, 89), '×', r.int(12, 48)), 'Short division': (r) => { const d = r.int(4, 9); return col(d * r.int(234, 987), '÷', d); }, 'Multiply by one digit': (r) => col(r.int(1124, 4980), '×', r.int(3, 9)) },
+      { 'Remainder stories': leftOver, 'Long multiplication': (r) => col(r.flip() ? r.int(124, 468) : r.int(1024, 3980), '×', r.int(13, 48)), 'Two-step stories': (r) => twoStep(r, 'bags', r.int(24, 68), r.int(12, 36), r.int(45, 190)), 'Missing numbers': (r) => { const d = r.int(4, 9), k = r.int(112, 480); return r.flip() ? sum(k, '×', d, 'start') : sum(k * d, '÷', d, 'start', { hint: ['Work backwards.', `${k} × ${d}`], explain: `${k} × ${d} = ${comma(k * d)}` }); } }] },
     { id: 'y5-frac', name: 'Fractions', sub: 'Add, compare, multiply', levels: [
       { 'Improper and mixed': convert, 'Equal fractions': (r) => { const d = r.pick([3, 4, 5, 6, 7, 8]); return equal(r, r.that(1, d - 1, (n) => gcd(n, d) === 1), d, r.int(2, 6)); } },
       { 'Add and subtract': related(false), 'Multiply by a whole number': timesWhole(false), 'Compare fractions': versus },
       { 'Add and subtract past 1': related(true), 'Multiply mixed numbers': timesWhole(true), 'Fraction of a number': (r) => { const d = r.pick([5, 6, 7, 8, 9, 12]); return fractionOf(r, r.int(2, d - 1), d, r.int(12, 25)); } }] },
     { id: 'y5-percent', name: 'Decimals and percentages', sub: 'Convert, order, × and ÷ 10', levels: [
-      { 'Add and subtract decimals': decSum(1), 'Compare decimals': decBig(2), 'Fractions to percentages': asPercent, 'Multiply and divide by 10 and 100': shift(0) },
-      { 'Add and subtract decimals': decSum(2), 'Round decimals': (r) => roundTo(dec(r, 2, 1, 20), r.pick([1, 0.1])), Thousandths: thousandths, 'Decimals and percentages': percentDec, 'Multiply and divide by 10, 100, 1,000': shift(1), 'Percentage of an amount': percentOf([10, 20, 25, 50], 12) },
+      { 'Decimals as fractions': decFrac, 'Add and subtract decimals': decSum(1), 'Compare decimals': decBig(2), 'Fractions to percentages': asPercent, 'Multiply and divide by 10 and 100': shift(0) },
+      { 'Decimals as fractions': decFrac, 'Add and subtract decimals': decSum(2), 'Round decimals': (r) => roundTo(dec(r, 2, 1, 20), r.pick([1, 0.1])), Thousandths: thousandths, 'Decimals and percentages': percentDec, 'Multiply and divide by 10, 100, 1,000': shift(1), 'Percentage of an amount': percentOf([10, 20, 25, 50], 12) },
       { 'Make 1': toOne, 'Missing decimals': decSum(2, true), 'Order decimals': decBig(3), 'Percentage of an amount': percentOf([30, 40, 60, 70, 75, 80, 90], 14), 'Money off': sale, 'Which power of 10': shiftGap }] },
     { id: 'y5-area', name: 'Area, perimeter and volume', sub: 'And changing units', levels: [
       { Area: (r) => rect(r, r.int(4, 12), r.int(3, 9), 'area'), Perimeter: (r) => rect(r, r.int(6, 24), r.int(3, 15), 'perimeter'), 'Count cubes': volume },
-      { 'Perimeter of L shapes': (r) => ell(r, 'perimeter', false), 'Count cubes': volume, Area: (r) => rect(r, r.int(11, 25), r.int(6, 12), 'area'), 'Change units': units },
-      { 'Area of L shapes': (r) => ell(r, 'area', false), 'Missing sides': side, 'Metric and imperial': imperial, 'Change units': units }] },
+      { 'Units of time': timeUnits, 'Perimeter of L shapes': (r) => ell(r, 'perimeter', false), 'Count cubes': volume, Area: (r) => rect(r, r.int(11, 25), r.int(6, 12), 'area'), 'Change units': units },
+      { 'Units of time': timeUnits, 'Area of L shapes': (r) => ell(r, 'area', false), 'Missing sides': side, 'Metric and imperial': imperial, 'Change units': units }] },
     { id: 'y5-angles', name: 'Angles, polygons and nets', sub: 'Degrees and folding', levels: [
       { 'Name angles': (r) => angleKind(r, true), 'Angles on a line': corner, 'Use a protractor': protractor },
       { 'Angles around a point': (r) => anglesQ(r, 360, 3), 'Right angles in degrees': turns, Nets: net, 'Regular polygons': polygon, 'Use a protractor': protractor },

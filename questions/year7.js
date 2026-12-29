@@ -1,6 +1,6 @@
 // Year 7, ages 11 to 12
 {
-  const { gcd, lcm, tidy, comma, simple, mixed, money, tap, num, sequence, fractionSum, anglesQ, pow, terms, lin, neg, nonzero, compare, rect } = Maths.make;
+  const { gcd, lcm, tidy, comma, simple, mixed, money, tap, num, sequence, fractionSum, anglesQ, pow, terms, lin, neg, nonzero, compare, rect, arrange, fractionOf } = Maths.make;
   const N = (prompt, ans, hint, explain, more = {}) => num(prompt, ans, { hint, explain, ...more });
 
   // Numbers
@@ -96,15 +96,37 @@
     return (t * 10) % n ? null : N('What is the mean number of goals?', t / n, [`There were ${xs.map((x, i) => `${x} × ${f[i]}`).join(' + ')} = ${t} goals.`, `There were ${n} matches.`], `${t} ÷ ${n} = ${tidy(t / n)}`, { visual }); };
   const meanGap = (r) => { const n = r.int(3, 5), m = r.int(5, 20), v = set(r, n - 1, 2, 28), x = m * n - plus(v); return x < 1 || x > 40 ? null : N(`The mean of ${show(v)} and one more number is ${m}. What is the other number?`, x, [`The total must be ${m} × ${n} = ${m * n}.`, 'Take away the ones you know.'], `${m * n} − ${v.join(' − ')} = ${x}`); };
 
+  // Ordering, more fractions and percentages, special sequences, scale drawings
+  const lineUp = (r) => { const v = r.some(Array.from({ length: 31 }, (_, i) => i - 18), 4); return v.filter((x) => x < 0).length < 2 ? null : { ...arrange(r, v, tidy), hint: ['Negative numbers are smaller than 0.', '−9 is smaller than −2.'] }; };
+  const decFrac = (r) => { const p = r.that(2, 98, (x) => gcd(x, 100) > 1), g = gcd(p, 100), n = p / g, d = 100 / g; return tap(r, `Write ${tidy(p / 100)} as a fraction in its simplest form`, `${n}/${d}`, [`${n + 1}/${d}`, `${n}/${d + 5}`, `1/${p}`, `${n + 2}/${d}`, `${d - n || 1}/${d + 1}`], { hint: [`${tidy(p / 100)} is ${p}/100.`, `Divide the top and bottom by ${g}.`], explain: `${p} ÷ ${g} = ${n} and 100 ÷ ${g} = ${d}, so it is ${n}/${d}.` }); };
+  const pctOf = (r) => { const p = r.pick([5, 12, 15, 24, 35, 45, 55, 60, 65, 70, 85, 90, 110, 120, 150]), n = r.int(2, 24) * 20, v = (p * n) / 100; return N(`What is ${p}% of ${n}?`, v, [`10% of ${n} is ${tidy(n / 10)}.`, `Or multiply ${n} by ${tidy(p / 100)}.`], `${tidy(p / 100)} × ${n} = ${tidy(v)}`); };
+  const asPct = (r) => { const n = r.pick([20, 25, 40, 50, 60, 80, 120, 200, 300]), p = r.int(1, 19) * 5, v = (n * p) / 100; return Number.isInteger(v) ? N(`What percentage of ${n} is ${v}?`, p, [`Write it as a fraction: ${v}/${n}.`, 'Then multiply by 100.'], `${v} ÷ ${n} × 100 = ${p}, so it is ${p}%.`, { unit: '%' }) : null; };
+  const someOf = (r) => { const d = r.pick([5, 6, 7, 8, 9, 12]); return fractionOf(r, r.that(2, d - 1, (x) => gcd(x, d) === 1), d, r.int(4, 15)); };
+  const FAMOUS = { 'square numbers': (n) => n * n, 'cube numbers': (n) => n ** 3, 'triangular numbers': (n) => (n * (n + 1)) / 2, 'powers of 2': (n) => 2 ** n, 'Fibonacci numbers': (n) => { let [a, b] = [1, 1]; for (let i = 1; i < n; i++) [a, b] = [b, a + b]; return a; } };
+  const WHY = { 'square numbers': 'Each is a number times itself.', 'cube numbers': 'Each is a number multiplied three times.', 'triangular numbers': 'They go up by 1 more each time.', 'powers of 2': 'Each is double the one before.', 'Fibonacci numbers': 'Each is the two before it added together.' };
+  const famous = (r) => { const k = r.pick(Object.keys(FAMOUS)), s = r.int(1, k === 'cube numbers' ? 2 : 5), v = [0, 1, 2, 3, 4].map((i) => FAMOUS[k](s + i)), next = v.pop(); return r.flip() ? tap(r, `What kind of numbers are ${[...v, next].join(', ')}?`, k, Object.keys(FAMOUS).filter((x) => x !== k), { hint: 'Look at how each number is made.', explain: `They are ${k}. ${WHY[k]}` }) : N(`These are ${k}. What comes next? ${v.join(', ')}, ?`, next, [WHY[k], `The last one shown is ${v[3]}.`], `The next one is ${next}. ${WHY[k]}`); };
+  const scales = (r) => { const k = r.int(0, 2); if (k === 0) { const s = r.pick([10000, 20000, 25000, 50000, 100000, 200000]), c = r.int(2, 12); return N(`A map has a scale of 1 : ${comma(s)}. Two places are ${c} cm apart on the map. How many km apart are they really?`, (c * s) / 100000, [`Multiply: ${c} × ${comma(s)} cm.`, '100,000 cm is 1 km.'], `${c} × ${comma(s)} = ${comma(c * s)} cm, which is ${tidy((c * s) / 100000)} km.`, { unit: 'km' }); } const f = r.pick([2, 3, 4, 5]), c = r.int(3, 17) / 2; return k === 1 ? N(`On a plan, 1 cm stands for ${f} m. A wall is ${tidy(c)} cm long on the plan. How long is it really?`, c * f, `Multiply by ${f}.`, `${tidy(c)} × ${f} = ${tidy(c * f)} m`, { unit: 'm' }) : N(`On a plan, 1 cm stands for ${f} m. A wall is really ${tidy(c * f)} m long. How long is it on the plan?`, c, `Divide by ${f}.`, `${tidy(c * f)} ÷ ${f} = ${tidy(c)} cm`, { unit: 'cm' }); };
+  // Ruler and compass drawings, and facts about shapes
+  const DRAWN = { bisector: ['perpendicular bisector', 'The red line cuts the blue line in half at a right angle.'], angle: ['angle bisector', 'The red line cuts the angle in half.'], drop: ['perpendicular from a point', 'The red line goes from the point and meets the blue line at a right angle.'], triangle: ['equilateral triangle', 'All three sides are the same as the compass width.'] };
+  const drawn = (r) => { const k = r.pick(Object.keys(DRAWN)); return tap(r, 'What do these compass marks make?', DRAWN[k][0], Object.values(DRAWN).map((x) => x[0]), { visual: { t: 'compass', kind: k, tilt: r.pick([0, 15, 340, 180, 90, 200]) }, hint: ['Follow the red line.', 'What does it do to the blue lines?'], explain: DRAWN[k][1] }); };
+  const FACTS = [['quadrilateral', 'exactly 1 pair of parallel sides', 'trapezium', ['parallelogram', 'rhombus', 'kite', 'rectangle']], ['quadrilateral', '2 pairs of equal sides but no parallel sides', 'kite', ['parallelogram', 'rhombus', 'trapezium', 'rectangle']], ['quadrilateral', '4 equal sides but no right angles', 'rhombus', ['square', 'kite', 'parallelogram', 'rectangle']], ['quadrilateral', 'equal diagonals that cross at right angles', 'square', ['rectangle', 'rhombus', 'kite', 'parallelogram']], ['quadrilateral', 'equal diagonals that do not cross at right angles', 'rectangle', ['square', 'rhombus', 'kite', 'parallelogram']], ['quadrilateral', 'no lines of symmetry but 2 pairs of parallel sides', 'parallelogram', ['rhombus', 'rectangle', 'square', 'kite']], ['quadrilateral', 'exactly 1 line of symmetry', 'kite', ['rhombus', 'rectangle', 'parallelogram', 'square']], ['triangle', 'exactly 2 equal angles', 'isosceles', ['equilateral', 'scalene']], ['triangle', '3 angles of 60°', 'equilateral', ['isosceles', 'scalene']], ['triangle', 'no equal sides', 'scalene', ['equilateral', 'isosceles']]];
+  const shapeFact = (r) => { const [kind, what, ans, wrong] = r.pick(FACTS); return tap(r, `Which ${kind} has ${what}?`, ans, wrong, { hint: kind === 'triangle' ? 'Think about its sides and angles.' : ['Draw each one quickly.', 'Then check the fact.'], explain: `${/^[aeiou]/.test(ans) ? 'An' : 'A'} ${ans}${kind === 'triangle' ? ' triangle' : ''} has ${what}.` }); };
+  const AREAS = [['cm²', 'mm²', 100], ['m²', 'cm²', 10000], ['km²', 'm²', 1000000]];
+  const areaUnits = (r) => { const [a, b, f] = r.pick(AREAS), n = f > 1e5 ? r.int(2, 9) : r.flip() ? r.int(2, 12) : r.int(11, 95) / 10, s = Math.sqrt(f), [p, q] = [a, b].map((u) => u.slice(0, -1)); return r.flip() ? N(`${tidy(n)} ${a} = ? ${b}`, n * f, [`1 ${p} is ${comma(s)} ${q}.`, `So 1 ${a} is ${comma(s)} × ${comma(s)} ${b}.`], `${tidy(n)} × ${comma(f)} = ${comma(n * f)}`) : N(`${comma(n * f)} ${b} = ? ${a}`, n, [`1 ${p} is ${comma(s)} ${q}.`, `So 1 ${a} is ${comma(s)} × ${comma(s)} ${b}.`], `${comma(n * f)} ÷ ${comma(f)} = ${tidy(n)}`); };
+  const TRIALS = [['A drawing pin is dropped', 'It lands point up'], ['A spinner is spun', 'It lands on red'], ['A bottle top is thrown', 'It lands face down'], ['A cup is dropped', 'It lands on its side']];
+  const trials = (r) => { const [a, b] = r.pick(TRIALS), n = r.pick([20, 25, 40, 50, 80, 100, 200, 250, 400]), k = r.int(Math.ceil(n * 0.1), Math.floor(n * 0.7)), p = k / n; return +p.toFixed(3) !== p ? null : N(`${a} ${n} times. ${b} ${k} times. Estimate the probability of this as a decimal.`, p, ['How many times out of how many?', `${k} ÷ ${n}`], `${k} ÷ ${n} = ${tidy(p)}`); };
+  const slice = (r) => { const n = r.pick([18, 20, 24, 30, 36, 40, 60, 72, 90, 120]), k = r.int(2, Math.floor(n * 0.6)), one = 360 / n, s = r.pick(['tennis', 'football', 'swimming', 'cricket']); return N(`${n} people chose a sport. ${k} chose ${s}. How many degrees is the ${s} slice of a pie chart?`, k * one, [`The whole pie is 360°. Share it between ${n} people.`, `Each person is ${one}°.`], `${k} × ${one} = ${k * one}°`, { unit: '°' }); };
+  const farOut = (r) => { const b = r.int(18, 60), v = r.some([-4, -3, -2, -1, 0, 1, 2, 3, 4], 4).map((x) => b + x), out = r.flip() ? b + r.int(25, 50) : Math.max(1, b - r.int(16, 30)); if (b - out < 14 && out < b) return null; const all = r.shuffle([...v, out]); return tap(r, `Which number in ${all.join(', ')} is an outlier?`, out, v, { hint: 'An outlier is far away from all the others.', explain: `The others are all close to ${b}. ${out} is far away.` }); };
+
   Maths.addYear(7, '11 to 12', [
     { id: 'y7-int', name: 'Integers, powers and roots', sub: 'Including negative numbers', questionCount: { easy: 12, medium: 14, hard: 15 }, levels: [
-      { 'Add and subtract negatives': addNeg, Powers: powers, 'Square and cube roots': roots },
-      { 'Add and subtract negatives': addNeg, 'Multiply and divide negatives': timesNeg, Powers: powers, 'Square and cube roots': roots },
+      { 'Order numbers': lineUp, 'Add and subtract negatives': addNeg, Powers: powers, 'Square and cube roots': roots },
+      { 'Order numbers': lineUp, 'Add and subtract negatives': addNeg, 'Multiply and divide negatives': timesNeg, Powers: powers, 'Square and cube roots': roots },
       { 'Multiply and divide negatives': timesNeg, 'Order of operations': mixedOps, 'Missing numbers': negGap, 'Powers and roots together': powerMix }] },
     { id: 'y7-fdp', name: 'Fractions, decimals, percentages', sub: 'Convert and order', questionCount: { easy: 12, medium: 14, hard: 15 }, levels: [
-      { 'Fractions to decimals': toDec, 'Decimals and percentages': decPct },
-      { 'Fractions to percentages': toPct, 'Percentages to fractions': pctFrac, 'Decimals and percentages': decPct, 'Put in order': order(false) },
-      { 'Put in order': order(true), 'Find one in between': between, 'Percentages to fractions': pctFrac, 'Fractions to percentages': toPct }] },
+      { 'Decimals to fractions': decFrac, 'Fraction of an amount': someOf, 'Fractions to decimals': toDec, 'Decimals and percentages': decPct },
+      { 'Percentage of an amount': pctOf, 'Fractions to percentages': toPct, 'Percentages to fractions': pctFrac, 'Decimals and percentages': decPct, 'Put in order': order(false) },
+      { 'One number as a percentage': asPct, 'Percentage of an amount': pctOf, 'Put in order': order(true), 'Find one in between': between, 'Percentages to fractions': pctFrac, 'Fractions to percentages': toPct }] },
     { id: 'y7-algebra', name: 'Algebra basics', sub: 'Simplify and expand', questionCount: { easy: 15, medium: 16, hard: 18 }, levels: [
       { 'Write in algebra': notation, 'Collect like terms': collect(false), 'Swap letters for numbers': subst(false) },
       { 'Collect like terms': collect(true), 'Expand a bracket': expand(false), 'Multiply terms': multiply, 'Swap letters for numbers': subst(true) },
@@ -115,27 +137,27 @@
       { 'Negative answers': twoStep(true), 'Equations with brackets': bracketEq, 'Equations with fractions': fracEq, 'Think of a number': think }] },
     { id: 'y7-seq', name: 'Sequences', sub: 'Rules and the nth term', questionCount: { easy: 12, medium: 12, hard: 15 }, levels: [
       { 'Next number': (r) => sequence(r.int(-5, 30), nonzero(r, -9, 12)), 'Find the rule': jump, 'Missing number': missingTerm },
-      { 'Use the nth term': useNth, 'Multiplying sequences': geo, 'Find the nth term': findNth },
-      { 'Find the nth term': findNth, 'Which term': whichTerm, 'Is it in the sequence': isIn }] },
+      { 'Special sequences': famous, 'Use the nth term': useNth, 'Multiplying sequences': geo, 'Find the nth term': findNth },
+      { 'Special sequences': famous, 'Find the nth term': findNth, 'Which term': whichTerm, 'Is it in the sequence': isIn }] },
     { id: 'y7-ratio', name: 'Ratio and proportion', sub: 'Rates, shares and speed', questionCount: { easy: 12, medium: 15, hard: 15 }, levels: [
-      { 'Simplest form': lowest(false), 'Unit rates': unitRate, 'Share in a ratio': share(false) },
-      { 'Share in a ratio': share(false), Speed: speed, 'One part is known': partKnown, 'Unit rates': unitRate },
+      { 'Maps and scale drawings': scales, 'Simplest form': lowest(false), 'Unit rates': unitRate, 'Share in a ratio': share(false) },
+      { 'Maps and scale drawings': scales, 'Share in a ratio': share(false), Speed: speed, 'One part is known': partKnown, 'Unit rates': unitRate },
       { 'Three-part ratios': share(true), 'Simplest form': lowest(true), 'Direct proportion': direct, 'Ratios and fractions': ratioFrac, 'One part is known': partKnown }] },
     { id: 'y7-angles', name: 'Angles and parallel lines', sub: 'Lines, points, F, Z and C', questionCount: { easy: 12, medium: 15, hard: 15 }, levels: [
-      { 'Angles on a line': (r) => anglesQ(r, 180, 2), 'Angles around a point': (r) => anglesQ(r, 360, 3), 'Crossing lines': cross },
-      { 'Corresponding angles': pair(['corresponding']), 'Alternate angles': pair(['alternate']), 'Name the pair': pairName, 'Angles in a triangle': triangle },
-      { 'Co-interior angles': pair(['co-interior']), 'Mixed parallel lines': pair(['corresponding', 'alternate', 'co-interior']), 'Angles with algebra': algebraAngle, 'Angles around a point': (r) => anglesQ(r, 360, 4) }] },
+      { 'Shape properties': shapeFact, 'Angles on a line': (r) => anglesQ(r, 180, 2), 'Angles around a point': (r) => anglesQ(r, 360, 3), 'Crossing lines': cross },
+      { Constructions: drawn, 'Corresponding angles': pair(['corresponding']), 'Alternate angles': pair(['alternate']), 'Name the pair': pairName, 'Angles in a triangle': triangle },
+      { Constructions: drawn, 'Shape properties': shapeFact, 'Co-interior angles': pair(['co-interior']), 'Mixed parallel lines': pair(['corresponding', 'alternate', 'co-interior']), 'Angles with algebra': algebraAngle, 'Angles around a point': (r) => anglesQ(r, 360, 4) }] },
     { id: 'y7-area', name: 'Area and perimeter', sub: 'Triangles and trapeziums', questionCount: { easy: 12, medium: 12, hard: 14 }, levels: [
       { Triangles: slant('triangle'), Parallelograms: slant('parallelogram'), Perimeter: perimI },
-      { Trapeziums: trap, Triangles: slant('triangle'), Perimeter: perimI },
-      { 'Missing lengths': missing, 'Shapes with a piece cut out': cutOut, Trapeziums: trap }] },
+      { 'Units of area': areaUnits, Trapeziums: trap, Triangles: slant('triangle'), Perimeter: perimI },
+      { 'Units of area': areaUnits, 'Missing lengths': missing, 'Shapes with a piece cut out': cutOut, Trapeziums: trap }] },
     { id: 'y7-prob', name: 'Probability', sub: 'From 0 to 1', questionCount: { easy: 12, medium: 12, hard: 14 }, levels: [
       { 'Words for chance': words, 'Spinners and bags': spin(false) },
-      { 'Rolling a dice': dice, 'Not happening': spin(true), 'Adding to 1': notP },
-      { 'Adding to 1': rest, 'Expected results': expect, 'Not happening': spin(true) }] },
+      { 'Results of an experiment': trials, 'Rolling a dice': dice, 'Not happening': spin(true), 'Adding to 1': notP },
+      { 'Results of an experiment': trials, 'Adding to 1': rest, 'Expected results': expect, 'Not happening': spin(true) }] },
     { id: 'y7-stats', name: 'Averages and tables', sub: 'Mean, median, mode, range', questionCount: { easy: 12, medium: 15, hard: 15 }, levels: [
-      { Mode: mode, Range: range, Median: median(5), Mean: mean(3, 2, 15) },
-      { Mean: mean(5, 2, 20), Median: median(6), 'Mode from a table': freq('mode'), 'Totals from a table': freq('total') },
-      { 'Mean from a table': freq('mean'), 'Use the mean': meanGap, 'Totals from a table': freq('total'), Median: median(8) }] },
+      { Outliers: farOut, Mode: mode, Range: range, Median: median(5), Mean: mean(3, 2, 15) },
+      { 'Pie charts': slice, Mean: mean(5, 2, 20), Median: median(6), 'Mode from a table': freq('mode'), 'Totals from a table': freq('total') },
+      { 'Pie charts': slice, Outliers: farOut, 'Mean from a table': freq('mean'), 'Use the mean': meanGap, 'Totals from a table': freq('total'), Median: median(8) }] },
   ]);
 }

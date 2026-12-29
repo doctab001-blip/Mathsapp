@@ -146,6 +146,10 @@
         'Count in 2s, 5s and 10s': ['20, 25, 30, 35, ?', jump(20, [5, 5, 5, 5], true), ['From 20 to 25 is 5 more.', 'It goes up in 5s.', '35 + 5 = 40']],
         'Count in 3s': ['12, 15, 18, 21, ?', jump(12, [3, 3, 3, 3], true), ['From 12 to 15 is 3 more.', 'It goes up in 3s.', '21 + 3 = 24']],
         'Count back': ['64, 54, 44, 34, ?', jump(64, [-10, -10, -10, -10], true), ['The numbers get smaller.', 'From 64 to 54 is 10 less.', '34 − 10 = 24']] }],
+      ['Put numbers in order', 'Look at the tens first. If the tens are the same, look at the ones.', lines('34, 52, 58', 'smallest to biggest'), 'Tens first. Then ones.', {
+        'Order numbers': ['Which list goes from smallest to biggest?', lines('47, 82, 41'), ['47 and 41 have 4 tens. 82 has 8 tens, so it is the biggest.', '41 has 1 one and 47 has 7 ones, so 41 is smaller than 47.', 'The order is 41, 47, 82']] }],
+      ['Number lines', 'Look at the two ends of the line. Then find out how much each jump is.', { t: 'nline', low: 0, high: 100, parts: 10, at: 7 }, 'What is one jump? Then count the jumps.', {
+        'Number line': ['What number is the arrow pointing to?', { t: 'nline', low: 30, high: 40, parts: 10, at: 6 }, ['The line goes from 30 to 40 in 10 jumps. Each jump is 1.', 'Count the jumps to the arrow. There are 6.', '30 + 6 = 36']] }],
     ] },
     'y2-addsub': { title: 'Add and take away to 100', parts: [
       ['Add or take ones and tens', 'To add tens, only the tens change. To add ones, count on. Taking away works the same way.', jump(34, [10, 10]), 'Work with one kind at a time: tens or ones.', {
@@ -214,6 +218,8 @@
         'Add prices': ['A pen costs 35p and a card costs 27p. How much altogether?', jump(35, [20, 7], true), ['Add the tens of 27. 35 + 20 = 55', 'Add the ones. 55 + 7 = 62', 'It costs 62p altogether.']] }],
       ['Find the change', 'Change is the money you get back. Take the price away from what you paid. £1 is 100p.', jump(12, [8]), 'You can count up from the price to what you paid.', {
         'Find the change': ['You pay with 50p for a toy that costs 35p. How much change?', jump(35, [5, 10]), ['Count up from 35 to 50.', '35 and 5 is 40. 40 and 10 is 50.', '5 + 10 = 15, so the change is 15p.', 'Check: 50 − 35 = 15']] }],
+      ['The same amount', 'You can make the same amount with other coins. One 20p is the same as two 10p coins.', coins(10, 10), 'Find the total first. Then look for coins with that total.', {
+        'Same amount': ['Which coins make the same amount?', coins(20, 20, 5), ['The picture shows 20 + 20 + 5 = 45, so 45p.', 'Look for other coins that make 45p.', 'The answer is 20p + 10p + 10p + 5p']] }],
     ] },
     'y2-shape': { title: 'Shapes and symmetry', parts: [
       ['Flat shapes', 'Count the sides: 3 triangle, 4 square or rectangle, 5 pentagon, 6 hexagon, 8 octagon.', { t: 'mix', items: ['triangle', 'square', 'pentagon', 'hexagon', 'octagon'] }, 'Sides and corners are the same number.', {
@@ -224,6 +230,8 @@
         'Shape riddles': ['I have 1 round face and a point. What am I?', { t: 'solids', names: ['cube', 'sphere', 'cylinder', 'cone', 'pyramid'] }, ['A sphere has no flat faces. It rolls any way.', 'A cylinder has 2 round faces.', '1 round face and a point is a cone']] }],
       ['Symmetry', 'Fold a shape on a line. If both sides match, it is a line of symmetry.', { t: 'poly', name: 'heart', line: 'v' }, 'Think of folding the paper.', {
         'Symmetry': ['Do both sides of the dashed line match?', { t: 'poly', name: 'isosceles', line: 'v' }, ['Think of folding on the dashed line.', 'The left side would land on the right side.', 'They match, so the answer is yes']] }],
+      ['Turns', 'A quarter turn is 1 right angle. A half turn is 2. A three-quarter turn is 3.', { t: 'clock', h: 12, m: 15 }, 'Clockwise goes the same way as clock hands.', {
+        'Turns': ['The arrow makes a three-quarter turn clockwise. Which way does it point now?', { t: 'arrow', dir: 'up' }, ['Clockwise from up goes right, then down, then left.', 'Three-quarters is 3 right angles, so go 3 steps.', 'It ends up pointing left']] }],
     ] },
     'y2-measure': { title: 'Units and measuring', parts: [
       ['Choose the unit', 'Length is in cm or m. Weight is in g or kg. Water is in ml or litres (l). Heat is in °C.', lines('100 cm = 1 m', '1,000 g = 1 kg', '1,000 ml = 1 l'), 'Small things: cm, g, ml. Big things: m, kg, l.', {
@@ -318,7 +326,7 @@
       ['Compare fractions', 'Same bottom: more parts is bigger. Same top 1: a bigger bottom means smaller pieces, so 1/8 is smaller than 1/3.', { t: 'same', n: 1, d: 2, k: 4 }, 'More pieces in a whole means smaller pieces.', {
         'Compare fractions': ['Which sign goes in the gap? 1/3 ? 1/6', null, ['Both have 1 part.', 'Thirds are bigger pieces than sixths, because there are fewer of them.', '1/3 is bigger, so the sign is >']] }],
     ] },
-    'y3-perim': { title: 'Perimeter', parts: [
+    'y3-perim': { title: 'Perimeter and measures', parts: [
       ['All the way round', 'Perimeter is how far it is all the way round the edge. Add every side.', { t: 'rect', w: 6, h: 3 }, 'Start at one corner and go right round.', {
         'Rectangles': ['What is the perimeter?', { t: 'rect', w: 8, h: 5 }, ['Go round the edge and add all 4 sides.', '8 + 5 + 8 + 5 = 26', 'The perimeter is 26 cm.']],
         'Triangles': ['What is the perimeter?', { t: 'triangle', a: 7, b: 8, c: 9 }, ['A triangle has 3 sides.', '7 + 8 + 9 = 24', 'The perimeter is 24 cm.']] }],
@@ -328,6 +336,13 @@
         'L shapes': ['What is the perimeter?', { t: 'ell', W: 9, H: 8, cw: 5, ch: 4, all: true }, ['There are 6 sides: 9, 8, 4, 4, 5 and 4.', '9 + 8 = 17 and 4 + 4 + 5 + 4 = 17', '17 + 17 = 34, so it is 34 cm.']] }],
       ['Find a missing side', 'Take away the two long sides. What is left is the two short sides together.', { t: 'rect', w: 7, h: 4 }, 'Take away both long sides, then halve.', {
         'Missing sides': ['A rectangle has a perimeter of 24 cm. Its long side is 8 cm. How long is its short side?', null, ['The two long sides are 8 + 8 = 16', '24 − 16 = 8 is left for the two short sides.', '8 ÷ 2 = 4, so the short side is 4 cm.']] }],
+      ['Read a scale', 'Find out what each line is worth. If you are half way between two lines, go up half a step.', { t: 'jug', max: 1000, step: 100, v: 450 }, 'What is each line worth?', {
+        'Read a scale': ['How heavy is it?', { t: 'dial', max: 1000, v: 350 }, ['The hand has gone past 300 but not as far as 400.', 'It is half way, so add 50.', '300 + 50 = 350 g.']] }],
+      ['Change units', '1 cm is 10 mm. 1 m is 100 cm. 1 km is 1,000 m. 1 kg is 1,000 g. 1 litre is 1,000 ml.', lines('1 m is 100 cm', '1 kg is 1,000 g', '1 litre is 1,000 ml'), 'Change to the same unit before you compare.', {
+        'Change units': ['3 m 25 cm = ? cm', null, ['1 m is 100 cm.', '3 × 100 = 300', '300 + 25 = 325 cm.']],
+        'Compare measures': ['Which sign goes in the gap? 2 kg ? 1,800 g', null, ['Change 2 kg into g. It is 2,000 g.', '2,000 is bigger than 1,800.', 'The wide end faces the bigger one, so the sign is >']] }],
+      ['Measuring stories', 'Length is how long, mass is how heavy, and capacity is how much it holds. Add or take away as you do with numbers.', { t: 'jug', max: 1000, step: 100, v: 800 }, 'Check the units match first.', {
+        'Measuring stories': ['A rope is 2 m long. Bear cuts off 60 cm. How many cm are left?', null, ['The units do not match. Change 2 m into 200 cm.', 'Cut off means take away.', '200 − 60 = 140 cm.']] }],
     ] },
     'y3-time': { title: 'Time', parts: [
       ['Read a clock', 'Each small mark is 1 minute. Each number is 5 minutes. Past half past, count the minutes to the next hour.', clock(10, 20), 'Count in 5s round the numbers.', {
@@ -362,6 +377,8 @@
         'Parallel and perpendicular': ['What are these lines?', { t: 'lines', kind: 'perpendicular', tilt: 0 }, ['Do they meet? Yes, so they are not parallel.', 'They make a square corner.', 'So the lines are perpendicular']] }],
       ['Solid shapes', 'Faces are flat. Edges are where two faces meet. Corners are the points.', shape('cuboid'), 'Count the top, the bottom and the sides.', {
         'Solid shapes': ['How many edges does this pyramid have?', shape('pyramid'), ['There are 4 edges round the square base.', '4 more edges go up to the point.', '4 + 4 = 8 edges.']] }],
+      ['Horizontal and vertical', 'A horizontal line is flat, like the horizon. A vertical line goes straight up and down.', { t: 'lines', kind: 'one', tilt: 0 }, 'Horizontal, like the horizon.', {
+        'Horizontal and vertical': ['Which word describes this line?', { t: 'lines', kind: 'one', tilt: 90 }, ['Is it flat? No.', 'Does it go straight up and down? Yes.', 'So the line is vertical']] }],
     ] },
     'y3-data': { title: 'Bar charts, pictograms and tables', parts: [
       ['Read a bar chart', 'Go to the top of the bar. Then go across to the number. Check what each step is worth.', chart('bars', 'Pets', PETS, [8, 12, 4, 10], 2, 18), 'Check the numbers up the side first.', {

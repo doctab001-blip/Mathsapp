@@ -81,6 +81,17 @@
     const big = r.flip(), pickOne = big ? Math.max(...list) : Math.min(...list);
     return { prompt: `Which is the ${big ? 'biggest' : 'smallest'}?`, key: list.join(), answer: show(pickOne), options: r.shuffle(list.map(show)), hint: 'Compare the digits from the left.', explain: `${show(pickOne)} is the ${big ? 'biggest' : 'smallest'}.` };
   };
+  // Which list is in order? The wrong lists are the same numbers in another order.
+  const arrange = (r, list, show = comma) => {
+    const up = r.flip(), s = [...list].sort((a, b) => (up ? a - b : b - a)), put = (a) => a.map(show).join(', '), swapped = (i, j) => { const a = [...s]; [a[i], a[j]] = [a[j], a[i]]; return a; }, n = s.length;
+    return tap(r, `Which list goes from ${up ? 'smallest to biggest' : 'biggest to smallest'}?`, put(s), [[...s].reverse(), swapped(0, 1), swapped(n - 2, n - 1), swapped(0, n - 1), swapped(0, n - 2)].map(put).filter((x, i, a) => a.indexOf(x) === i),
+      { key: up + put(s), hint: [`Find the ${up ? 'smallest' : 'biggest'} number first.`, 'Then find the next one, and the next.'], explain: `The order is ${put(s)}.` });
+  };
+  // Estimate a sum: round both numbers, then work it out.
+  const estimate = (a, op, b, to, more = {}) => {
+    const [A, B] = [a, b].map((n) => Math.round(n / to) * to), c = apply(a, op, b), C = apply(A, op, B);
+    return num(`Estimate ${comma(a)} ${op} ${comma(b)}. Round each number to the nearest ${comma(to)}.`, C, { hint: [`${comma(a)} is close to ${comma(A)}.`, `${comma(b)} is close to ${comma(B)}.`], explain: `${comma(A)} ${op} ${comma(B)} = ${comma(C)}`, wrong: [c, C + to, C - to], ...more });
+  };
   const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   const roman = (n) => ROMAN.reduce((s, [v, c]) => { while (n >= v) { s += c; n -= v; } return s; }, '');
   const romanQ = (r, n) => num(`What number is ${roman(n)}?`, n, { hint: ['I is 1, V is 5, X is 10, L is 50, C is 100, D is 500 and M is 1,000.', 'A smaller letter in front means take away. IX is 9.'], explain: `${roman(n)} is ${comma(n)}.` });
@@ -292,5 +303,5 @@
   const addYear = (year, ages, topics) => YEARS.push({ year, ages, topics: topics.map((t) => ({ questionCount: { easy: 10, medium: 10, hard: 10 }, ...t, year })) });
 
   root.Maths = { YEARS, LEVELS, LENGTHS, countFor, makeRound, isRight, starsFor, addYear, value,
-    make: { gcd, lcm, tidy, comma, simple, mixed, plural, money, choices, tap, num, sum, sequence, compare, biggest, roman, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, timeWords, clock, digital, chart, graph, timetable, count3D, net, protractor, rect, ell, anglesQ, angleKind, at, plot, pow, terms, lin, quad, neg, nonzero, THINGS, WHO } };
+    make: { gcd, lcm, tidy, comma, simple, mixed, plural, money, choices, tap, num, sum, sequence, compare, biggest, arrange, estimate, roman, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, timeWords, clock, digital, chart, graph, timetable, count3D, net, protractor, rect, ell, anglesQ, angleKind, at, plot, pow, terms, lin, quad, neg, nonzero, THINGS, WHO } };
 })(typeof window !== 'undefined' ? window : globalThis);

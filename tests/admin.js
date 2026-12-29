@@ -176,7 +176,7 @@ const TABLES = ['admin_users', 'admin_audit_logs', 'curriculum_overrides', 'ques
     assert(ok(await support.rpc('admin_exports')).length >= 3);
   });
   await test('deleting a family works, and the record stays', async () => {
-    const n = sql('select count(*) from admin_audit_logs'); ok(await ana.rpc('delete_my_account')); assert.equal(sql(`select count(*) from learner_profiles where id = '${sam.id}'`), '0'); assert.equal(sql(`select count(*) from question_reports where reported_by = '${ana.me}' or learner_id = '${sam.id}'`), '0'); assert.equal(sql('select count(*) from admin_audit_logs'), n);
+    const n = sql('select count(*) from admin_audit_logs'), theirs = +sql(`select count(*) from question_reports where reported_by = '${ana.me}'`), all = +sql('select count(*) from question_reports'); assert(theirs > 0); ok(await ana.rpc('delete_my_account')); assert.equal(+sql('select count(*) from question_reports'), all - theirs, 'the reports stay after the account is gone'); assert.equal(sql(`select count(*) from learner_profiles where id = '${sam.id}'`), '0'); assert.equal(sql(`select count(*) from question_reports where reported_by = '${ana.me}' or learner_id = '${sam.id}'`), '0'); assert.equal(sql('select count(*) from admin_audit_logs'), n);
     ok(await boss.rpc('admin_overview')); ok(await boss.rpc('admin_audit'));
     ok(await mod.rpc('delete_my_account')); assert.equal(ok(await boss.rpc('admin_team')).some((a) => a.id === mod.me), false);
   });

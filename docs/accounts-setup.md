@@ -113,6 +113,7 @@ rollback;
 It is at `mathsride.com/admin`. It is for the website only, and is not in the phone apps.
 
 1. Run `supabase/migrations/015_admin_system.sql` in the SQL Editor, before the new site goes live.
+   Then run `supabase/migrations/016_reports_go_with_the_account.sql` the same way.
 2. Make a normal MathsRide account with the email you want to use, and open the link in the email. Use a long password that you use nowhere else.
 3. Open `supabase/switches/first-admin.sql`, put that email in, and run it in the SQL Editor. Do not save the email in this repository. This is also the way back in if every super admin is locked out.
 4. Sign in at `mathsride.com/admin`. Add other people under Team and settings. They need a MathsRide account first.

@@ -54,12 +54,16 @@
   const busy = async (el, job) => { if (el?.disabled) return; if (el) el.disabled = true; if (box.open) $('.oops', box).textContent = ''; try { return await job(); } catch (e) { oops(e); return false; } finally { if (el) el.disabled = false; } };
 
   // ---- Is a grown-up there? ----
-  // The settings open at once for a signed-in parent. Only what can't be undone asks for the password: changing it, deleting the account and removing a child.
-  // One right password covers the next five minutes.
+  // The settings open at once for a signed-in parent. Only what can't be undone asks for a PIN: changing the password, deleting the account and removing a child.
+  // The PIN works on this device only. The first time, and when it is forgotten, the password sets it. One right answer covers the next five minutes.
   const STRICT = ['password', 'goodbye'];
   let sureUntil = 0, afterGate = null;
   const unsure = () => !!user && Date.now() > sureUntil, sure = () => { sureUntil = Date.now() + 300000; };
-  const gate = (then) => { afterGate = then; open('Is a grown-up here?', `<p>Please type the password for ${esc(user.email)}.</p><form data-form="gate"><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="forgot">Forgot password?</button></div>`); };
+  const scramble = async (pin) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${user.id}:${pin}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const myPin = () => { const p = read(PIN); return p?.user === user?.id ? p : null; };
+  const pinBox = '<input class="pin" name="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" title="4 numbers" required>';
+  const gate = (then) => { afterGate = then; if (myPin()) open('Is a grown-up here?', `<form data-form="pin"><label>Your 4-number PIN${pinBox}</label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="gatepass">Forgot the PIN?</button></div>`); else gatePass(); };
+  const gatePass = () => open(myPin() ? 'Choose a new PIN' : 'Set a PIN', `<p>Type the password for ${esc(user.email)} once, and choose a PIN. After that, the PIN is enough on this device.</p><form data-form="gate"><label>Password<input name="password" type="password" autocomplete="current-password" required></label><label>New 4-number PIN${pinBox}<small>Keep it secret from children.</small></label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="forgot">Forgot password?</button></div>`);
   const passed = () => { sure(); const then = afterGate; afterGate = null; box.close(); return then?.(); };
   const newPassword = () => open('Change your password', '<form data-form="password"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label><button class="btn teal">Save</button></form>');
 
@@ -296,7 +300,7 @@
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>Quiet until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
       <label>Time zone<select data-zone>${zones(account.timezone)}</select></label>
       ${canPush() ? `<button class="btn quiet" data-acc="${sub ? 'pushoff' : 'pushon'}">${sub ? 'Turn off notifications on this device' : 'Turn on notifications on this device'}</button>` : ''}<p id="pushnote">${sub ? 'Reminders come to this device.' : canPush() ? 'Until you turn this on, reminders come by email.' : onPhone && config.vapidPublicKey ? 'Reminders come by email. To get them on this device, first add the game to your Home Screen from the Share menu.' : 'Reminders come by email.'}</p>`)}
-      <div id="riderset"></div>${card(SIGN.me, 'Your account', `<p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="signout">Sign out</button></div><button class="link danger" data-acc="goodbye">Delete account</button>`)}`;
+      <div id="riderset"></div>${card(SIGN.me, 'Your account', `<p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="setpin">${myPin() ? 'Change PIN' : 'Set a PIN'}</button><button class="btn quiet" data-acc="signout">Sign out</button></div><button class="link danger" data-acc="goodbye">Delete account</button>`)}`;
     // Keep the rewards on screen until the new ones are here, so the page does not jump.
     if (rewards) $('#riderset', el).replaceWith(rewards);
     await Riders.settings($('#riderset', el));
@@ -322,7 +326,7 @@
     pending: () => { grown().close(); showPending(); }, playnow: () => { box.close(); resume(); },
     async tapped() { if (!secret) { email = pending().email; return signIn('in'); } try { await tryPending(); } catch (e) { if (!/invalid login/i.test(e.message)) throw e; email = pending().email; signIn('in'); throw e; } },
     async resend() { await cloud.resendLink(pending().email); $('#sent', box).textContent = 'Sent. It can take a minute to arrive.'; },
-    async forgot() { if (!user) return forgot(); email = user.email; await cloud.sendCode(email); resetForm(); },
+    gatepass: gatePass, setpin: () => { grown().close(); afterGate = () => open('PIN saved', '<p>This device asks for it before changing the password, deleting the account or removing a child.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>'); gatePass(); }, async forgot() { if (!user) return forgot(); email = user.email; await cloud.sendCode(email); resetForm(); },
     // The first child may have been added in another tab or on another device.
     async addFirst() { kids = await cloud.kids(); remember(); if (kids.length) { await choose(kids[0]); return resume(); } kidForm(); },
     async bring(d) { const k = kids.find((x) => x.id === d.id); await moveGuest(k); box.close(); await choose(k); },
@@ -339,8 +343,19 @@
   };
   const tab = (change) => { Object.assign(board, change); const key = document.activeElement?.dataset?.acc; hooks.render(); $(`[data-acc="${key}"]`)?.focus(); };
   const forms = {
-    async gate(f) { await cloud.signIn(user.email, f.password.value); return passed(); },
-    async password(f) { await cloud.savePassword(f.password.value); open('Password changed', '<p>Use the new password next time you sign in. Your other devices are signed out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>'); },
+    async gate(f) { await cloud.signIn(user.email, f.password.value); write(PIN, { user: user.id, pin: await scramble(f.pin.value), wrong: 0 }); settings(); return passed(); },
+    async pin(f) {
+      const p = myPin(); if (!p) return gatePass();
+      if (p.pin === await scramble(f.pin.value)) { write(PIN, { ...p, wrong: 0 }); return passed(); }
+      // After five wrong tries the PIN is gone, and only the password works.
+      if (p.wrong >= 4) { write(PIN, null); gatePass(); $('.oops', box).textContent = 'Too many wrong tries. Please use the password.'; return; }
+      write(PIN, { ...p, wrong: p.wrong + 1 }); f.pin.value = ''; f.pin.focus(); $('.oops', box).textContent = 'That PIN is not right.';
+    },
+    async password(f) {
+      // The server may want a fresh sign-in, which the PIN does not give.
+      try { await cloud.savePassword(f.password.value); } catch (e) { if (!/reauthenticat/i.test(e.message)) throw e; afterGate = newPassword; gatePass(); return; }
+      open('Password changed', '<p>Use the new password next time you sign in. Your other devices are signed out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>');
+    },
     async up(f) { email = f.email.value.trim(); const now = await cloud.signUp(email, f.password.value, zoneHere()); if (!now) { wait(email, f.password.value); showPending(true); } },
     async in(f) { email = f.email.value.trim(); try { await cloud.signIn(email, f.password.value); } catch (e) { if (!/not confirmed/i.test(e.message)) throw e; wait(email, f.password.value); showPending(); } },
     async sendcode(f) { email = f.email.value.trim(); await cloud.sendCode(email); resetForm(); },
@@ -376,9 +391,9 @@
     user = who; account = null; kids = []; notices = [];
     document.body.classList.toggle('signed', !!user);
     if (user) { write(PENDING, null); secret = ''; }
-    if (!user) { sureUntil = 0; afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); PitStop.load(); return hooks.render(); }
+    if (!user) { sureUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); PitStop.load(); return hooks.render(); }
     // Show the last child at once from this device, so playing works offline too. Then check with the server.
-    const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) sure(); try { localStorage.removeItem(PIN); } catch {} // The PIN is no longer used.
+    const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) sure();
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
     try {
       const [a, list] = await Promise.all([cloud.account(), cloud.kids()]); if (user !== who) return;

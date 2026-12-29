@@ -269,7 +269,8 @@
     if (!risky()) return leave('', '', then);
     route(); leave('Stop this round?', yes, () => { leaving = true; history.back(); });
   };
-  const openGrown = () => { Accounts.settings(); grown.showModal(); };
+  // The title takes the focus. Without that the browser picks the first button it finds, which can be far down the page.
+  const openGrown = () => { Accounts.settings(); for (const d of grown.querySelectorAll('details')) d.open = false; grown.showModal(); document.getElementById('grownbody').scrollTop = 0; document.getElementById('growntitle').focus({ preventScroll: true }); };
   const openLesson = (id) => go('lesson', { year: YEARS.find((y) => y.topics.some((t) => t.id === id)).year, topic: id, lesson: ShortLessons.fresh(id) });
   const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.

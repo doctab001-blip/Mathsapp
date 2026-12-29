@@ -1,10 +1,9 @@
-# GET /api/voice?text=...: reads a short text aloud with "Cori", a free open voice (Piper, made from public domain
-# recordings), and sends back an MP3.
+# GET /api/voice?text=...: reads a short text aloud with "Emma", a free open voice (Kokoro, Apache 2.0), and sends back an MP3.
 #
 # It runs inside Vercel's free plan. Going over that plan's processor time would stop our other functions for up to 30 days,
 # so every reading first asks the database for room (migration 014). When there is none, or the database does not answer,
 # this says 503 and the app reads with the device's own voice. It keeps no text and learns nothing about the child.
-import json, os, re, threading, time, unicodedata, urllib.request
+import json, os, re, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,8 +17,9 @@ MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_voice')
 # Vercel stops us after 30 seconds, so a longer text could never be finished. The device reads it instead.
 MOST, TEXT = 150, re.compile(r"[\w\s.,;:?!%£€'’‘“”\"()\[\]&*=+/<>-]+")
 # Processor time in thousandths of a second: for each reading, for each letter in it, and for starting up.
-# From the live website's log ("read N letters in X ms"), plus a third, because the servers in Mumbai are slower than those in Washington.
-PER_READING, PER_LETTER, START = 200, 16, 5000
+# Measured on the live website on 28 December 2026, on the slower of the two places it ran, Mumbai (6 letters took 1832, 19 took 3265, 22 took 3710,
+# 54 took 8704, and 77 with starting up 17517), then rounded up. Previews are quicker, so check these against the live log only.
+PER_READING, PER_LETTER, START = 900, 165, 5000
 
 lock, engine = threading.Lock(), None
 
@@ -27,22 +27,16 @@ lock, engine = threading.Lock(), None
 def load():
     global engine
     if engine is None:
-        import espeakng_loader
         import onnxruntime
-        from phonemizer.backend import EspeakBackend
-        from phonemizer.backend.espeak.wrapper import EspeakWrapper
         # Its maker's usage reports stay off.
         onnxruntime.disable_telemetry_events()
-        EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
-        EspeakWrapper.set_library(espeakng_loader.get_library_path())
+        from kokoro_onnx import Kokoro
         options = onnxruntime.SessionOptions()
         # Vercel gives us one processor. More threads would only wait for each other, and that waiting used a third of the time.
         options.intra_op_num_threads = 1
         options.add_session_config_entry('session.intra_op.allow_spinning', '0')
         session = onnxruntime.InferenceSession(os.path.join(MODEL, 'model.onnx'), options, providers=['CPUExecutionProvider'])
-        with open(os.path.join(MODEL, 'model.json'), encoding='utf-8') as file:
-            settings = json.load(file)
-        engine = session, EspeakBackend('en-gb', preserve_punctuation=True, with_stress=True), settings['phoneme_id_map'], settings['audio']['sample_rate']
+        engine = Kokoro.from_session(session, os.path.join(MODEL, 'emma.bin'))
     return engine
 
 
@@ -78,10 +72,8 @@ def in_words(n):
     return in_words(n // size) + ' ' + name + (' and ' if 0 < rest < 100 else ' ' if rest else '') + (in_words(rest) if rest else '')
 
 
-# Whole numbers from 100 up, also "12,500". From digits, the sounds of "hundred and" come out joined to the next word, and she swallows them.
+# Whole numbers from 100 up, also "12,500". From digits, the sounds of "hundred and" come out joined to the next word, and are easily swallowed.
 LONG = re.compile(r'(?<![\d.,])(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{2,8})(?!\d|[.,]\d)')
-# A short pause before these, in the sounds of the sentence, also keeps long numbers clear.
-PAUSE = re.compile(r'(?<![,.]) (?=(?:ɪz|ˈad|ˈiːkwəlz|tə|tˈeɪk|mˈaɪnəs)\b)')
 
 
 def worded(text):
@@ -91,35 +83,11 @@ def worded(text):
 def speak(text, bits=48):
     import lameenc
     import numpy
-    session, sounds, numbers, rate = load()
-    parts = []
-    # One sentence at a time, with a short rest after each. "3.5" stays whole.
-    for sentence in re.split(r'(?<=[.?!])\s+', LETTER_A.sub('eh', text)):
-        words = worded(sentence)
-        # Without a full stop at the end, a short sentence drags.
-        said = sounds.phonemize([words if words[-1:] in ('.', '?', '!') else words + '.'], strip=True)[0]
-        if words != sentence:
-            said = PAUSE.sub(', ', said)
-        said = unicodedata.normalize('NFD', said)
-        ids = numbers['^'] + numbers['_']
-        for sound in said:
-            if sound in numbers:
-                ids = ids + numbers[sound] + numbers['_']
-        ids = numpy.array([ids + numbers['$']], numpy.int64)
-
-        def wave_at(slow):
-            # How much the voice varies, how slowly it speaks, and how much the length of its sounds varies. Any variation in length makes a short "Add 5." drag on for up to 6 seconds.
-            return session.run(None, {'input': ids, 'input_lengths': numpy.array([ids.shape[1]], numpy.int64), 'scales': numpy.array([0.5, slow, 0], numpy.float32)})[0].squeeze()
-
-        wave = wave_at(1.08)
-        # She rushes through long numbers, at up to twice her usual speed. Then she says the sentence again, more slowly.
-        pace = len(wave) / rate / max(1, sum(sound.isalpha() and sound not in 'ˈˌː' for sound in said))
-        if pace < 0.08:
-            wave = wave_at(1.08 * 0.085 / pace)
-        parts += [wave / max(0.01, numpy.abs(wave).max()) * 0.8, numpy.zeros(rate // 4, numpy.float32)]
+    sound, rate = load().create(LETTER_A.sub('eh', worded(text)), voice='bf_emma', speed=0.92, lang='en-gb')
+    # A short rest at the end, because the app plays the sentences of a question one after the other.
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(bits), encoder.set_in_sample_rate(rate), encoder.set_channels(1), encoder.set_quality(5), encoder.silence()
-    return bytes(encoder.encode((numpy.concatenate(parts) * 32767).astype('<i2').tobytes()) + encoder.flush())
+    return bytes(encoder.encode((numpy.clip(numpy.append(sound, numpy.zeros(rate * 3 // 10)), -1, 1) * 32767).astype('<i2').tobytes()) + encoder.flush())
 
 
 class handler(BaseHTTPRequestHandler):

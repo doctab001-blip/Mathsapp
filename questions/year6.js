@@ -1,6 +1,6 @@
 // Year 6, ages 10 to 11
 {
-  const { gcd, lcm, tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, roundTo, digitWorth, twoStep, fractionOf, equal, fractionSum, anglesQ, plot, rect, ell, WHO, THINGS } = Maths.make;
+  const { gcd, lcm, tidy, comma, simple, mixed, tap, num, sum, sequence, compare, biggest, roundTo, digitWorth, twoStep, fractionOf, equal, fractionSum, anglesQ, plot, rect, ell, WHO, THINGS, estimate, net, count3D } = Maths.make;
   const round = (list) => (r) => { const to = r.pick(list), n = r.that(to * 2 + 1, Math.min(to * 95, 9999999), (x) => x % to); return roundTo(n, to); };
   const across = (r) => { const a = r.int(-15, -1), b = r.int(1, 18); return num(`What is the difference between ${tidy(a)} and ${b}?`, b - a, { hint: [`From ${tidy(a)} up to 0 is ${-a}.`, `From 0 up to ${b} is ${b}.`], explain: `${-a} + ${b} = ${b - a}` }); };
   const temps = (r) => { const a = r.int(-12, 9), k = r.int(5, 20), up = a < 0 && r.flip(), b = up ? a + k : a - k; return !up && b >= 0 ? null : num(`It is ${tidy(a)}°C. The temperature ${up ? 'rises' : 'falls'} by ${k} degrees. What is it now?`, b, { unit: '°C', minus: true, hint: [`Start at ${tidy(a)}.`, 'Count to 0 first. Then keep going.'], explain: `${tidy(a)} ${up ? '+' : '−'} ${k} = ${tidy(b)}` }); };
@@ -81,6 +81,14 @@
   const poly = (r) => { const s = r.pick(Object.keys(SIDES)), n = SIDES[s]; return num(`How many degrees is each angle in a regular ${s}?`, (180 * (n - 2)) / n, { visual: { t: 'shape', name: s }, unit: '°', hint: [`It splits into ${n - 2} ${n === 3 ? 'triangle' : 'triangles'}, so the angles add up to ${180 * (n - 2)}°.`, `Divide by ${n}.`], explain: `${180 * (n - 2)} ÷ ${n} = ${(180 * (n - 2)) / n}°` }); };
   const { graph } = Maths.make;
 
+  // Common factors and multiples, comparing fractions, nets and solids, estimating
+  const sharedFactor = (r) => { const g = r.int(2, 12), [a, b] = r.some([2, 3, 4, 5, 6, 7], 2); return gcd(a, b) > 1 || g * Math.max(a, b) > 72 ? null : num(`What is the highest common factor of ${g * a} and ${g * b}?`, g, { hint: [`List the factors of ${g * Math.min(a, b)}.`, `Which is the biggest that also divides into ${g * Math.max(a, b)}?`], explain: `${g * a} = ${g} × ${a} and ${g * b} = ${g} × ${b}, so it is ${g}.` }); };
+  const sharedMultiple = (r) => { const [a, b] = r.some([2, 3, 4, 5, 6, 7, 8, 9, 10, 12], 2), m = lcm(a, b); return m > 72 || m === Math.max(a, b) ? null : num(`What is the lowest common multiple of ${a} and ${b}?`, m, { hint: [`Count up in ${Math.max(a, b)}s.`, `Stop at the first one that is also in the ${Math.min(a, b)} times table.`], explain: `${m} ÷ ${a} = ${m / a} and ${m} ÷ ${b} = ${m / b}, and nothing smaller works.` }); };
+  const whichMore = (r) => { const [b, d] = [r.int(3, 12), r.int(3, 12)], m = lcm(b, d); if (b === d || m > 60) return null; const a = r.int(1, b - 1), c = r.int(1, d - 1), x = (a * m) / b, y = (c * m) / d; return gcd(a, b) > 1 || gcd(c, d) > 1 || Math.abs(x - y) / m > 0.3 ? null : { prompt: `Which sign goes in the gap? ${a}/${b} ? ${c}/${d}`, answer: x > y ? '>' : x < y ? '<' : '=', options: ['<', '=', '>'], hint: [`Make both bottom numbers ${m}.`, 'Then compare the tops.'], explain: `${[[a, b, x], [c, d, y]].filter((f) => f[1] !== m).map((f) => `${f[0]}/${f[1]} = ${f[2]}/${m}`).join(' and ')}, so ${a}/${b} is ${x > y ? 'bigger' : 'smaller'}.` }; };
+  const solids = (r) => count3D(r, ['cube', 'cuboid', 'pyramid', 'triangular prism']);
+  const guess = (r) => { const a = r.int(12, 98), b = r.int(12, 98); return a % 10 && b % 10 ? estimate(a, '×', b, 10, { wrong: undefined }) : null; };
+  const roundDec = (r) => { const p = r.int(1, 2), n = r.that(1001, 29999, (x) => x % 10) / 1000, k = 10 ** p, ans = Math.round(n * k + 1e-9) / k; if (Math.round(ans * k) % 10 === 0) return null; return r.int(0, 3) ? num(`Round ${tidy(n)} to ${p} decimal ${p === 1 ? 'place' : 'places'}`, ans, { point: true, hint: [`Keep ${p} ${p === 1 ? 'digit' : 'digits'} after the point.`, 'Look at the next digit. 5 or more rounds up.'], explain: `${tidy(n)} is closest to ${tidy(ans)}.` }) : roundTo(n, 1, { point: true }); };
+
   Maths.addYear(6, '10 to 11', [
     { id: 'y6-place', name: 'Place value and negatives', sub: 'To 10,000,000 and below 0', questionCount: { easy: 10, medium: 10, hard: 12 }, levels: [
       { 'What a digit is worth': (r) => digitWorth(r, r.int(1123456, 9876543)), Rounding: round([1000, 10000]), 'Difference across zero': across },
@@ -92,15 +100,15 @@
       { 'Mixed operations': o3, 'Missing numbers': oGap }] },
     { id: 'y6-long', name: 'Long multiply and divide', sub: 'With remainders', questionCount: { easy: 10, medium: 12, hard: 14 }, levels: [
       { 'Long multiplication': long(23, 98), 'Long division': longDiv(11, 15, 12, 28) },
-      { 'Long multiplication': long(124, 489), 'Long division': longDiv(12, 24, 21, 45), Remainders: rem, 'Decimal remainders': decRem },
-      { 'Long multiplication': long(1123, 4987), 'Remainder stories': coaches, 'Long division': longDiv(21, 38, 112, 245), 'Decimal remainders': decRem, 'Fraction remainders': fracRem }] },
+      { Estimate: guess, 'Long multiplication': long(124, 489), 'Long division': longDiv(12, 24, 21, 45), Remainders: rem, 'Decimal remainders': decRem },
+      { Estimate: guess, 'Long multiplication': long(1123, 4987), 'Remainder stories': coaches, 'Long division': longDiv(21, 38, 112, 245), 'Decimal remainders': decRem, 'Fraction remainders': fracRem }] },
     { id: 'y6-frac', name: 'Fractions', sub: 'Add, take, times, divide', questionCount: { easy: 12, medium: 14, hard: 15 }, levels: [
-      { 'Simplest form': simplify, 'Add and subtract': add(false) },
-      { 'Multiply fractions': timesF, 'Divide by a whole number': divF, 'Add and subtract': add(false) },
-      { 'Add mixed numbers': mixedAdd, 'Divide by a whole number': divF, 'Multiply fractions': timesF, 'Add past 1': add(true) }] },
+      { 'Common factors': sharedFactor, 'Common multiples': sharedMultiple, 'Simplest form': simplify, 'Add and subtract': add(false) },
+      { 'Compare fractions': whichMore, 'Common multiples': sharedMultiple, 'Multiply fractions': timesF, 'Divide by a whole number': divF, 'Add and subtract': add(false) },
+      { 'Compare fractions': whichMore, 'Add mixed numbers': mixedAdd, 'Divide by a whole number': divF, 'Multiply fractions': timesF, 'Add past 1': add(true) }] },
     { id: 'y6-dec', name: 'Decimals and percentages', sub: 'Fractions of amounts too', questionCount: { easy: 12, medium: 14, hard: 15 }, levels: [
-      { 'Percentage of an amount': pct([10, 20, 25, 50], 20, 15), 'Fractions to decimals': fdp, 'Fraction of an amount': (r) => { const d = r.pick([4, 5, 6, 8]); return fractionOf(r, r.int(1, d - 1), d, r.int(4, 12)); } },
-      { 'Percentage of an amount': pct([15, 30, 35, 40, 60, 75], 20, 20), 'Multiply decimals': decTimes, 'Change units': units, 'Fraction of an amount': (r) => { const d = r.pick([7, 8, 9, 12]); return fractionOf(r, r.int(2, d - 1), d, r.int(8, 25)); } },
+      { 'Round decimals': roundDec, 'Percentage of an amount': pct([10, 20, 25, 50], 20, 15), 'Fractions to decimals': fdp, 'Fraction of an amount': (r) => { const d = r.pick([4, 5, 6, 8]); return fractionOf(r, r.int(1, d - 1), d, r.int(4, 12)); } },
+      { 'Round decimals': roundDec, 'Percentage of an amount': pct([15, 30, 35, 40, 60, 75], 20, 20), 'Multiply decimals': decTimes, 'Change units': units, 'Fraction of an amount': (r) => { const d = r.pick([7, 8, 9, 12]); return fractionOf(r, r.int(2, d - 1), d, r.int(8, 25)); } },
       { 'What percentage': what, 'Price changes': sale, 'Divide decimals': decDiv, 'Percentage of an amount': pct([5, 45, 65, 85, 95], 20, 24) }] },
     { id: 'y6-algebra', name: 'Algebra', sub: 'Equations and sequences', questionCount: { easy: 12, medium: 14, hard: 16 }, levels: [
       { 'One-step equations': one, 'Swap letters for numbers': sub, Sequences: (r) => sequence(r.int(1, 20), r.int(3, 12)) },
@@ -111,9 +119,9 @@
       { Recipes: recipe, 'Simplest form': lowest, 'Scale factors': scale },
       { 'Share in a ratio': share, 'Miles and kilometres': miles, Recipes: recipe, 'Scale factors': scale }] },
     { id: 'y6-area', name: 'Area and volume', sub: 'Triangles, slants and boxes', questionCount: { easy: 10, medium: 12, hard: 14 }, levels: [
-      { Parallelograms: slant('parallelogram'), Triangles: slant('triangle') },
-      { 'Volume of a box': vol, Triangles: slant('triangle'), 'Area and perimeter': (r) => ell(r, r.pick(['area', 'perimeter']), false) },
-      { 'Missing lengths': missing, 'Volume of a box': vol, 'Area of L shapes': (r) => ell(r, 'area', false, 18) }] },
+      { Nets: net, Parallelograms: slant('parallelogram'), Triangles: slant('triangle') },
+      { 'Solid shapes': solids, 'Volume of a box': vol, Triangles: slant('triangle'), 'Area and perimeter': (r) => ell(r, r.pick(['area', 'perimeter']), false) },
+      { Nets: net, 'Solid shapes': solids, 'Missing lengths': missing, 'Volume of a box': vol, 'Area of L shapes': (r) => ell(r, 'area', false, 18) }] },
     { id: 'y6-circle', name: 'Circles and angles', sub: 'Radius, triangles, polygons', questionCount: { easy: 12, medium: 14, hard: 15 }, levels: [
       { 'Radius and diameter': circle, 'Angles in a triangle': triA(false), 'Angles on a line': (r) => anglesQ(r, 180, 2) },
       { 'Crossing lines': crossA, 'Angles in a quadrilateral': quadA, 'Parts of a circle': parts, 'Angles in a triangle': triA(true), 'Radius and diameter': circle },

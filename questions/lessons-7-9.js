@@ -20,6 +20,8 @@
         'Powers and roots together': ['3³ + √49 − 4² = ?', null, ['Work out each piece first.', '3³ = 27, √49 = 7 and 4² = 16', '27 + 7 − 16 = 18']] }],
       ['Order of operations', 'Brackets first. Then powers and roots. Then × and ÷. Then + and −.', null, '(−3)² is −3 × −3, so it is 9.', {
         'Order of operations': ['5 + 2 × (−8) = ?', null, ['Do the times first. 2 × (−8) = −16', 'Now it is 5 + (−16).', '5 − 16 = −11']] }],
+      ['Put negatives in order', 'On a number line, numbers get smaller as you go left. So −9 is smaller than −2.', { t: 'nline', low: -20, high: 20, parts: 8, dot: -10 }, 'The further below 0, the smaller it is.', {
+        'Order numbers': ['Which list goes from smallest to biggest?', lines('−4, 6, −11, 0'), ['−11 is the furthest below 0, so it is the smallest.', 'Then −4, then 0, then 6.', 'The order is −11, −4, 0, 6']] }],
     ] },
     'y7-fdp': { title: 'Fractions, decimals and percentages', parts: [
       ['Fractions to decimals and percentages', 'Make the bottom 100. The top is then the percentage. Divide by 100 to get the decimal.', lines('3/20 = 15/100', '15/100 = 0.15 = 15%'), 'Percent means out of 100.', {
@@ -31,6 +33,12 @@
       ['Compare and order', 'Change them all to the same kind first. Decimals are easiest to compare.', lines('3/5 is 0.6', '55% is 0.55'), 'Same kind first, then compare.', {
         'Put in order': ['Which is the biggest?', lines('2/5', '0.38', '45%'), ['Change them all to decimals.', '2/5 is 0.40. Next is 0.38. 45% is 0.45.', 'The biggest is 45%']],
         'Find one in between': ['Which is between 0.3 and 0.4?', lines('1/4', '7/20', '45%'), ['1/4 is 0.25. That is too small.', '45% is 0.45. That is too big.', '7/20 is 0.35, so the one in between is 7/20']] }],
+      ['Decimals to fractions', 'Write the decimal over 100. Then divide the top and bottom by the same number until you cannot go on.', lines('0.45 = 45/100', '45/100 = 9/20'), 'Two digits after the point means hundredths.', {
+        'Decimals to fractions': ['Write 0.36 as a fraction in its simplest form', null, ['0.36 is 36/100.', '4 goes into both. 36 ÷ 4 = 9 and 100 ÷ 4 = 25', 'The answer is 9/25']] }],
+      ['Fractions and percentages of amounts', 'For a fraction, divide by the bottom and times by the top. For a percentage, change it to a decimal and multiply.', lines('3/5 of 40', '40 ÷ 5 × 3 = 24'), '“Of” means multiply.', {
+        'Fraction of an amount': ['What is 5/8 of 72?', null, ['Find 1/8 first. 72 ÷ 8 = 9', 'Then times by 5.', '9 × 5 = 45']],
+        'Percentage of an amount': ['What is 35% of 80?', null, ['10% of 80 is 8, so 30% is 24.', '5% is half of 10%, so it is 4.', '24 + 4 = 28']],
+        'One number as a percentage': ['What percentage of 60 is 21?', null, ['Write it as a fraction. 21/60', 'Divide, then times by 100.', '21 ÷ 60 = 0.35, so it is 35%']] }],
     ] },
     'y7-algebra': { title: 'Algebra basics', parts: [
       ['Write in algebra', 'We leave out the × sign: 3 × n is 3n. We write n ÷ 4 as n/4, and n × n as n².', lines('3 × n is 3n', 'n ÷ 4 is n/4', 'n × n is n²'), 'Number first, then letters.', {
@@ -72,6 +80,8 @@
       ['Which term is it?', 'Make the nth term equal to the number, and solve it. A whole number answer means it is in the sequence.', null, 'n must be a whole number.', {
         'Which term': ['The nth term is 4n + 3. Which term number is 51?', null, ['We want 4n + 3 to be 51.', '51 − 3 = 48', '48 ÷ 4 = 12, so it is term number 12.']],
         'Is it in the sequence': ['The nth term is 6n + 1. Is 75 in the sequence?', null, ['Undo the + 1. 75 − 1 = 74', '74 ÷ 6 is 12, with 2 left over.', 'n would not be a whole number, so the answer is no']] }],
+      ['Special sequences', 'Square: 1, 4, 9. Cube: 1, 8, 27. Triangular: 1, 3, 6. Powers of 2: 2, 4, 8. Fibonacci: add the two before.', lines('1, 3, 6, 10, 15', 'add 2, add 3, add 4, add 5'), 'Look at how each number is made.', {
+        'Special sequences': ['These are triangular numbers. What comes next? 3, 6, 10, 15, ?', null, ['Look at the jumps. They are 3, 4 and 5.', 'Each jump is 1 more, so the next jump is 6.', '15 + 6 = 21']] }],
     ] },
     'y7-ratio': { title: 'Ratio and proportion', parts: [
       ['Simplify and compare', 'Divide every part of a ratio by the same number. To write a part as a fraction, put it over the total.', { t: 'fraction', n: 3, d: 5, shape: 'bar' }, 'The bottom of the fraction is all the parts added up.', {
@@ -86,6 +96,8 @@
         'Direct proportion': ['y is directly proportional to x. When x = 5, y = 40. What is y when x = 9?', null, ['y ÷ x is always the same.', '40 ÷ 5 = 8, so y is 8 times x.', '8 × 9 = 72']] }],
       ['Speed', 'Speed = distance ÷ time. Distance = speed × time. Time = distance ÷ speed.', lines('100 km in 2 hours', '100 ÷ 2 = 50 km per hour'), 'Speed is how far you go in 1 hour.', {
         'Speed': ['A car goes 180 km in 3 hours. What is its speed in km per hour?', null, ['Speed = distance ÷ time.', '180 ÷ 3 = 60', 'The speed is 60 km per hour.']] }],
+      ['Maps and scale drawings', 'A scale of 1 : 50,000 means 1 cm on the map is 50,000 cm in real life. 100,000 cm is 1 km.', lines('1 : 50,000', '1 cm is 50,000 cm', '50,000 cm is 0.5 km'), 'Map to real life: multiply. Real life to map: divide.', {
+        'Maps and scale drawings': ['A map has a scale of 1 : 25,000. Two places are 8 cm apart on the map. How many km apart are they really?', null, ['Multiply by the scale. 8 × 25,000 = 200,000 cm.', '100,000 cm is 1 km.', '200,000 ÷ 100,000 = 2 km.']] }],
     ] },
     'y7-angles': { title: 'Angles and parallel lines', parts: [
       ['Angle facts', 'On a straight line: 180°. Round a point: 360°. In a triangle: 180°. Where lines cross, opposite angles are equal.', { t: 'xlines', a: 70, ask: 'opp' }, 'Line 180°. Point 360°. Triangle 180°.', {
@@ -102,6 +114,10 @@
         'Mixed parallel lines': 'Co-interior angles' }],
       ['Angles with algebra', 'Write what the angles add up to. Then solve the equation.', angles(120, 60), 'Add the x terms. Add the numbers. Then solve.', {
         'Angles with algebra': ['Angles of 2x° and (x + 30)° make a straight line. What is x?', null, ['They add up to 180°. 2x and x make 3x, so 3x + 30 is 180.', '180 − 30 = 150', '150 ÷ 3 = 50, so x is 50.']] }],
+      ['Shape facts', 'Parallelogram: 2 pairs of parallel sides. Trapezium: just 1 pair. Kite: 2 pairs of equal sides, next to each other.', { t: 'poly', name: 'kite' }, 'Diagonals join opposite corners.', {
+        'Shape properties': ['Which quadrilateral has exactly 1 pair of parallel sides?', null, ['Parallelograms, rectangles and rhombuses have 2 pairs.', 'A kite has none.', 'The shape with just 1 pair is the trapezium']] }],
+      ['Constructions', 'A bisector cuts something in half. Perpendicular means at a right angle. Keep the compass the same width.', { t: 'compass', kind: 'bisector', tilt: 0 }, 'Bisect means cut in half.', {
+        'Constructions': ['What do these compass marks make?', { t: 'compass', kind: 'angle', tilt: 0 }, ['The two blue lines make an angle.', 'The red line goes through where the marks cross. It cuts the angle in half.', 'So it is an angle bisector']] }],
     ] },
     'y7-area': { title: 'Area and perimeter', parts: [
       ['Triangles and parallelograms', 'A parallelogram is base × height. A triangle is half of that. Use the straight height, not the slope.', slant('triangle', 10, 6), 'Triangle: base × height ÷ 2.', {
@@ -115,6 +131,8 @@
         'Missing lengths': ['A triangle has an area of 36 cm² and a base of 9 cm. What is its height?', null, ['Area = base × height ÷ 2.', 'Undo the halving. 36 × 2 = 72', '72 ÷ 9 = 8 cm.']] }],
       ['Shapes with a piece cut out', 'Find the area of the whole shape. Find the area of the hole. Take it away.', null, 'Whole − hole.', {
         'Shapes with a piece cut out': ['A rectangle is 12 cm by 9 cm. A triangle with base 8 cm and height 5 cm is cut out. What area is left?', null, ['Rectangle: 12 × 9 = 108', 'Triangle: 8 × 5 ÷ 2 = 20', '108 − 20 = 88 cm².']] }],
+      ['Units of area', '1 cm is 10 mm, so 1 cm² is 10 × 10 = 100 mm². In the same way, 1 m² is 100 × 100 = 10,000 cm².', lines('1 cm² is 100 mm²', '1 m² is 10,000 cm²', '1 km² is 1,000,000 m²'), 'Use the length change twice.', {
+        'Units of area': ['3 m² = ? cm²', null, ['1 m is 100 cm.', 'So 1 m² is 100 × 100 = 10,000 cm².', '3 × 10,000 = 30,000 cm².']] }],
     ] },
     'y7-prob': { title: 'Probability', parts: [
       ['Words for chance', '0 is impossible and 1 is certain. 0.5 is an even chance. Less than 0.5 is unlikely. More than 0.5 is likely.', { t: 'nline', low: 0, high: 1, parts: 2, at: 1 }, 'Compare it with a half.', {
@@ -127,6 +145,8 @@
         'Adding to 1': ['A spinner lands on red with probability 0.35, blue 0.2, and otherwise green. What is the probability of green?', null, ['All three add up to 1.', '0.35 + 0.2 = 0.55', '1 − 0.55 = 0.45']] }],
       ['Expected results', 'To see how many times to expect something, multiply the probability by the number of tries.', null, 'It is a good guess, not a promise.', {
         'Expected results': ['The probability of winning a game is 2/5. You play 40 times. How many wins do you expect?', null, ['We want 2/5 of 40.', '1/5 of 40 is 8.', '2 × 8 = 16 wins.']] }],
+      ['Results of an experiment', 'If you cannot work out a probability, try it many times. Divide how often it happened by how many tries.', lines('times it happened ÷ tries'), 'More tries give a better estimate.', {
+        'Results of an experiment': ['A drawing pin is dropped 50 times. It lands point up 32 times. Estimate the probability of this as a decimal.', null, ['It happened 32 times out of 50.', '32 ÷ 50 is the same as 64 ÷ 100', 'So the estimate is 0.64']] }],
     ] },
     'y7-stats': { title: 'Averages and tables', parts: [
       ['Mode and range', 'The mode is the value you see most often. The range is the biggest take away the smallest.', lines('3, 5, 5, 9', 'mode 5', 'range 9 − 3 = 6'), 'The range tells you how spread out they are.', {
@@ -141,6 +161,10 @@
         'Mode from a table': ['What is the mode number of goals?', two(['Goals', 'Matches'], [0, 4], [1, 9], [2, 6], [3, 1]), ['Find the biggest number of matches. It is 9.', 'Look across at the goals for that row.', 'Take care, the answer is not 9. The mode is 1 goal.']],
         'Totals from a table': ['How many goals were scored altogether?', two(['Goals', 'Matches'], [1, 6], [2, 5], [3, 2], [4, 1]), ['Multiply across: 1 × 6 = 6, 2 × 5 = 10, 3 × 2 = 6 and 4 × 1 = 4', 'Add them up.', '6 + 10 + 6 + 4 = 26 goals.']],
         'Mean from a table': ['What is the mean number of goals?', two(['Goals', 'Matches'], [0, 2], [1, 4], [2, 3], [3, 1]), ['Goals: 0 × 2 = 0, 1 × 4 = 4, 2 × 3 = 6 and 3 × 1 = 3. The total is 13.', 'Matches: 2 + 4 + 3 + 1 = 10', '13 ÷ 10 = 1.3 goals.']] }],
+      ['Pie charts', 'A whole pie chart is 360°. Share 360° between all the people to find the angle for one person.', { t: 'piechart', title: 'Favourite sport', rows: [{ label: 'Tennis', n: 1, d: 4 }, { label: 'Football', n: 1, d: 2 }, { label: 'Cricket', n: 1, d: 4 }] }, 'One person first. Then multiply.', {
+        'Pie charts': ['30 people chose a sport. 7 chose tennis. How many degrees is the tennis slice of a pie chart?', null, ['Share the whole pie. 360 ÷ 30 = 12', 'Each person is 12°.', '7 × 12 = 84°']] }],
+      ['Outliers', 'An outlier is a value far away from all the others. It can pull the mean up or down.', lines('4, 5, 6, 5, 30', '30 is the outlier'), 'Look for the odd one out.', {
+        'Outliers': ['Which number in 23, 26, 71, 24, 22 is an outlier?', null, ['Most of the numbers are between 22 and 26.', 'One is a long way from the rest.', 'The outlier is 71']] }],
     ] },
     // ---- Year 8 ----
     'y8-primes': { title: 'Prime factors and standard form', parts: [
@@ -183,6 +207,9 @@
       ['Multiply and divide decimals', 'To multiply: forget the points, then put the places back. To divide: times both numbers by 10 or 100 first.', lines('0.4 × 0.3 = 0.12', '0.8 ÷ 0.2 = 8 ÷ 2'), 'Count the decimal places in both numbers.', {
         'Multiply decimals': ['3.4 × 0.6 = ?', null, ['Without the points: 34 × 6 = 204', 'There are 2 decimal places altogether.', '204 ÷ 100 = 2.04']],
         'Divide decimals': ['0.36 ÷ 0.04 = ?', null, ['Times both by 100, so they are whole numbers.', 'It is the same as 36 ÷ 4.', '36 ÷ 4 = 9']] }],
+      ['Round and estimate', 'The first significant figure is the first digit that is not 0. Look at the next digit. 5 or more rounds up.', lines('0.0472 to 1 significant figure is 0.05', '4,720 to 1 significant figure is 5,000'), 'Zeros at the front do not count.', {
+        'Rounding': ['Round 0.03684 to 2 significant figures', null, ['Start at the 3. The first two figures are 3 and 6.', 'The next digit is 8, so round up.', 'The answer is 0.037']],
+        'Estimate': ['Estimate 58.3 × 4.12. Round each number to 1 significant figure.', null, ['58.3 is about 60.', '4.12 is about 4.', '60 × 4 = 240']] }],
     ] },
     'y8-brackets': { title: 'Brackets and factorising', parts: [
       ['Double brackets', 'Multiply everything in the first bracket by everything in the second. That makes four terms. Then collect.', box(['x', '3'], ['x', '2'], ['x²', '3x'], ['2x', '6']), 'Four little sums, then tidy up.', {
@@ -245,8 +272,11 @@
         'Name the move': ['What moves shape A onto shape B?', { t: 'plane', shapes: [{ pts: [[1, 2], [4, 2], [1, 5]], label: 'A' }, { pts: [[1, -2], [4, -2], [1, -5]], label: 'B' }] }, ['A slide keeps it the same way up. A turn spins it.', 'Here it is flipped over, and it is the same distance below the x-axis.', 'It is a reflection in the x-axis']] }],
       ['Enlargements', 'The scale factor tells you how many times bigger every length is. The area gets bigger by the scale factor squared.', { t: 'plane', shapes: [{ pts: [[1, 1], [2, 1], [1, 2]], label: 'A' }, { pts: [[3, 3], [6, 3], [3, 6]], label: 'B' }] }, 'Lengths × k. Areas × k².', {
         'Enlargements': ['A shape has an area of 5 cm². It is enlarged by scale factor 3. What is the new area?', null, ['Every length is 3 times as long. For one side, new ÷ old gives the scale factor.', 'The area is 3 × 3 = 9 times as big.', '5 × 9 = 45 cm².']] }],
+      ['Congruent and similar shapes', 'Congruent shapes are the same size and shape. Similar shapes have every side multiplied by the same number.', lines('3, 4, 5 and 5, 3, 4 are congruent', '3, 4, 5 and 6, 8, 10 are similar'), 'Divide matching sides to find the scale factor.', {
+        'Congruent or similar': ['Triangle A has sides of 4 cm, 6 cm and 7 cm. Triangle B has sides of 8 cm, 12 cm and 14 cm. What are they?', null, ['Divide matching sides. 8 ÷ 4 = 2, 12 ÷ 6 = 2 and 14 ÷ 7 = 2', 'Every side is 2 times as long, but the size is not the same.', 'So the answer is similar but not congruent']],
+        'Similar shapes': ['Two rectangles are similar. One is 4 cm by 9 cm. The short side of the other is 12 cm. How long is its long side?', null, ['Use the two short sides. 12 ÷ 4 = 3', 'So every side is 3 times as long.', '9 × 3 = 27 cm.']] }],
     ] },
-    'y8-solids': { title: 'Prisms and cylinders', parts: [
+    'y8-solids': { title: 'Circles, prisms and cylinders', parts: [
       ['Volume of a prism', 'A prism has the same shape all the way through. Volume = area of the end × length. A cuboid is a prism.', { t: 'prism', b: 6, h: 4, l: 10 }, 'Area of the end first.', {
         'Volume of a cuboid': ['What is the volume?', { t: 'cuboid', w: 6, h: 4, d: 5 }, ['Length × width × height.', '6 × 5 = 30', '30 × 4 = 120 cm³.']],
         'Volume of a prism': ['A prism has a cross-section of 18 cm² and is 9 cm long. What is its volume?', null, ['The cross-section is the end.', 'Volume = area of the end × length. For the length, divide instead.', '18 × 9 = 162 cm³.']],
@@ -258,6 +288,13 @@
         'Surface area of a cuboid': ['What is the surface area?', { t: 'cuboid', w: 7, h: 3, d: 4 }, ['Three different faces: 7 × 3 = 21, 7 × 4 = 28 and 3 × 4 = 12', '21 + 28 + 12 = 61', 'There are 2 of each. 61 × 2 = 122 cm².']],
         'Surface area of a cylinder': ['What is the total surface area, in terms of π?', { t: 'cyl', r: 3, h: 7 }, ['Two circles: 2 × 3 × 3 = 18, so 18π.', 'Curved side: 2 × 3 × 7 = 42, so 42π.', '18 + 42 = 60, so it is 60π cm².']],
         'Work back from a cube': ['A cube has a volume of 125 cm³. What is its surface area?', null, ['Find one edge first. 5 × 5 × 5 = 125, so it is 5 cm.', 'One face: 5 × 5 = 25', 'There are 6 faces. 6 × 25 = 150 cm².']] }],
+      ['Circles', 'Area = π × radius × radius. Circumference is the distance round the edge. It is π × diameter.', { t: 'circle', give: 'radius', n: 5 }, 'Area uses the radius twice.', {
+        'Area of a circle': ['What is the area of this circle, in terms of π?', { t: 'circle', give: 'diameter', n: 12 }, ['The diameter is 12 cm, so the radius is 6 cm.', '6 × 6 = 36', 'The area is 36π cm².']],
+        'Circumference': ['What is the circumference of this circle, in terms of π?', { t: 'circle', give: 'radius', n: 7 }, ['The radius is 7 cm. The diameter is twice as long.', '2 × 7 = 14', 'The circumference is 14π cm.']] }],
+      ['Faces, edges and vertices', 'A vertex is a corner. Two or more are vertices. A prism has two matching ends. A pyramid goes up to one point.', { t: 'solids', names: ['triangular prism', 'pyramid'] }, 'Count the ends first. Then count what joins them.', {
+        'Faces, edges and vertices': ['How many edges does a hexagonal prism have?', null, ['Each end is a hexagon with 6 edges.', '6 more edges join the two ends.', '6 + 6 + 6 = 18']] }],
+      ['Units of volume', '1 cm is 10 mm, so 1 cm³ is 10 × 10 × 10 = 1,000 mm³. A litre is 1,000 cm³. 1 m³ is 1,000 litres.', lines('1 cm³ is 1,000 mm³', '1 litre is 1,000 cm³', '1 m³ is 1,000,000 cm³'), 'Use the length change three times.', {
+        'Units of volume': ['4 m³ = ? cm³', null, ['1 m is 100 cm.', 'So 1 m³ is 100 × 100 × 100 = 1,000,000 cm³.', '4 × 1,000,000 = 4,000,000 cm³.']] }],
     ] },
     'y8-pythag': { title: 'Pythagoras and two events', parts: [
       ['The longest side', 'In a right-angled triangle, a² + b² = c². c is the longest side. It is opposite the right angle.', right(3, 4, 5, [3, 4]), 'Square, add, square root.', {
@@ -330,6 +367,8 @@
         'Inequalities with negatives': ['Solve 14 − 3x < 2', null, ['Take away 14. −3x < −12', 'Divide by −3 and turn the sign round.', 'x > 4']] }],
       ['Count whole numbers', 'List the whole numbers that fit. ≤ includes the end number. < leaves it out.', lines('−2 < x ≤ 3', '−1, 0, 1, 2, 3'), 'Do not forget 0.', {
         'Count whole numbers': ['How many whole numbers fit −3 ≤ x < 4?', null, ['−3 is in. 4 is out.', 'The list is −3, −2, −1, 0, 1, 2, 3.', 'That is 7 numbers.']] }],
+      ['Error intervals', 'A rounded number could have been a little smaller or bigger. Go half a unit each way. The top end is not included.', lines('6.3 to 1 decimal place', '6.25 ≤ x < 6.35'), '≤ at the bottom. < at the top.', {
+        'Error intervals': ['A length is 4.7 m, rounded to 1 decimal place. What is the error interval?', null, ['Half of 0.1 is 0.05.', '4.7 − 0.05 = 4.65 and 4.7 + 0.05 = 4.75', 'The interval is 4.65 ≤ x < 4.75']] }],
     ] },
     'y9-graphs': { title: 'Curves and real-life graphs', parts: [
       ['Work out points on a curve', 'Put x into the equation to find y. At the y-axis, x is 0, so y is just the number at the end.', two(['x', '−1', '0', '1', '2'], ['x² + 3', '4', '3', '4', '7']), 'A negative number squared is positive.', {
@@ -356,6 +395,8 @@
         'Direct proportion': ['y is directly proportional to x². When x = 3, y = 45. What is y when x = 5?', null, ['y is k times x². With x = 3, x² is 9.', 'k is 45 ÷ 9 = 5', 'With x = 5, x² is 25. 5 × 25 = 125']] }],
       ['Inverse proportion', 'When one goes up, the other goes down. x × y is always the same.', lines('2 people: 6 days', '4 people: 3 days'), 'Multiply to find the total. Then divide.', {
         'Inverse proportion': ['6 people take 4 days to paint a hall. How many days would 8 people take?', null, ['Find the total work. 6 × 4 = 24 days for one person.', 'More people take less time, so divide.', '24 ÷ 8 = 3 days.']] }],
+      ['Simple interest', 'With simple interest you get the same amount every year. Find one year. Then multiply by the number of years.', lines('5% of £200 = £10', '3 years: 3 × £10 = £30'), 'Same amount every year.', {
+        'Simple interest': ['£600 earns 4% simple interest a year. How much interest is there after 5 years?', null, ['1% of £600 is £6, so 4% is £24.', 'That is the interest for one year.', '24 × 5 = 120, so it is £120.']] }],
     ] },
     'y9-trig': { title: 'Pythagoras and trigonometry', parts: [
       ['Pythagoras', 'a² + b² = c², where c is the longest side. Add to find the longest side. Take away to find a short one.', right(3, 4, 5, [3, 4]), 'Longest: add. Short: take away.', {
@@ -401,6 +442,8 @@
       ['Joined solids and working backwards', 'For joined solids, find each volume and add. To find a missing length, put in what you know and undo each step.', null, 'If the rule divides by 3, multiply by 3 to go back.', {
         'Joined solids': ['A cylinder has radius 3 cm and height 8 cm, with half a sphere on top. What is the volume, in terms of π?', null, ['Cylinder: 3 × 3 × 8 = 72', 'Whole sphere: 27 × 4 ÷ 3 = 36. Half of it is 18.', '72 + 18 = 90, so it is 90π cm³.']],
         'Work backwards': ['A pyramid has a square base with sides of 6 cm and a volume of 96 cm³. What is its height?', null, ['Undo the third. 96 × 3 = 288', 'The base area is 6 × 6 = 36', '288 ÷ 36 = 8 cm.']] }],
+      ['Density', 'Density tells you how heavy each cm³ is. Density = mass ÷ volume. So mass = density × volume.', lines('density = mass ÷ volume', 'mass = density × volume', 'volume = mass ÷ density'), 'g/cm³ means grams for each cm³.', {
+        'Density': ['A block has a mass of 270 g and a volume of 60 cm³. What is its density?', null, ['Density is mass ÷ volume.', 'So divide 270 by 60.', '270 ÷ 60 = 4.5 g/cm³.']] }],
     ] },
     'y9-stats': { title: 'Statistics and probability', parts: [
       ['Grouped tables', 'The modal class is the group with the most people. The median group holds the middle person. For the mean, use the middle of each group.', two(['Minutes', 'People'], ['0 to 10', '4'], ['10 to 20', '9'], ['20 to 30', '7']), 'Middle of 10 to 20 is 15.', {
@@ -419,6 +462,8 @@
         'Not putting it back': ['A bag has 4 red and 3 blue balls. One is taken and kept, and another is taken. What is the probability of two reds?', tree(['4/7', '3/7'], ['3/6', '3/6'], ['4/6', '2/6'], ['red', 'blue']), ['First red: 4/7.', 'Now 3 reds are left out of 6 balls: 3/6.', '4 × 3 = 12 and 7 × 6 = 42', '12/42 in its simplest form is 2/7']] }],
       ['At least one', 'At least one is the opposite of none. Find the chance of none. Take it away from 1.', lines('at least one = 1 − none'), '1 − none.', {
         'At least one': ['The chance of missing the bus is 0.2 on Monday and 0.4 on Tuesday. What is the chance of catching it at least once?', null, ['The opposite is missing it on both days.', '0.2 × 0.4 = 0.08', '1 − 0.08 = 0.92']] }],
+      ['Scatter graphs', 'If the points go up from left to right, that is positive correlation. If they go down, it is negative.', { t: 'scatter', x: 'Hours of practice', y: 'Score', pts: [[0.5, 14], [1.4, 27], [2.3, 26], [3.6, 43], [4.5, 42], [5.4, 58], [6.5, 57], [7.3, 70], [8.4, 71], [9.2, 86]] }, 'A line of best fit goes through the middle of the points.', {
+        'Scatter graphs': ['Use the line of best fit. What is the value on the y-axis when x is 5?', { t: 'scatter', x: 'Hours of practice', y: 'Score', pts: [[0.5, 14], [1.4, 27], [2.3, 26], [3.6, 43], [4.5, 42], [5.4, 58], [6.5, 57], [7.3, 70], [8.4, 71], [9.2, 86]], line: [8, 10] }, ['Find 5 along the bottom.', 'Go up to the red line. Then go across to the left.', 'It is level with 50, so the answer is 50']] }],
     ] },
   });
 }

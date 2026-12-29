@@ -51,6 +51,7 @@ const holds = (e) => { const [l, r] = e.split(' = '); return near(ev(l), ev(r));
 const familyOf = (trio) => { const [a, b, n] = sorted(nums(trio)); if (a * b !== n) throw new Error('not a family'); return [`${a} × ${b} = ${n}`, `${b} × ${a} = ${n}`, `${n} ÷ ${a} = ${b}`, `${n} ÷ ${b} = ${a}`]; };
 
 module.exports = [
+  ...require('./solve-more.js')({ N, sum, sorted, near, nums }),
   // ---- Year 4: three factors, dividing and split shapes ----
   [/^True or false\? (.+)$/, (m) => (holds(m[1]) ? 'true' : 'false')],
   [/^(\(.+|\d+ × \(.+) = (.*\?.*)$/, (m) => { if (m[2] === '?') return ev(m[1]); for (let n = 0; n < 100; n++) if (near(ev(m[1]), ev(m[2].replace('?', n)))) return n; }],

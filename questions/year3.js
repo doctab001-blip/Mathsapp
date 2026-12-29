@@ -1,6 +1,6 @@
 // Year 3, ages 7 to 8
 {
-  const { tap, num, sum, sequence, compare, biggest, romanQ, roman, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, clock, digital, chart, rect, ell, money, timeWords, count3D } = Maths.make;
+  const { tap, num, sum, sequence, compare, biggest, romanQ, roman, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, clock, digital, chart, rect, ell, money, timeWords, count3D, comma, WHO } = Maths.make;
   const blocks = (r) => { const n = r.int(111, 599); return num('What number is this?', n, { visual: { t: 'blocks', n }, hint: ['A big square is 100. A stick is 10.', 'Count hundreds, then tens, then ones.'], explain: `${Math.floor(n / 100)} hundreds, ${Math.floor(n / 10) % 10} tens and ${n % 10} ones make ${n}.` }); };
   const more = (r) => { const s = r.pick([10, 100]), n = r.int(112, 889), up = r.flip(); return num(`What is ${s} ${up ? 'more' : 'less'} than ${n}?`, up ? n + s : n - s, { hint: `Change the ${s === 10 ? 'tens' : 'hundreds'}.`, explain: `${n} ${up ? '+' : '−'} ${s} = ${up ? n + s : n - s}` }); };
   const gap = (r) => { const h = r.int(2, 9) * 100, t = r.int(1, 9) * 10, o = r.int(1, 9), i = r.int(0, 2), p = [h, t, o]; return num(`${p.map((x, k) => (k === i ? '?' : x)).join(' + ')} = ${h + t + o}`, p[i], { hint: ['Split the number into hundreds, tens and ones.', 'Which part is missing?'], explain: `${h} + ${t} + ${o} = ${h + t + o}` }); };
@@ -47,6 +47,16 @@
 
   const guess = (r) => { const low = r.pick([0, 100, 200, 500]), k = r.that(1, 9, (n) => n !== 5) * 10, a = low + k; return tap(r, 'About what number is the arrow pointing to?', a, [low + (k + 50) % 100 || low + 50, low + 100 - k, low + (k + 30) % 100 || low + 30, low + (k + 70) % 100 || low + 70].filter((x) => Math.abs(x - a) >= 20), { visual: { t: 'nline', low, high: low + 100, parts: 1, at: k / 100 }, hint: [`Halfway is ${low + 50}.`, 'Is the arrow before or after halfway?'], explain: `The arrow is close to ${a}.` }, 3); };
 
+  // Length, mass and capacity
+  const readScale = (r) => { const v = r.int(2, 19) * 50; return r.flip() ? num('How heavy is it?', v, { visual: { t: 'dial', max: 1000, v }, unit: 'g', hint: ['Read the number just before the hand.', 'Half way between two numbers is 50 more.'], explain: `The hand is at ${v} g.` }) : num('How much water is in the jug?', v, { visual: { t: 'jug', max: 1000, step: 100, v }, unit: 'ml', hint: ['Each line is 100 ml.', 'Half way between two lines is 50 ml more.'], explain: `The water is at ${v} ml.` }); };
+  const SMALLER = [['cm', 'mm', 10], ['m', 'cm', 100], ['kg', 'g', 1000], ['litres', 'ml', 1000], ['km', 'm', 1000]];
+  const swapUnits = (r) => { const [a, b, f] = r.pick(SMALLER), n = r.int(2, 9), k = r.int(0, 2), x = f === 10 ? r.int(1, 9) : f === 100 ? r.int(11, 95) : r.int(1, 9) * 100, one = a.replace('litres', 'litre'); return k === 0 ? num(`${n} ${a} = ? ${b}`, n * f, { hint: `1 ${one} is ${comma(f)} ${b}.`, explain: `${n} × ${comma(f)} = ${comma(n * f)}` }) : k === 1 ? num(`${comma(n * f)} ${b} = ? ${a}`, n, { hint: `${comma(f)} ${b} is 1 ${one}.`, explain: `${comma(n * f)} ÷ ${comma(f)} = ${n}` }) : num(`${n} ${a} ${x} ${b} = ? ${b}`, n * f + x, { hint: [`1 ${one} is ${comma(f)} ${b}.`, `Then add the ${x} ${b}.`], explain: `${comma(n * f)} + ${x} = ${comma(n * f + x)}` }); };
+  const compareUnits = (r) => { const [a, b, f] = r.pick(SMALLER.filter((u) => u[0] !== 'litres')), n = r.int(1, 9), y = n * f + r.pick([0, 1, -1, 2, -2, 4, -4]) * (f / 10), L = n * f, flip = r.flip(), big = `${n} ${a}`, small = `${comma(y)} ${b}`, sign = (p, q) => (p > q ? '>' : p < q ? '<' : '='); return { prompt: `Which sign goes in the gap? ${flip ? small : big} ? ${flip ? big : small}`, answer: flip ? sign(y, L) : sign(L, y), options: ['<', '=', '>'], hint: ['Change them to the same unit first.', `1 ${a} is ${comma(f)} ${b}.`], explain: `${big} is ${comma(L)} ${b}, and that is ${L > y ? 'more than' : L < y ? 'less than' : 'the same as'} ${small}.` }; };
+  const measureStory = (r) => { const w = r.pick(WHO), k = r.int(0, 2), a = r.int(7, 19) * 50, b = r.int(2, 6) * 50; return k === 0 ? num(`A jug holds ${a} ml of water. ${w} pours out ${b} ml. How much is left?`, a - b, { unit: 'ml', hint: 'Pours out means take away.', explain: `${a} − ${b} = ${a - b} ml` }) : k === 1 ? num(`A bag of rice weighs ${a} g. A bag of beans weighs ${b} g. How much do they weigh altogether?`, a + b, { unit: 'g', hint: 'Altogether means add.', explain: `${a} + ${b} = ${comma(a + b)} g` }) : (() => { const m = r.int(1, 3), c = r.int(3, 9) * 10; return num(`A rope is ${m} m long. ${w} cuts off ${c} cm. How many cm are left?`, m * 100 - c, { unit: 'cm', hint: [`${m} m is ${m * 100} cm.`, `Then take away ${c}.`], explain: `${m * 100} − ${c} = ${m * 100 - c} cm` }); })(); };
+  // Horizontal and vertical lines
+  const LEVEL = { 'a table top': 'horizontal', 'a flagpole': 'vertical', 'a shelf': 'horizontal', 'the side of a door': 'vertical', 'the top of still water': 'horizontal', 'a string with a weight hanging on it': 'vertical', 'a floor': 'horizontal', 'a tall lamp post': 'vertical' };
+  const flatOrUp = (r) => { const about = { horizontal: 'It goes straight across, like the horizon.', vertical: 'It goes straight up and down.', neither: 'It slopes.' }; if (r.flip()) { const s = r.pick(Object.keys(LEVEL)); return tap(r, `Which word describes ${s}?`, LEVEL[s], ['horizontal', 'vertical'], { hint: 'Horizontal is flat, like the horizon. Vertical is straight up.', explain: about[LEVEL[s]] }); } const tilt = r.pick([0, 90, r.pick([20, 35, 50, 65, 115, 130, 145, 160])]), s = tilt === 0 ? 'horizontal' : tilt === 90 ? 'vertical' : 'neither'; return tap(r, 'Which word describes this line?', s, ['horizontal', 'vertical', 'neither'], { visual: { t: 'lines', kind: 'one', tilt }, hint: 'Horizontal is flat, like the horizon. Vertical is straight up.', explain: about[s] }); };
+
   Maths.addYear(3, '7 to 8', [
     { id: 'y3-place', name: 'Place value', sub: 'Numbers to 1,000', levels: [
       { 'Read the blocks': blocks, '10 or 100 more and less': more, 'Count in 50s and 100s': (r) => sequence(50 * r.int(0, 10), r.pick([50, 100])) },
@@ -68,10 +78,10 @@
       { 'Name the fraction': (r) => { const d = r.pick([3, 4, 5]); return blue(r, r.int(1, d - 1), d); }, 'Fraction of a number': (r) => fractionOf(r, 1, r.pick([2, 3, 4, 5, 8, 10]), r.int(2, 8)) },
       { 'Add and subtract': like, 'Equal fractions': (r) => equal(r, ...r.pick([[1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [3, 4]]), r.int(2, 4)), 'Compare fractions': versus },
       { 'Fraction of a number': (r) => { const d = r.pick([3, 4, 5, 6, 8]); return fractionOf(r, r.int(2, d - 1), d, r.int(3, 8)); }, 'Make a whole': toOne, Tenths: tenths, 'Equal fractions': (r) => equal(r, ...r.pick([[2, 3], [3, 4], [2, 5], [3, 5]]), r.int(2, 5)) }] },
-    { id: 'y3-perim', name: 'Perimeter', sub: 'All the way round', levels: [
-      { Rectangles: (r) => rect(r, r.int(4, 12), r.int(2, 8), 'perimeter') },
-      { Triangles: tri, 'Equal sides': regular, Rectangles: (r) => rect(r, r.int(11, 25), r.int(6, 14), 'perimeter') },
-      { 'Missing sides': missingSide, 'L shapes': (r) => ell(r, 'perimeter', true, 11) }] },
+    { id: 'y3-perim', name: 'Perimeter and measures', sub: 'Length, mass, capacity', levels: [
+      { 'Read a scale': readScale, 'Change units': swapUnits, Rectangles: (r) => rect(r, r.int(4, 12), r.int(2, 8), 'perimeter') },
+      { 'Change units': swapUnits, 'Compare measures': compareUnits, Triangles: tri, 'Equal sides': regular, Rectangles: (r) => rect(r, r.int(11, 25), r.int(6, 14), 'perimeter') },
+      { 'Measuring stories': measureStory, 'Compare measures': compareUnits, 'Missing sides': missingSide, 'L shapes': (r) => ell(r, 'perimeter', true, 11) }] },
     { id: 'y3-time', name: 'Time', sub: '12 and 24-hour clocks', levels: [
       { 'Read a clock': (r) => clock(r, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), 'Days in a month': days },
       { '24-hour clock': to24, 'Roman numeral clocks': romanClock, 'Time facts': fact },
@@ -81,8 +91,8 @@
       { 'Find the change': change([100, 200]), 'Add pounds and pence': addPounds },
       { 'Two-step stories': several, 'Find the change': change([500, 1000]) }] },
     { id: 'y3-angles', name: 'Angles, lines and solids', sub: 'Turns, lines, 3D shapes', levels: [
-      { 'Compare with a right angle': corner, 'Quarter turns': turn(false), 'Solid shapes': (r) => count3D(r) },
-      { 'Parallel and perpendicular': lines, 'Right angles in turns': inTurn, 'Quarter turns': turn(false) },
+      { 'Horizontal and vertical': flatOrUp, 'Compare with a right angle': corner, 'Quarter turns': turn(false), 'Solid shapes': (r) => count3D(r) },
+      { 'Horizontal and vertical': flatOrUp, 'Parallel and perpendicular': lines, 'Right angles in turns': inTurn, 'Quarter turns': turn(false) },
       { 'Turns on a clock': clockTurn, 'Quarter turns': turn(true), 'Right angles in turns': inTurn, 'Solid shapes': (r) => count3D(r, ['cuboid', 'pyramid', 'triangular prism']) }] },
     { id: 'y3-data', name: 'Bar charts and tables', sub: 'Read and compare', levels: [
       { 'Read a bar chart': (r) => chart(r, 'bars', 'read', r.pick([1, 2]), 9), 'Read a table': (r) => chart(r, 'table', 'most', 1, 40) },

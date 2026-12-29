@@ -38,6 +38,8 @@
         'Two-step stories': ['Fox has 2,640 beads and finds 1,320 more. Then Fox gives away 750. How many are left?', null, ['Finds more: 2,640 + 1,320 = 3,960', 'Gives away: 3,960 − 750 = 3,210', 'There are 3,210 left.']] }],
       ['Missing numbers', 'Add and subtract undo each other. If something has been taken away, add it back.', lines('? − 300 = 500', '500 + 300 = 800'), 'If the gap comes after the minus sign, take away to find it.', {
         'Missing numbers': ['5,400 − ? = 3,150', null, ['Something was taken from 5,400 to leave 3,150.', 'The gap between them is 5,400 − 3,150.', '5,400 − 3,150 = 2,250', 'Check: 5,400 − 2,250 = 3,150']] }],
+      ['Estimate', 'An estimate is a good guess. Round each number first. Then the sum is easy to do in your head.', lines('498 + 203', '500 + 200 = 700'), 'Use an estimate to check your answer.', {
+        'Estimate': ['Estimate 6,120 − 2,890. Round each number to the nearest 1,000.', null, ['6,120 is close to 6,000.', '2,890 is close to 3,000.', '6,000 − 3,000 = 3,000']] }],
     ] },
     'y4-tables': { title: 'Times tables and factors', parts: [
       ['Learn and use the tables', 'Use a fact you know to reach one you do not. 9 lots is 10 lots take away 1 lot.', lines('10 × 7 = 70', '9 × 7 = 63'), 'You can swap the numbers: 7 × 8 = 8 × 7', {
@@ -104,6 +106,8 @@
       ['Add, subtract and money', 'Line up the points, so tenths sit under tenths. Then add or take away as usual.', lines('£3.40 + £1.25 = £4.65'), 'Keep the points in line.', {
         'Pounds and pence': ['£4.75 + £2.50 = ?', null, ['Pounds: 4 + 2 = 6', 'Pence: 75 + 50 = 125. That is £1.25.', '£6 + £1.25 = £7.25']],
         'Missing numbers': ['4.7 + ? = 6.2', jump(4.7, [0.3, 1.2]), ['Count up from 4.7 to 6.2.', '4.7 + 0.3 = 5. Then 5 + 1.2 = 6.2', '0.3 + 1.2 = 1.5, so the missing number is 1.5.']] }],
+      ['Change units', 'To change a big unit into a small one, multiply. You need more of the small ones.', lines('1 km is 1,000 m', '1 m is 100 cm', '1 cm is 10 mm'), 'Big to small means multiply.', {
+        'Change units': ['2.4 km = ? m', null, ['1 km is 1,000 m.', 'Times by 1,000. The digits move 3 places.', '2.4 × 1,000 = 2,400 m.']] }],
     ] },
     'y4-area': { title: 'Area and perimeter', parts: [
       ['Area is the space inside', 'Area is how many squares cover a shape. For a rectangle, multiply: rows × squares in each row.', { t: 'grid', w: 5, h: 3, cw: 0, ch: 0 }, 'Length × width = area.', {
@@ -141,8 +145,10 @@
         'Translations': ['Point A moves 3 left and 4 up. Where is it now?', point(1, 7, 2), ['A starts at (7, 2).', '3 left: 7 − 3 = 4', '4 up: 2 + 4 = 6', 'Now it is at (4, 6)']] }],
       ['Finish a shape', 'Corners of a rectangle line up. Two of them share the same first number. Two share the same second number.', points(1, [1, 2], [5, 2], [5, 6]), 'Line up with the two corners next to it.', {
         'Finish the shape': ['A, B and C are corners of a rectangle. Where is the last corner?', points(1, [2, 1], [7, 1], [7, 4]), ['The last corner is above A, so it is 2 along.', 'It is level with C, so it is 4 up.', 'It is at (2, 4)']] }],
+      ['Mirror a point', 'The dashed line is a mirror. The point lands on the other side, just as far from the line.', { t: 'coords', quad: 1, pts: [[3, 5, 'A']], mirror: 4 }, 'Same distance, other side.', {
+        'Mirror line': ['Point A is reflected in the dashed line. Where does it land?', { t: 'coords', quad: 1, pts: [[2, 6, 'A']], mirror: 4 }, ['A is 2 squares from the dashed line.', 'Go 2 squares past the line. That is 6 along.', 'It stays just as high, so it lands at (6, 6)']] }],
     ] },
-    'y4-sym': { title: 'Line graphs and timetables', parts: [
+    'y4-sym': { title: 'Charts, graphs and timetables', parts: [
       ['Read a line graph', 'Find the time along the bottom. Go up to the dot. Then go across to read the number.', temps([4, 6, 7, 9, 8, 5], 1, 10), 'Up to the dot, then across.', {
         'Read a line graph': ['What was the temperature at 11 am?', temps([3, 5, 8, 6, 7, 4], 1, 10), ['Find 11 am along the bottom.', 'Go up to the dot.', 'Go across. It is at 8, so it was 8°C.']],
         'Highest point': ['When was it hottest?', temps([2, 5, 6, 9, 7, 4], 1, 10), ['Hottest means the highest dot.', 'Find the highest dot. Go straight down to the time.', 'It was hottest at 12 noon']] }],
@@ -151,6 +157,11 @@
       ['Read a timetable', 'Each row is a stop. Each column is one bus. Find where the row and the column meet.', BUSES, 'Stop first, then across to the bus.', {
         'Read a timetable': ['When does Bus 2 get to Mill Bridge?', BUSES, ['Find the row for Mill Bridge.', 'Go across to the column for Bus 2.', 'It gets there at 10:08']],
         'Journey times': ['How many minutes does Bus 1 take from Hill Road to Station?', BUSES, ['Read both times for Bus 1. They are 09:10 and 09:45.', 'Count on from 09:10 to 09:45.', '45 − 10 = 35 minutes.']] }],
+      ['Bar charts', 'Go to the top of the bar. Then read across to the numbers. Between two lines, work out the half way number.', { t: 'bars', title: 'Favourite fruit', rows: [{ label: 'Apple', v: 35 }, { label: 'Pear', v: 20 }, { label: 'Plum', v: 45 }, { label: 'Grape', v: 15 }], step: 10, max: 50 }, 'Read the numbers on the side first.', {
+        'Read a bar chart': ['How many for Pear?', { t: 'bars', title: 'Favourite fruit', rows: [{ label: 'Apple', v: 35 }, { label: 'Pear', v: 20 }, { label: 'Plum', v: 45 }, { label: 'Grape', v: 15 }], step: 10, max: 50 }, ['Find Pear along the bottom.', 'Go to the top of its bar. Then read across.', 'It is level with 20, so the answer is 20']],
+        'Compare bars': ['How many more for Apple than Grape?', { t: 'bars', title: 'Favourite fruit', rows: [{ label: 'Apple', v: 35 }, { label: 'Pear', v: 20 }, { label: 'Plum', v: 45 }, { label: 'Grape', v: 15 }], step: 10, max: 50 }, ['Apple is half way between 30 and 40, so it is 35.', 'Grape is half way between 10 and 20, so it is 15.', '35 − 15 = 20']] }],
+      ['12 and 24-hour clocks', 'After 12 noon, the 24-hour clock keeps counting. 1 pm is 13:00. 2 pm is 14:00. Morning hours stay the same.', lines('3:20 pm is 15:20', '3:20 am is 03:20'), 'For pm times, add 12 to the hour.', {
+        '24-hour clock': ['What is 19:45 on a 12-hour clock?', null, ['19 is more than 12, so it is pm.', '19 − 12 = 7', 'The time is 7:45 pm']] }],
     ] },
     // ---- Year 5 ----
     'y5-place': { title: 'Numbers to a million', parts: [
@@ -178,6 +189,8 @@
         'Two-step stories': ['Fox has 15,400 beads and finds 12,250 more. Then Fox gives away 8,500. How many are left?', null, ['15,400 + 12,250 = 27,650', '27,650 − 8,500 = 19,150', 'There are 19,150 left.']] }],
       ['Missing numbers', 'Work backwards. Undo an add with a subtract. Undo a subtract with an add.', lines('? − 2,000 = 6,500', '6,500 + 2,000 = 8,500'), 'If the gap comes after the minus sign, subtract.', {
         'Missing numbers': ['? + 14,250 = 40,000', null, ['Something and 14,250 make 40,000.', 'Undo the add with a subtract.', '40,000 − 14,250 = 25,750']] }],
+      ['Estimate', 'Round each number first, then add or take away. If your real answer is far from the estimate, check it again.', lines('48,950 + 21,200', '49,000 + 21,000 = 70,000'), 'Round first. Then work it out.', {
+        'Estimate': ['Estimate 71,840 − 28,310. Round each number to the nearest 10,000.', null, ['71,840 is close to 70,000.', '28,310 is close to 30,000.', '70,000 − 30,000 = 40,000']] }],
     ] },
     'y5-special': { title: 'Factors, primes, squares and cubes', parts: [
       ['Factors and multiples', 'Factors divide exactly into a number. Multiples are its times table. 3 is a factor of 12, and 24 is a multiple of 12.', { t: 'array', rows: 3, cols: 4 }, 'Factors are few. Multiples go on for ever.', {
@@ -201,6 +214,8 @@
       ['Short division', 'Divide each digit from the left. Carry what is left over to the next digit.', bus(945, 7), 'Check by multiplying back.', {
         'Short division': ['1,944 ÷ 8 = ?', bus(1944, 8), ['8 into 19 goes 2, with 3 left. Carry the 3.', '8 into 34 goes 4, with 2 left. Carry the 2.', '8 into 24 goes 3.', 'The answer is 243.']],
         'Missing numbers': ['? × 6 = 1,350', null, ['Work backwards. Divide undoes times.', '1,350 ÷ 6. 6 into 13 goes 2, with 1 left. 6 into 15 goes 2, with 3 left. 6 into 30 goes 5.', 'The missing number is 225.']] }],
+      ['Remainder stories', 'What is left over can change the answer. Do the extra children need a bus? Is the last box full?', lines('50 ÷ 8 = 6 with 2 left over'), 'Read the question again before you answer.', {
+        'Remainder stories': ['206 children go by minibus. Each minibus holds 8. How many minibuses are needed?', null, ['8 × 25 = 200', '206 ÷ 8 is 25 with 6 left over.', 'The 6 children need a minibus too, so 25 + 1 = 26']] }],
     ] },
     'y5-frac': { title: 'Fractions', parts: [
       ['Mixed numbers', '9/4 means 9 quarters. 4 quarters make a whole, so 9/4 is 2 1/4.', { t: 'pies', n: 9, d: 4 }, 'Divide the top by the bottom. What is left stays as a fraction.', {
@@ -238,6 +253,8 @@
       ['Percentage of an amount', '50% is a half. 25% is a quarter. 10% is a tenth. Build the others from these.', lines('10% of 80 = 8', '20% of 80 = 16', '5% of 80 = 4'), 'Find 10% first. Divide by 10.', {
         'Percentage of an amount': ['What is 20% of 60?', null, ['Find 10% first. 60 ÷ 10 = 6', '20% is two lots of 10%.', '2 × 6 = 12']],
         'Money off': ['A coat costs £80. It has 25% off. What is the new price?', null, ['25% is a quarter. 80 ÷ 4 = 20', '£20 comes off the price.', '80 − 20 = 60, so it costs £60.']] }],
+      ['Decimals as fractions', 'Look at the place of the last digit. Tenths go over 10, hundredths over 100 and thousandths over 1,000.', lines('0.7 = 7/10', '0.71 = 71/100', '0.713 = 713/1000'), 'Count the digits after the point.', {
+        'Decimals as fractions': ['Write 0.39 as a fraction', null, ['There are 2 digits after the point.', 'The last digit is in the hundredths.', '39 hundredths is 39/100']] }],
     ] },
     'y5-area': { title: 'Area, perimeter and volume', parts: [
       ['Area and perimeter', 'Area is the space inside: length × width. Perimeter is the distance round the edge: add all the sides.', { t: 'rect', w: 9, h: 5 }, 'Area is in cm². Perimeter is in cm.', {
@@ -252,6 +269,8 @@
       ['Change units', 'To a smaller unit, multiply. To a bigger unit, divide.', lines('1 km = 1,000 m', '1 m = 100 cm', '1 kg = 1,000 g', '1 l = 1,000 ml'), 'Kilo means a thousand.', {
         'Change units': ['2.4 km = ? m', null, ['1 km is 1,000 m.', 'Metres are smaller, so multiply.', '2.4 × 1,000 = 2,400']],
         'Metric and imperial': ['1 inch is about 2.5 cm. About how many cm are 6 inches?', null, ['Inches, pounds, pints and miles are older units.', '1 inch is about 2.5 cm, so we want 6 lots.', '6 × 2.5 = 15 cm.']] }],
+      ['Units of time', '1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours. 1 week is 7 days. 1 year is 12 months.', lines('1 hour is 60 minutes', '1 day is 24 hours'), 'Time does not go up in 100s.', {
+        'Units of time': ['3 hours 15 minutes = ? minutes', null, ['1 hour is 60 minutes.', '3 × 60 = 180', '180 + 15 = 195 minutes.']] }],
     ] },
     'y5-angles': { title: 'Angles, polygons and nets', parts: [
       ['Name and measure angles', 'Acute is less than 90°. A right angle is 90°. Obtuse is between 90° and 180°. Reflex is more than 180°.', { t: 'angle', deg: 230, tilt: 0 }, 'Say what kind it is before you measure it.', {
@@ -320,6 +339,8 @@
         'Fraction remainders': ['Write 89 ÷ 12 as a mixed number', null, ['7 × 12 = 84', '89 − 84 = 5 is left over.', 'Put the 5 over 12. It is 7 5/12']],
         'Decimal remainders': ['Write 123 ÷ 4 as a decimal', null, ['30 × 4 = 120, so it is 30 with 3 left.', '3 ÷ 4 is three quarters, or 0.75.', 'The answer is 30.75.']],
         'Remainder stories': ['230 people go by coach. Each coach holds 52. How many coaches are needed?', null, ['4 × 52 = 208. That is not enough seats.', '230 − 208 = 22 people still need a seat.', 'They need one more coach. 4 + 1 = 5 coaches.']] }],
+      ['Estimate', 'Round both numbers to the nearest 10. Multiply the first digits. Then put the zeros back.', lines('49 × 21', '50 × 20 = 1,000'), 'Do this to check a long multiplication.', {
+        'Estimate': ['Estimate 62 × 38. Round each number to the nearest 10.', null, ['62 is close to 60. 38 is close to 40.', '6 × 4 = 24. There are 2 zeros to put back.', '60 × 40 = 2,400']] }],
     ] },
     'y6-frac': { title: 'Fractions', parts: [
       ['Simplest form', 'Divide the top and the bottom by the same number. Stop when nothing else goes into both.', { t: 'same', n: 2, d: 3, k: 4 }, 'Use the biggest number that goes into both.', {
@@ -331,6 +352,11 @@
       ['Multiply and divide', 'To multiply, times the tops and times the bottoms. To divide by a whole number, times the bottom by it.', lines('1/2 × 1/3 = 1/6', '1/2 ÷ 3 = 1/6'), 'Top × top. Bottom × bottom.', {
         'Multiply fractions': ['3/4 × 2/5 = ?', null, ['Tops: 3 × 2 = 6', 'Bottoms: 4 × 5 = 20', '6/20 can be simpler. Divide both by 2.', 'The answer is 3/10']],
         'Divide by a whole number': ['1/5 ÷ 3 = ?', null, ['Share 1 fifth between 3.', 'The pieces get smaller, so times the bottom. 5 × 3 = 15', 'The answer is 1/15']] }],
+      ['Common factors and multiples', 'A common factor divides into both numbers. A common multiple is in both times tables.', lines('factors of 12: 1, 2, 3, 4, 6, 12', 'multiples of 12: 12, 24, 36'), 'Factors are small. Multiples are big.', {
+        'Common factors': ['What is the highest common factor of 18 and 30?', null, ['Factors of 18 are 1, 2, 3, 6, 9 and 18.', 'Try the biggest first. 18 and 9 do not divide into 30.', '30 ÷ 6 = 5, so the highest common factor is 6']],
+        'Common multiples': ['What is the lowest common multiple of 6 and 8?', null, ['Count up in 8s. You get 8, 16, 24 and 32.', 'Stop at the first one in the 6 times table.', '6 × 4 = 24, so it is 24']] }],
+      ['Compare fractions', 'Give both fractions the same bottom number. Then compare the tops.', { t: 'same', n: 2, d: 3, k: 4 }, 'Same bottom first. Then look at the tops.', {
+        'Compare fractions': ['Which sign goes in the gap? 3/4 ? 5/6', null, ['Both 4 and 6 go into 12.', '3/4 = 9/12 and 5/6 = 10/12', '9 is smaller than 10, so the sign is <']] }],
     ] },
     'y6-dec': { title: 'Decimals and percentages', parts: [
       ['Fractions and decimals', 'A fraction is a division. 3/4 means 3 ÷ 4 = 0.75. To find a fraction of an amount, ÷ by the bottom and × by the top.', lines('1/5 = 0.2', '1/4 = 0.25', '1/8 = 0.125'), 'Top ÷ bottom gives the decimal.', {
@@ -345,6 +371,8 @@
         'Divide decimals': ['7.2 ÷ 5 = ?', bus('7.20', 5), ['5 into 7 goes 1, with 2 left.', 'Carry the 2 past the point. 5 into 22 goes 4, with 2 left.', 'Add a 0. 5 into 20 goes 4.', 'The answer is 1.44.']] }],
       ['Change units', 'To a smaller unit, multiply. To a bigger unit, divide. Use 10, 100 or 1,000.', lines('1 cm = 10 mm', '1 m = 100 cm', '1 km = 1,000 m', '1 kg = 1,000 g'), 'Will there be more of them, or fewer?', {
         'Change units': ['356 cm = ? m', null, ['1 m is 100 cm.', 'Metres are bigger, so divide.', '356 ÷ 100 = 3.56']] }],
+      ['Round decimals', '1 decimal place means 1 digit after the point. Look at the next digit. 5 or more rounds up.', lines('4.273 to 1 decimal place is 4.3', '4.273 to 2 decimal places is 4.27'), 'Look one digit further than you keep.', {
+        'Round decimals': ['Round 7.386 to 2 decimal places', null, ['Keep 2 digits after the point. That is 7.38.', 'The next digit is 6, so round up.', '7.386 rounds to 7.39']] }],
     ] },
     'y6-algebra': { title: 'Algebra', parts: [
       ['Letters for numbers', 'A letter stands for a number. 3n means 3 times n. If n is 5, then 3n is 15.', lines('n = 5', '3n + 2 = 17'), 'A number next to a letter means times.', {
@@ -384,6 +412,9 @@
         'Volume of a box': ['What is the volume?', { t: 'cuboid', w: 8, h: 3, d: 5 }, ['Length × width: 8 × 5 = 40', 'Times the height: 40 × 3 = 120', 'The volume is 120 cm³.']] }],
       ['Work backwards', 'If you know the area or the volume, divide to find the missing length. For a triangle, double the area first.', lines('box: volume ÷ length ÷ width', 'triangle: 2 × area ÷ base'), 'Divide undoes times.', {
         'Missing lengths': ['A triangle has an area of 30 cm². Its base is 12 cm. What is its height?', null, ['Double the area. 30 × 2 = 60', 'That is base × height.', '60 ÷ 12 = 5 cm.']] }],
+      ['Nets and solid shapes', 'A net is a solid shape opened out flat. Faces are flat, edges are where two faces meet, and corners are the points.', { t: 'net', name: 'cube' }, 'The shapes in the net are the faces.', {
+        'Nets': ['Which solid does this net fold into?', { t: 'net', name: 'triangular prism' }, ['Look at the shapes. There are 2 triangles and 3 rectangles.', 'The 2 triangles are the ends. The rectangles join them.', 'It is a triangular prism']],
+        'Solid shapes': ['How many edges does this cuboid have?', { t: 'shape', name: 'cuboid' }, ['There are 4 edges round the top and 4 round the bottom.', '4 more edges join the top to the bottom.', '4 + 4 + 4 = 12']] }],
     ] },
     'y6-circle': { title: 'Circles and angles', parts: [
       ['Parts of a circle', 'The radius goes from the middle to the edge. The diameter goes right across the middle. The circumference is all the way round.', { t: 'circle', give: 'radius', n: 4 }, 'Diameter = 2 × radius.', {

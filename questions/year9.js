@@ -137,6 +137,23 @@
   const treeQ = (keep) => (r) => { const red = r.int(2, 6), blue = r.int(2, 6), n = red + blue, m = keep ? n : n - 1, kind = r.int(0, 1), rr = red * (keep ? red : red - 1), bb = blue * (keep ? blue : blue - 1), k = kind ? n * m - rr - bb : rr, ans = simple(k, n * m), visual = { t: 'tree', a: [`${red}/${n}`, `${blue}/${n}`], b: [`${keep ? red : red - 1}/${m}`, `${blue}/${m}`], b2: [`${red}/${m}`, `${keep ? blue : blue - 1}/${m}`], names: ['red', 'blue'] }; return tap(r, `A bag has ${red} red and ${blue} blue balls. One is taken${keep ? ', put back,' : ' and kept,'} and another is taken. What is the probability of ${kind ? 'one of each colour' : 'two reds'}?`, ans, [simple(n * m - k, n * m), simple(k + 1, n * m), simple(kind ? red * blue : red * red, n * n), simple(k + 2, n * m), simple(kind ? red * blue : rr + 3, n * m), simple(red, n)].filter((s) => s.includes('/')), { visual, hint: kind ? ['Multiply along the red, blue branches.', 'Do the same for blue, red. Then add.'] : 'Multiply along the branches.', explain: `${kind ? `${red}/${n} × ${blue}/${m} + ${blue}/${n} × ${red}/${m}` : `${red}/${n} × ${keep ? red : red - 1}/${m}`} = ${k}/${n * m}${ans === `${k}/${n * m}` ? '' : `, which is ${ans}`}.` }); };
   const atLeast = (r) => { const p = r.int(1, 9) / 10, q = r.int(1, 9) / 10, ans = +(1 - p * q).toFixed(2); return N(`The chance of missing the bus is ${tidy(p)} on Monday and ${tidy(q)} on Tuesday. What is the chance of catching it at least once?`, ans, [`First find the chance of missing it both days: ${tidy(p)} × ${tidy(q)}.`, 'Then take that from 1.'], `${tidy(p)} × ${tidy(q)} = ${tidy(p * q)}. Then 1 − ${tidy(p * q)} = ${tidy(ans)}.`); };
 
+  // Error intervals, simple interest, density and scatter graphs
+  const interval = (r) => { const [u, words, n, thing] = r.pick([[0.1, '1 decimal place', r.int(21, 98) / 10, ['length', 'm']], [0.01, '2 decimal places', r.int(121, 987) / 100, ['time', 'seconds']], [1, 'the nearest whole number', r.int(12, 98), ['mass', 'kg']], [10, 'the nearest 10', r.int(4, 48) * 10, ['length', 'cm']]]), f = (k) => tidy(n + k * u), way = (a, b, s = '≤', t = '<') => `${f(a)} ${s} x ${t} ${f(b)}`; return tap(r, `A ${thing[0]} is ${tidy(n)} ${thing[1]}, rounded to ${words}. What is the error interval?`, way(-0.5, 0.5), [way(-0.5, 0.5, '<', '≤'), way(0, 0.5), way(-1, 1), way(-0.5, 0)], { hint: [`Half of ${tidy(u)} is ${tidy(u / 2)}.`, 'Go that far below and above.'], explain: `${f(-0.5)} rounds up to ${tidy(n)}, but ${f(0.5)} rounds up to the next one. So it is ${way(-0.5, 0.5)}.` }); };
+  const plainInterest = (r) => { const n = r.pick([100, 200, 300, 400, 500, 600, 800, 1200, 1500, 2000, 2500]), p = r.int(2, 9), y = r.int(2, 6), one = (n * p) / 100; return N(`£${comma(n)} earns ${p}% simple interest a year. How much interest is there after ${y} years?`, one * y, [`Find ${p}% of £${comma(n)}.`, 'Simple interest is the same amount each year.'], `${one} × ${y} = ${comma(one * y)}`, { pre: '£' }); };
+  const density = (r) => { const d = r.pick([2, 3, 4, 5, 6, 8, 9, 2.5, 7.5, 0.5, 1.5]), v = r.int(3, 40) * 2, m = d * v, k = r.int(0, 2); return k === 0 ? N(`A block has a mass of ${tidy(m)} g and a volume of ${v} cm³. What is its density?`, d, ['Density = mass ÷ volume.', `${tidy(m)} ÷ ${v}`], `${tidy(m)} ÷ ${v} = ${tidy(d)} g/cm³`, { unit: 'g/cm³' }) : k === 1 ? N(`A block has a density of ${tidy(d)} g/cm³ and a volume of ${v} cm³. What is its mass?`, m, ['Mass = density × volume.', `${tidy(d)} × ${v}`], `${tidy(d)} × ${v} = ${tidy(m)} g`, { unit: 'g' }) : N(`A block has a mass of ${tidy(m)} g and a density of ${tidy(d)} g/cm³. What is its volume?`, v, ['Volume = mass ÷ density.', `${tidy(m)} ÷ ${tidy(d)}`], `${tidy(m)} ÷ ${tidy(d)} = ${v} cm³`, { unit: 'cm³' }); };
+  const LINKS = { up: ['positive correlation', 'As one goes up, the other goes up too.'], down: ['negative correlation', 'As one goes up, the other goes down.'], none: ['no correlation', 'The points are spread out with no pattern.'] };
+  const AXES = { up: [['Hours of practice', 'Score'], ['Temperature (°C)', 'Ice creams sold']], down: [['Age of a car (years)', 'Price (£100s)'], ['Hours of TV', 'Score']], none: [['Shoe size', 'Score'], ['House number', 'Age']] };
+  const scatter = (r) => {
+    const read = r.flip(), kind = r.pick(read ? ['up', 'down'] : ['up', 'down', 'none']), [x, y] = r.pick(AXES[kind]), m = r.pick([5, 6, 8]) * (kind === 'down' ? -1 : 1), c = m > 0 ? r.pick([10, 20]) : r.pick([80, 90]);
+    const pts = Array.from({ length: 10 }, (_, i) => { const p = i + (r.int(1, 9) / 10); return [+p.toFixed(1), kind === 'none' ? r.int(2, 18) * 5 : Math.max(3, Math.min(97, c + m * p + r.int(-9, 9)))].map((n) => +n.toFixed(1)); });
+    const mean = (i) => pts.reduce((s, p) => s + p[i], 0) / pts.length, [a, b] = [mean(0), mean(1)], part = (i, j, u, v) => pts.reduce((s, p) => s + (p[i] - u) * (p[j] - v), 0), link = part(0, 1, a, b) / Math.sqrt(part(0, 0, a, a) * part(1, 1, b, b));
+    const side = (i) => pts.slice(i, i + 5).reduce((s, p) => s + p[1], 0) / 5;
+  if (kind === 'none' ? Math.abs(link) > 0.2 || Math.abs(side(0) - side(5)) > 10 : Math.abs(link) < 0.85) return null;
+    if (!read) return tap(r, 'What does this scatter graph show?', LINKS[kind][0], Object.values(LINKS).map((l) => l[0]), { visual: { t: 'scatter', x, y, pts }, hint: ['Go from left to right.', 'Do the points go up, go down, or neither?'], explain: `${LINKS[kind][1]} That is ${LINKS[kind][0]}.` });
+    const at = r.that(2, 9, (n) => (c + m * n) % 10 === 0); if ((c + m * at) % 10) return null;
+    return N(`Use the line of best fit. What is the value on the y-axis when x is ${at}?`, c + m * at, [`Go up from ${at} to the line.`, 'Then go across to the left.'], `At ${at} the line is at ${c + m * at}.`, { visual: { t: 'scatter', x, y, pts, line: [m, c] } });
+  };
+
   Maths.addYear(9, '13 to 14', [
     { id: 'y9-surds', name: 'Surds and standard form', sub: 'Exact answers', questionCount: { easy: 15, medium: 15, hard: 18 }, levels: [
       { 'Multiply roots': timesSurd, 'Divide roots': divideSurd, 'Simplify roots': simplifySurd, 'Write in standard form': toSF },
@@ -152,15 +169,15 @@
       { 'Scale both equations': scale(true), Substitution: substitute, 'Word problems': shop, 'Scale one equation': scale(false) }] },
     { id: 'y9-formulae', name: 'Formulae and inequalities', sub: 'Rearrange and solve', questionCount: { easy: 15, medium: 15, hard: 18 }, levels: [
       { 'Use a formula': useForm, 'Read a number line': readLine, 'Solve inequalities': solveIneq(false) },
-      { 'Rearrange a formula': rearrange(FORMS), 'Solve inequalities': solveIneq(false), 'Count whole numbers': countWhole },
-      { 'Rearrange with powers and roots': rearrange(HARD), 'Inequalities with negatives': solveIneq(true), 'Count whole numbers': countWhole, 'Rearrange a formula': rearrange(FORMS) }] },
+      { 'Error intervals': interval, 'Rearrange a formula': rearrange(FORMS), 'Solve inequalities': solveIneq(false), 'Count whole numbers': countWhole },
+      { 'Error intervals': interval, 'Rearrange with powers and roots': rearrange(HARD), 'Inequalities with negatives': solveIneq(true), 'Count whole numbers': countWhole, 'Rearrange a formula': rearrange(FORMS) }] },
     { id: 'y9-graphs', name: 'Curves and real-life graphs', sub: 'Quadratics and journeys', questionCount: { easy: 15, medium: 15, hard: 15 }, levels: [
       { 'Where it crosses the x-axis': rootsG, 'Read a journey': trip('read'), 'Where it crosses the y-axis': yInt },
       { 'Lowest point': turning, 'Work out y': valueQ, 'Speed from a graph': trip('speed'), 'Shapes of graphs': shapeOf },
       { 'Match curve and equation': matchCurve, 'Shapes of graphs': shapeOf, 'Speed from a graph': trip('speed'), 'Work out y': valueQ }] },
     { id: 'y9-percent', name: 'Interest and proportion', sub: 'Compound, reverse, inverse', questionCount: { easy: 15, medium: 15, hard: 16 }, levels: [
-      { 'Compound interest': compound, 'Direct proportion': direct },
-      { 'Reverse percentages': reverse, 'Losing value': decay, 'Inverse proportion': inverse, 'Compound interest': compound },
+      { 'Simple interest': plainInterest, 'Compound interest': compound, 'Direct proportion': direct },
+      { 'Simple interest': plainInterest, 'Reverse percentages': reverse, 'Losing value': decay, 'Inverse proportion': inverse, 'Compound interest': compound },
       { 'Reverse percentages': reverse, 'Repeated change multipliers': multi, 'Inverse proportion': inverse, 'Direct proportion': direct, 'Losing value': decay }] },
     { id: 'y9-trig', name: 'Pythagoras and trigonometry', sub: 'SOH CAH TOA', questionCount: { easy: 15, medium: 18, hard: 20 }, levels: [
       { 'Find the longest side': pyth(true), 'Name the sides': nameSide, 'Find a short side': pyth(false) },
@@ -171,12 +188,12 @@
       { 'One inside angle': insideOne, 'How many sides': sides, 'Centre and edge angles': circleT(['centre', 'edge']), 'Angles from the same points': circleT(['same']) },
       { 'Missing inside angle': missingAng, 'How many sides': sides, 'Corners on a circle': circleT(['cyclic']), Tangents: circleT(['tangent']), 'Centre and edge angles': circleT(['centre', 'edge']) }] },
     { id: 'y9-solids', name: 'Spheres, cones, pyramids', sub: 'Volume and surface area', questionCount: { easy: 15, medium: 16, hard: 20 }, levels: [
-      { 'Volume of a cylinder': cyl, 'Volume of a cone': cone, 'Volume of a pyramid': pyr },
-      { 'Volume of a sphere': ballV, 'Surface area of a sphere': ballS, 'Volume of a cone': cone, 'Volume of a pyramid': pyr },
+      { Density: density, 'Volume of a cylinder': cyl, 'Volume of a cone': cone, 'Volume of a pyramid': pyr },
+      { Density: density, 'Volume of a sphere': ballV, 'Surface area of a sphere': ballS, 'Volume of a cone': cone, 'Volume of a pyramid': pyr },
       { 'Surface area of a cone': coneS, 'Joined solids': joined, 'Work backwards': back, 'Volume of a sphere': ballV }] },
     { id: 'y9-stats', name: 'Statistics and probability', sub: 'Curves, Venns and trees', questionCount: { easy: 15, medium: 18, hard: 20 }, levels: [
-      { 'Modal class': grouped('mode'), 'Venn diagrams': venn, 'Read a cumulative graph': cumul('read') },
-      { 'Mean from groups': grouped('mean'), 'Median from a curve': cumul('median'), 'Tree diagrams': treeQ(true), 'Venn diagrams': venn },
+      { 'Scatter graphs': scatter, 'Modal class': grouped('mode'), 'Venn diagrams': venn, 'Read a cumulative graph': cumul('read') },
+      { 'Scatter graphs': scatter, 'Mean from groups': grouped('mean'), 'Median from a curve': cumul('median'), 'Tree diagrams': treeQ(true), 'Venn diagrams': venn },
       { 'Interquartile range': cumul('iqr'), 'Not putting it back': treeQ(false), 'Fill a Venn diagram': vennFill, 'At least one': atLeast, 'Median group': grouped('median') }] },
   ]);
 }

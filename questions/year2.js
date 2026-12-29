@@ -1,6 +1,6 @@
 // Year 2, ages 6 to 7
 {
-  const { tap, num, sum, sequence, compare, biggest, story, twoStep, table, fractionOf, blue, equal, clock, timeWords, chart, count3D } = Maths.make;
+  const { tap, num, sum, sequence, compare, biggest, story, twoStep, table, fractionOf, blue, equal, clock, timeWords, chart, count3D, arrange } = Maths.make;
   const blocks = (a, b) => (r) => { const n = r.int(a, b), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10; return num('What number is this?', n, { visual: { t: 'blocks', n }, hint: [h ? 'The big square is 100. Each stick is 10.' : 'Each stick is 10.', 'Count the tens, then the ones.'], explain: `${h ? `${h} hundred, ` : ''}${t} tens and ${o} ones make ${n}.`, wrong: [h * 100 + o * 10 + t, n + 10, n - 10] }); };
   const tensIn = (r) => { const n = r.int(21, 99), t = Math.floor(n / 10), o = n % 10, w = r.pick(['tens', 'ones']); return t === o ? null : num(`How many ${w} are in ${n}?`, w === 'tens' ? t : o, { hint: 'The first digit is the tens. The second is the ones.', explain: `${n} is ${t} tens and ${o} ones.`, wrong: [w === 'tens' ? o : t, n] }); };
   const made = (r) => { const t = r.int(2, 9), o = r.int(1, 9), extra = r.flip() ? 10 : 0; return t === o ? null : num(`Which number has ${t} tens and ${o + extra} ones?`, t * 10 + o + extra, { hint: extra ? [`${t} tens is ${t * 10}.`, `Then add ${o + extra}.`] : `${t} tens is ${t * 10}.`, explain: `${t * 10} + ${o + extra} = ${t * 10 + o + extra}`, wrong: [o * 10 + t, t * 10 + o] }); };
@@ -44,11 +44,20 @@
 
   const howMany = (r) => { const [a, b, c] = r.some(['pentagon', 'triangle', 'square', 'hexagon', 'octagon'], 3), n = [r.int(2, 5), r.int(1, 4), r.int(1, 4)]; return num(`How many ${a}s?`, n[0], { visual: { t: 'mix', items: r.shuffle([a, b, c].flatMap((s, i) => Array(n[i]).fill(s))) }, hint: `Count the sides to find each ${a}.`, explain: `There are ${n[0]} ${a}s.` }); };
 
+  // More of the Year 2 curriculum: ordering, number lines, turns, and the same amount in other coins
+  const inOrder = (r) => arrange(r, r.some(Array.from({ length: 79 }, (_, i) => i + 21), 3));
+  const lineTo = (r) => { const all = r.flip(), low = all ? 0 : r.int(1, 8) * 10, k = r.int(1, 9), s = all ? 10 : 1, n = low + k * s; return num('What number is the arrow pointing to?', n, { visual: { t: 'nline', low, high: low + 10 * s, parts: 10, at: k }, hint: ['There are 10 jumps from one end to the other.', `Each jump is ${s}.`], explain: `${k} ${k === 1 ? 'jump' : 'jumps'} of ${s} from ${low} is ${n}.`, wrong: [n + s, n - s] }); };
+  const WAYS = ['up', 'right', 'down', 'left'];
+  const turn = (r) => { const d = r.int(0, 3), k = r.int(1, 3), cw = r.flip(), to = (d + (cw ? k : 4 - k)) % 4, name = [0, 'quarter', 'half', 'three-quarter'][k]; return tap(r, `The arrow makes a ${name} turn ${cw ? 'clockwise' : 'anticlockwise'}. Which way does it point now?`, 'arrow:' + WAYS[to], WAYS.filter((_, i) => i !== to).map((x) => 'arrow:' + x), { visual: { t: 'arrow', dir: WAYS[d] }, pictures: true, hint: [`A ${name} turn is ${k} ${k === 1 ? 'right angle' : 'right angles'}.`, cw ? 'Clockwise is the way clock hands go.' : 'Anticlockwise is the opposite way to clock hands.'], explain: `It turns ${k} ${k === 1 ? 'right angle' : 'right angles'} and ends up pointing ${WAYS[to]}.` }); };
+  const PURSES = (() => { const out = [], add = (v, from) => { if (v.length > 1) out.push(v); if (v.length < 4) [50, 20, 10, 5, 2].filter((x) => x <= from).forEach((x) => add([...v, x], x)); }; add([], 50); return out; })();
+  const total = (v) => v.reduce((a, b) => a + b, 0), purseText = (v) => v.map((x) => x + 'p').join(' + ');
+  const sameMoney = (r) => { const a = r.pick(PURSES), t = total(a), same = PURSES.filter((v) => total(v) === t && String(v) !== String(a)), near = PURSES.filter((v) => total(v) !== t && Math.abs(total(v) - t) <= 10); if (!same.length || t > 80) return null; const b = r.pick(same); return tap(r, 'Which coins make the same amount?', purseText(b), near.length ? r.some(near, 6).filter((v, i, all) => all.findIndex((w) => total(w) === total(v)) === i).map(purseText) : [], { visual: { t: 'coins', v: a }, hint: ['Count the money in the picture first.', 'Then add up each choice.'], explain: `${a.join(' + ')} = ${t} and ${b.join(' + ')} = ${t}.` }); };
+
   Maths.addYear(2, '6 to 7', [
     { id: 'y2-place', name: 'Place value', sub: 'Hundreds, tens and ones', levels: [
-      { 'Read the blocks': blocks(21, 79), 'Tens and ones': tensIn, 'Count in 2s, 5s and 10s': (r) => { const s = r.pick([2, 5, 10]); return sequence(s * r.int(0, 8), s); } },
-      { 'Split a number': part(21, 99), '10 more and 10 less': tenMore, 'Compare numbers': (r) => compare(r.int(21, 99), r.int(21, 99)), 'Count in 3s': (r) => sequence(3 * r.int(0, 8), 3) },
-      { 'Read the blocks': blocks(101, 199), 'Build a number': made, 'Split a number': part(41, 199), 'Count back': (r) => sequence(r.int(52, 99), -r.pick([10, 5, 3])) }] },
+      { 'Number line': lineTo, 'Read the blocks': blocks(21, 79), 'Tens and ones': tensIn, 'Count in 2s, 5s and 10s': (r) => { const s = r.pick([2, 5, 10]); return sequence(s * r.int(0, 8), s); } },
+      { 'Order numbers': inOrder, 'Split a number': part(21, 99), '10 more and 10 less': tenMore, 'Compare numbers': (r) => compare(r.int(21, 99), r.int(21, 99)), 'Count in 3s': (r) => sequence(3 * r.int(0, 8), 3) },
+      { 'Order numbers': inOrder, 'Number line': lineTo, 'Read the blocks': blocks(101, 199), 'Build a number': made, 'Split a number': part(41, 199), 'Count back': (r) => sequence(r.int(52, 99), -r.pick([10, 5, 3])) }] },
     { id: 'y2-addsub', name: 'Add and take away', sub: 'Two-digit numbers', levels: [
       { 'Add ones or tens': ones },
       { 'Two-digit sums': twos, 'Number stories': (r) => { const op = r.pick(['+', '−']); return story(r, op, op === '+' ? r.int(23, 58) : r.int(43, 90), r.int(12, 35)); } },
@@ -71,12 +80,12 @@
       { 'Minutes later and earlier': later([5, 10, 15, 20, 30]) }] },
     { id: 'y2-money', name: 'Money and change', sub: 'Pounds and pence', levels: [
       { 'Add coins': purse([1, 2, 5, 10, 20], 2, 4, 60) },
-      { 'Add coins': purse([5, 10, 20, 50], 3, 5, 150), 'Find the change': change([20, 50]), 'Add pounds': pounds },
-      { 'Find the change': change([100]), 'Add prices': both }] },
+      { 'Same amount': sameMoney, 'Add coins': purse([5, 10, 20, 50], 3, 5, 150), 'Find the change': change([20, 50]), 'Add pounds': pounds },
+      { 'Same amount': sameMoney, 'Find the change': change([100]), 'Add prices': both }] },
     { id: 'y2-shape', name: 'Shapes and symmetry', sub: 'Sides, faces and folds', levels: [
       { 'Sides and corners': sides, 'Sort shapes': howMany },
-      { 'Faces, edges and corners': (r) => count3D(r), Symmetry: fold },
-      { 'Shape riddles': riddle, 'Faces, edges and corners': (r) => count3D(r, ['cube', 'cuboid', 'pyramid', 'triangular prism']), Symmetry: fold }] },
+      { Turns: turn, 'Faces, edges and corners': (r) => count3D(r), Symmetry: fold },
+      { Turns: turn, 'Shape riddles': riddle, 'Faces, edges and corners': (r) => count3D(r, ['cube', 'cuboid', 'pyramid', 'triangular prism']), Symmetry: fold }] },
     { id: 'y2-measure', name: 'Units and measuring', sub: 'cm, m, g, kg, ml, l', levels: [
       { 'Choose the unit': unit, 'Use a ruler': ruler },
       { 'Read a jug': jug(100), 'Read a thermometer': thermo(1), 'Compare measures': units },

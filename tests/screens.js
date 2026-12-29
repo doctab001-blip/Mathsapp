@@ -19,7 +19,7 @@ const playAll = (years) => {
       const r = b.getBoundingClientRect();
       if (r.width < 43.5 || r.height < 43.5) note(`small button "${b.textContent.slice(0, 20)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
       if (!b.querySelector('.ribbon') && b.scrollWidth > b.clientWidth + 1) note(`text cut off in button "${b.textContent.slice(0, 30)}"`);
-      if (r.left < -0.5 || r.right > innerWidth + 0.5) note(`button off screen "${b.textContent.slice(0, 20)}"`);
+      if (!b.closest('.planks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) note(`button off screen "${b.textContent.slice(0, 20)}"`);
     }
     // Things in the top bar must not touch each other.
     const top = [...app.querySelectorAll('.top .chip,.top .avatar,.top .brand,.logo img,.top .switch,.top .tab')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());

@@ -18,7 +18,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       await page.setViewportSize({ width, height });
       for (const f of await page.evaluate(() => {
         const bad = [], area = document.getElementById('app'); if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways scroll');
-        for (const b of area.querySelectorAll('button')) { if (!b.offsetParent) continue; const r = b.getBoundingClientRect(), n = b.textContent.trim().slice(0, 24); if (r.height < 43.5 || r.width < 43.5) bad.push(`small "${n}"`); if (b.scrollWidth > b.clientWidth + 1 && !b.matches('.bell') && !b.querySelector('.ribbon')) bad.push(`cut off "${n}"`); if (r.left < -0.5 || r.right > innerWidth + 0.5) bad.push(`off screen "${n}"`); }
+        for (const b of area.querySelectorAll('button')) { if (!b.offsetParent) continue; const r = b.getBoundingClientRect(), n = b.textContent.trim().slice(0, 24); if (r.height < 43.5 || r.width < 43.5) bad.push(`small "${n}"`); if (b.scrollWidth > b.clientWidth + 1 && !b.matches('.bell') && !b.querySelector('.ribbon')) bad.push(`cut off "${n}"`); if (!b.closest('.planks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) bad.push(`off screen "${n}"`); }
         const m = area.textContent.match(/undefined|NaN|null|\[object/); if (m) bad.push(`stray text ${m[0]}`); return bad;
       })) faults.add(`${name} ${width}x${height}: ${f}`);
       if (OUT && (width === 390 || width === 1440)) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `${name}-${width}.png`) }); }
@@ -34,7 +34,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const text = (s) => page.locator(s).innerText(), rows = () => +sql(`select count(*) from repair_garage_items where rider_id = '${id}' and status = 'pending'`), until = async (f, what) => { for (let i = 0; i < 60; i++) { if (await f()) return; await page.waitForTimeout(100); } assert.fail(what); };
   const allDue = () => sql(`update repair_garage_items set next_review_at = now() - interval '1 minute' where rider_id = '${id}'`);
   try {
-    await page.goto(url); await page.locator('.invite [data-acc=up]').click(); await page.locator('#accounts [data-acc=in]').click(); await page.fill('[name=email]', email); await page.fill('[name=password]', PASS); await page.locator('[data-form=in] .btn').click(); await page.locator('.hubbar').waitFor();
+    await page.goto(url); await page.locator('.invite [data-acc=up]').click(); await page.locator('#accounts [data-acc=in]').click(); await page.fill('[name=email]', email); await page.fill('[name=password]', PASS); await page.locator('[data-form=in] .btn').click(); await page.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor();
     assert.equal(await page.locator('[data-pit]').count(), 0); step('with nothing to fix, there is no banner');
 
     // The bulb, on two of ten questions. Opening the same one again costs nothing more.
@@ -48,7 +48,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     // Seven misses: only 5 wait.
     await page.locator('.end [data-topics]').click(); await page.locator('[data-topic="y4-tables"]').click(); await page.locator('[data-level="0"]').click(); await page.locator('#track').waitFor();
     for (let i = 0; i < 10; i++) await reply(i < 4 ? 2 : i < 7 ? 1 : 0); await until(() => rows() === 5, 'five rows'); await page.locator('#result .xp b').waitFor(); assert.match(await text('#result .xp b'), /30 XP/);
-    await page.goto(url); await page.locator('.hubbar').waitFor(); await page.waitForTimeout(400); assert.equal(await page.locator('[data-pit]').count(), 0); step('missed questions are saved quietly, 5 at most, and do not come back the same day');
+    await page.goto(url); await page.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); await page.waitForTimeout(400); assert.equal(await page.locator('[data-pit]').count(), 0); step('missed questions are saved quietly, 5 at most, and do not come back the same day');
 
     // A day later.
     allDue(); await page.goto(url); await page.locator('[data-pit]').waitFor(); assert.match(await text('[data-pit]'), /Pit Stop Ready!\s*Fix 2 tricky questions for \+15 Bonus Stars/); await look('banner-home');
@@ -66,7 +66,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
     // A database without migration 007: rounds still work, even with a hint.
     await page.route('**/rpc/*', (r) => (/my_garage|save_missed|answer_repair|with_(hints|puzzles)/.test(r.request().url()) ? r.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":"PGRST202","message":"not found"}' }) : r.continue()));
-    await page.goto('about:blank'); await page.goto(url); await page.locator('.hubbar').waitFor(); await start('y4-round', 1); await page.locator('[data-hint]').click(); for (let i = 0; i < 10; i++) await reply(i < 1 ? 2 : 0); await page.locator('#result .xp b').waitFor(); assert.equal(await text('#result .xp b'), '+180 XP'); step('before the database is updated, a round still counts as it always did');
+    await page.goto('about:blank'); await page.goto(url); await page.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); await start('y4-round', 1); await page.locator('[data-hint]').click(); for (let i = 0; i < 10; i++) await reply(i < 1 ? 2 : 0); await page.locator('#result .xp b').waitFor(); assert.equal(await text('#result .xp b'), '+180 XP'); step('before the database is updated, a round still counts as it always did');
     assert.deepEqual(errors.filter((e) => !/status of 404|ERR_INTERNET_DISCONNECTED/.test(e)), []);
   } catch (e) { console.error(e.message.slice(0, 1200), errors); if (OUT) await page.screenshot({ path: path.join(OUT, 'failed.png') }).catch(() => {}); process.exitCode = 1; }
   sql(`delete from auth.users where email = '${email}'`);

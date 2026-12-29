@@ -54,18 +54,13 @@
   const busy = async (el, job) => { if (el?.disabled) return; if (el) el.disabled = true; if (box.open) $('.oops', box).textContent = ''; try { return await job(); } catch (e) { oops(e); return false; } finally { if (el) el.disabled = false; } };
 
   // ---- Is a grown-up there? ----
-  // Settings that belong to the parent ask for a PIN or the password first, then stay open for five minutes.
-  // The PIN is optional and works on this device only. The two actions in STRICT always want the password.
-  const LOCKED = ['unlock', 'progress', 'add', 'edit', 'signout', 'pushon', 'pushoff'], STRICT = ['password', 'goodbye'];
-  let openUntil = 0, strictUntil = 0, afterGate = null, strict = false;
-  const locked = () => !!user && Date.now() > openUntil, unlock = (full) => { openUntil = Date.now() + 300000; if (full) strictUntil = openUntil; };
-  const scramble = async (pin) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${user.id}:${pin}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const myPin = () => { const p = read(PIN); return p?.user === user?.id ? p : null; };
-  const pinBox = (required) => `<input class="pin" name="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" ${required ? 'required' : ''}>`;
-  const gate = (then, full = false) => { afterGate = then; strict = full; if (myPin() && !full) open('Is a grown-up here?', `<form data-form="pin"><label>Your 4-number PIN${pinBox(true)}</label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="gatepass">Use the password instead</button></div>`); else gatePass(); };
-  const gatePass = () => open('Is a grown-up here?', `<p>Please type the password for ${esc(user.email)}.</p><form data-form="gate"><label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-    ${strict ? '' : `<label>Choose a 4-number PIN (optional)${pinBox()}<small>Next time, the PIN opens this part on this device. Keep it secret from children.</small></label>`}<button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="forgot">Forgot password?</button></div>`);
-  const passed = (full) => { unlock(full); const then = afterGate; afterGate = null; box.close(); return then?.(); };
+  // The settings open at once for a signed-in parent. Only what can't be undone asks for the password: changing it, deleting the account and removing a child.
+  // One right password covers the next five minutes.
+  const STRICT = ['password', 'goodbye'];
+  let sureUntil = 0, afterGate = null;
+  const unsure = () => !!user && Date.now() > sureUntil, sure = () => { sureUntil = Date.now() + 300000; };
+  const gate = (then) => { afterGate = then; open('Is a grown-up here?', `<p>Please type the password for ${esc(user.email)}.</p><form data-form="gate"><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn teal">Continue</button></form><div class="row small"><button class="link" data-acc="forgot">Forgot password?</button></div>`); };
+  const passed = () => { sure(); const then = afterGate; afterGate = null; box.close(); return then?.(); };
   const newPassword = () => open('Change your password', '<form data-form="password"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label><button class="btn teal">Save</button></form>');
 
   // ---- Signing in ----
@@ -283,19 +278,14 @@
 
   const hour = (h) => `${String(h).padStart(2, '0')}:00`;
   // The part of "For grown-ups" that belongs to the account.
-  let shown = false;
   const pic = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, SIGN = {
     kids: pic('<circle cx="7.500" cy="8" r="3.700" fill="#4A90E2"/><circle cx="17" cy="9" r="3.200" fill="#F26B5B"/><path d="M1 20c0-9 13-9 13 0Z" fill="#4A90E2"/><path d="M12.500 20c.500-7.500 10.500-7.500 10.500 0Z" fill="#F26B5B"/>'),
-    lock: pic('<path d="M7.500 11V7.500a4.500 4.500 0 0 1 9 0V11" fill="none" stroke="#6B7C8F" stroke-width="2.600"/><path d="M4.500 10.500h15v11h-15Z" fill="#FFC53D" stroke="#E9A400" stroke-width="1.500" stroke-linejoin="round"/><circle cx="12" cy="16" r="1.900" fill="#7A5200"/>'),
     me: pic('<circle cx="12" cy="7.500" r="4.500" fill="#2FA79C"/><path d="M3 21.500c0-11 18-11 18 0Z" fill="#2FA79C"/>') };
   const card = (sign, title, body) => `<section class="gcard"><h3>${sign}${title}</h3>${body}</section>`;
   const settings = async () => {
     const el = $('#grownaccount'); if (!on || !el) return;
     if (pending()) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>Nearly done. Tap the link we sent to ${esc(pending().email)}.</p><div class="row"><button class="btn teal" data-acc="pending">Show me</button><button class="btn quiet" data-acc="in">Sign in</button></div>`); return; }
     if (!user) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>An account saves progress on every device. It also adds ${hasBoard() ? 'a leaderboard and ' : ''}reminders. ${signUpFirst ? 'You need one to play.' : 'The game works without one.'}</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`); return; }
-    // Once the settings are open they stay open until the parent closes them.
-    if (locked() && !shown) { el.innerHTML = card(SIGN.lock, 'Parent settings', '<p>Children, reminders and your account. Locked, so only a grown-up can change them.</p><div class="row"><button class="btn teal" data-acc="unlock">Open settings</button><button class="btn quiet" data-acc="progress">See progress</button></div>'); return; }
-    shown = true;
     if (!account) { el.innerHTML = card(SIGN.me, 'Your account', '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'); return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> <small>${more}</small></span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
@@ -316,26 +306,31 @@
 
   // For the address #/parent-progress, which can open before we know who is signed in. False if nobody is.
   let wantProgress = false;
-  const openProgress = () => { if (!user) { wantProgress = !!read(CACHE); return wantProgress; } wantProgress = false; if (locked()) gate(act.progress); else act.progress(); return true; };
+  const openProgress = () => { if (!user) { wantProgress = !!read(CACHE); return wantProgress; } wantProgress = false; act.progress(); return true; };
+
+  const removeKid = async (id) => {
+    try { await cloud.removeKid(id); } catch (e) { if (!box.open) kidForm(kids.find((k) => k.id === id)); throw e; }
+    Progress.forget(id); PitStop.forget(id); Outbox.forget(id); Trainer.forget(id); SatsPrep.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
+    if (kid?.id === id) await choose(kids[0]);
+  };
 
   // ---- Buttons and forms ----
   const act = {
     progress: () => { grown().close(); hooks.progress(); },
     close: () => { wanted = null; box.close(); }, up: () => { grown().close(); signIn('up'); }, in: () => { grown().close(); signIn('in'); }, privacy: () => document.getElementById('privacy').showModal(),
-    unlock: () => { const done = settings(); document.getElementById('grownbody').scrollTop = 0; document.getElementById('growntitle').focus({ preventScroll: true }); return done; }, password: () => { grown().close(); newPassword(); },
+    password: () => { grown().close(); newPassword(); },
     pending: () => { grown().close(); showPending(); }, playnow: () => { box.close(); resume(); },
     async tapped() { if (!secret) { email = pending().email; return signIn('in'); } try { await tryPending(); } catch (e) { if (!/invalid login/i.test(e.message)) throw e; email = pending().email; signIn('in'); throw e; } },
     async resend() { await cloud.resendLink(pending().email); $('#sent', box).textContent = 'Sent. It can take a minute to arrive.'; },
-    gatepass: gatePass, async forgot() { if (!user) return forgot(); email = user.email; await cloud.sendCode(email); resetForm(); },
+    async forgot() { if (!user) return forgot(); email = user.email; await cloud.sendCode(email); resetForm(); },
     // The first child may have been added in another tab or on another device.
-    async addFirst() { kids = await cloud.kids(); remember(); if (kids.length) { await choose(kids[0]); return resume(); } if (locked()) gate(() => kidForm()); else kidForm(); },
+    async addFirst() { kids = await cloud.kids(); remember(); if (kids.length) { await choose(kids[0]); return resume(); } kidForm(); },
     async bring(d) { const k = kids.find((x) => x.id === d.id); await moveGuest(k); box.close(); await choose(k); },
     who: switcher, add: () => { grown().close(); kidForm(); }, edit: (d) => { grown().close(); kidForm(kids.find((k) => k.id === d.id)); }, kid: (d) => { box.close(); return choose(kids.find((k) => k.id === d.id)); },
     async rename() { const k = kids.find((x) => x.id === $('form', box).dataset.id); k.board_name = await cloud.newBoardName(k.id); remember(); $('#boardname').textContent = k.board_name; },
     async remove(d, b) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, remove this child and all their stars'; return; }
-      const id = $('form', box).dataset.id; await cloud.removeKid(id); Progress.forget(id); PitStop.forget(id); Outbox.forget(id); Trainer.forget(id); SatsPrep.forget(id); write(OUTBOX, read(OUTBOX, []).filter((r) => r.kid !== id)); kids = kids.filter((k) => k.id !== id); box.close();
-      if (kid?.id === id) await choose(kids[0]);
+      const id = $('form', box).dataset.id; if (unsure()) return gate(() => removeKid(id)); await removeKid(id);
     },
     bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
     lbyear: () => tab({ all: false }), lball: () => tab({ all: true }), lbweek: () => tab({ week: true }), lbever: () => tab({ week: false }), lbagain: () => loadBoard(),
@@ -344,14 +339,7 @@
   };
   const tab = (change) => { Object.assign(board, change); const key = document.activeElement?.dataset?.acc; hooks.render(); $(`[data-acc="${key}"]`)?.focus(); };
   const forms = {
-    async gate(f) { await cloud.signIn(user.email, f.password.value); if (f.pin?.value) write(PIN, { user: user.id, pin: await scramble(f.pin.value), wrong: 0 }); else if (myPin()) write(PIN, { ...myPin(), wrong: 0 }); return passed(true); },
-    async pin(f) {
-      const p = myPin(), right = p?.pin === await scramble(f.pin.value);
-      if (right) { write(PIN, { ...p, wrong: 0 }); return passed(); }
-      // After five wrong tries the PIN is gone, and only the password works.
-      if (!p || p.wrong >= 4) { write(PIN, null); gatePass(); $('.oops', box).textContent = 'Too many wrong tries. Please use the password.'; return; }
-      write(PIN, { ...p, wrong: p.wrong + 1 }); f.pin.value = ''; $('.oops', box).textContent = 'That PIN is not right.';
-    },
+    async gate(f) { await cloud.signIn(user.email, f.password.value); return passed(); },
     async password(f) { await cloud.savePassword(f.password.value); open('Password changed', '<p>Use the new password next time you sign in. Your other devices are signed out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>'); },
     async up(f) { email = f.email.value.trim(); const now = await cloud.signUp(email, f.password.value, zoneHere()); if (!now) { wait(email, f.password.value); showPending(true); } },
     async in(f) { email = f.email.value.trim(); try { await cloud.signIn(email, f.password.value); } catch (e) { if (!/not confirmed/i.test(e.message)) throw e; wait(email, f.password.value); showPending(); } },
@@ -362,7 +350,7 @@
       // Typing the old password again is fine.
       const bad = await (reset = cloud.savePassword(password).then(() => null, (e) => (/different from the old/i.test(e.message) ? null : e)));
       if (bad) { newPassword(); throw bad; }
-      if (here) return passed(true);
+      if (here) return passed();
     },
     async kid(f) {
       const id = f.dataset.id, want = { display_name: f.elements.name.value.trim(), year_group: +f.year.value, ...(f.board && { on_leaderboard: f.board.checked }) }, bring = f.bring?.checked;
@@ -388,15 +376,15 @@
     user = who; account = null; kids = []; notices = [];
     document.body.classList.toggle('signed', !!user);
     if (user) { write(PENDING, null); secret = ''; }
-    if (!user) { openUntil = strictUntil = 0; write(PIN, null); afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); PitStop.load(); return hooks.render(); }
+    if (!user) { sureUntil = 0; afterGate = null; kid = null; last = null; if (box.open) box.close(); write(CACHE, null); Progress.use(); Riders.load(); PitStop.load(); return hooks.render(); }
     // Show the last child at once from this device, so playing works offline too. Then check with the server.
-    const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) unlock(true);
+    const id = read(ACTIVE), known = read(CACHE), fresh = known?.user !== user.id; if (fresh) sure(); try { localStorage.removeItem(PIN); } catch {} // The PIN is no longer used.
     if (known?.user === user.id && known.kids.length) { ({ account, kids } = known); kid = kids.find((k) => k.id === id) || kids[0]; Progress.use(kid.id); hooks.render(); }
     try {
       const [a, list] = await Promise.all([cloud.account(), cloud.kids()]); if (user !== who) return;
       account = a; kids = list; remember(); cloud.seen().catch(() => {});
       const bad = await reset; if (box.open && !bad) box.close();
-      if (!kids.length) { kid = null; Progress.use(); hooks.render(); if (!locked() && !bad && !hooks.playing()) kidForm(); } else { await choose(kids.find((k) => k.id === id) || kids[0]); if (fresh && !bad && guestStars() && !hooks.playing()) offerGuest(); else resume(); }
+      if (!kids.length) { kid = null; Progress.use(); hooks.render(); if (fresh && !bad && !hooks.playing()) kidForm(); } else { await choose(kids.find((k) => k.id === id) || kids[0]); if (fresh && !bad && guestStars() && !hooks.playing()) offerGuest(); else resume(); }
       if (wantProgress) openProgress();
       await loadNotices();
       const seen = new URLSearchParams(location.search).get('notice'); if (seen) { markOpened([seen]); history.replaceState(null, '', location.pathname + location.hash); }
@@ -408,9 +396,8 @@
     PitStop.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids, refresh: () => hooks.refresh() });
     Outbox.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids }); ParentProgress.attach({ cloud: () => cloud, kid: () => kid, kids: () => kids });
     document.body.append(box); document.body.classList.add('cloud');
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; const strictly = STRICT.includes(b.dataset.acc) && Date.now() > strictUntil; busy(b, strictly || (LOCKED.includes(b.dataset.acc) && locked() && !shown) ? () => gate(job, strictly) : job); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-acc]'); if (!b || b.disabled) return; const job = async () => { if (!cloud) await ready; return act[b.dataset.acc](b.dataset, b); }; busy(b, STRICT.includes(b.dataset.acc) && unsure() ? () => gate(job) : job); });
     box.addEventListener('cancel', () => { wanted = null; });
-    grown().addEventListener('close', () => { shown = false; });
     document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); busy($('.btn', f), async () => { if (!cloud) await ready; return forms[f.dataset.form](f); }); });
     document.addEventListener('change', (e) => { if (e.target.matches('[data-pref],[data-zone]')) savePref(e.target); });
     addEventListener('online', () => { if (user) flush(); });

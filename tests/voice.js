@@ -84,10 +84,10 @@ test('a slow reading is kept for the next tap', async () => {
 test('a lesson plays its recordings one after the other, and never needs the server', async () => {
   const e = cori(good), texts = ['Add them.', '2 + 3 = ?', 'So it is 5.']; await e.read(texts, 3);
   assert.deepEqual(e.asked, ['Add them.', '2 add 3 equals what?', 'So it is 5.'].map((t) => `/${e.recording(t)}`)); assert.deepEqual([e.heard, e.said], [['mp3', 'mp3', 'mp3'], []]);
-  assert.match(e.asked[0], /^\/voice\/cori-1\/[0-9a-f]{8}\.mp3$/);
+  assert.match(e.asked[0], /^\/voice\/cori-2\/[0-9a-f]{8}\.mp3$/);
 });
 test('a lesson text with no recording is read by Cori, and what Cori cannot read by the device', async () => {
-  const none = (path) => path.includes('/voice/cori-1/');
+  const none = (path) => path.includes('/voice/cori-2/');
   const e = cori(async (o, url) => (none(url) ? { ok: false } : good())); await e.read(['One', 'Two'], 3); assert.deepEqual([e.heard, e.said], [['mp3', 'mp3'], []]); assert.deepEqual(e.asked.filter((t) => !t.startsWith('/')), ['One', 'Two']);
   let n = 0; const half = cori(async () => (n++ ? { ok: false } : good())); await half.read(['One', 'What is 2 + 3?', 'Three'], 3); assert.deepEqual([half.heard, half.said], [['mp3'], ['What is 2 add 3? Three.']]);
   const off = cori(good, { online: false }); await off.read(['One', 'Two'], 3); assert.deepEqual([off.asked, off.said], [[], ['One. Two.']]);

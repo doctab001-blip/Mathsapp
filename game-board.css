@@ -3,7 +3,7 @@
 .land{display:none;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(#A9DAF0 0%,#DDF0F8 52%,#E7F4E4 78%)}
 body:has(.game) .land{display:block}body:has(.game) .scenery{display:none}
 .land .far{position:absolute;inset:0 0 auto;width:100%;height:min(420px,60vh)}.land .near{position:absolute;inset:auto 0 0;width:100%;height:max(300px,40vh)}
-.puff{position:absolute;width:var(--w1);opacity:.92;will-change:transform;animation:drift var(--t1) ease-in-out infinite alternate}
+.puff{position:absolute;overflow:visible;width:var(--w1);opacity:.92;will-change:transform;animation:drift var(--t1) ease-in-out infinite alternate}
 .puff.a{--w1:230px;--t1:46s;left:17%;top:6%}.puff.b{--w1:150px;--t1:60s;left:44%;top:24%}.puff.c{--w1:260px;--t1:52s;right:-3%;top:14%}.puff.d{--w1:120px;--t1:40s;right:24%;top:3%}
 @keyframes drift{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
 

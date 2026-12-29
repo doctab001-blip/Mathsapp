@@ -111,18 +111,28 @@
 
   // ---- The question, its answers and the feedback ----
   const TALL = ['plane', 'coords', 'array', 'dots', 'units', 'tree', 'cum', 'circ', 'trip', 'graph', 'bars'];
+  // Looking back: S.look is the number of an earlier question while the child looks at it again, and S.tries keeps the wrong tries of each one.
+  // It only shows what happened. The first try already made the score, so nothing can be changed, and the question in play waits as it was.
+  const looking = () => S.look !== undefined;
+  const shown = () => (looking() ? { i: S.look, phase: 'done', wrong: S.tries?.[S.look] || [], usedHint: S.usedHint, hint: false, how: S.lookHow, entry: '' } : S);
+  const lookTo = (i) => { S.look = i < S.i ? i : undefined; S.lookHow = undefined; redraw(); };
+  const lookButton = (i, text, pic) => `<button class="chip look" data-look="${i}">${pic ? UI.back : ''}<span>${text}</span>${pic ? '' : UI.next}</button>`;
   const optionButtons = (q) => {
-    const done = S.phase === 'done', words = !q.pictures && q.options.some((o) => /[a-z]{3}/.test(o)), long = q.options.some((o) => o.length > 13 || o.split(' ').some((w) => w.length > 9));
-    return `<div class="opts ${q.pictures ? 'pics' : ''} ${words || long ? 'words' : ''} ${long && !q.pictures ? 'one' : ''}">${q.options.map((o, i) => { const yes = done && o === q.answer, no = S.wrong.includes(o); return `<button data-opt="${i}" ${done || no ? 'disabled' : ''} class="${yes ? 'yes' : no ? 'no' : ''}"><span class="n">${yes ? UI.tick : no ? UI.cross : i + 1}</span>${q.pictures ? P.option(o) : `<span>${maths(o)}</span>`}${yes && S.marks[S.i] !== 'miss' ? `<span class="ribbon">Correct! ${P.star()}</span><svg class="sparkle" viewBox="0 0 44 30" aria-hidden="true"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM34 14q.7 6 7 7-6.300 1-7 7-.7-6-7-7 6.300-1 7-7Z" fill="currentColor"/></svg>` : ''}</button>`; }).join('')}</div>`;
+    const s = shown(), done = s.phase === 'done', words = !q.pictures && q.options.some((o) => /[a-z]{3}/.test(o)), long = q.options.some((o) => o.length > 13 || o.split(' ').some((w) => w.length > 9));
+    return `<div class="opts ${q.pictures ? 'pics' : ''} ${words || long ? 'words' : ''} ${long && !q.pictures ? 'one' : ''}">${q.options.map((o, i) => { const yes = done && o === q.answer, no = s.wrong.includes(o); return `<button data-opt="${i}" ${done || no ? 'disabled' : ''} class="${yes ? 'yes' : no ? 'no' : ''}"><span class="n">${yes ? UI.tick : no ? UI.cross : i + 1}</span>${q.pictures ? P.option(o) : `<span>${maths(o)}</span>`}${yes && S.marks[s.i] !== 'miss' ? `<span class="ribbon">Correct! ${P.star()}</span><svg class="sparkle" viewBox="0 0 44 30" aria-hidden="true"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM34 14q.7 6 7 7-6.300 1-7 7-.7-6-7-7 6.300-1 7-7Z" fill="currentColor"/></svg>` : ''}</button>`; }).join('')}</div>`;
   };
   const typing = (q) => {
-    const done = S.phase === 'done', entry = `<div class="entry ${done ? 'yes' : S.phase === 'retry' ? 'tried' : ''}">${q.pre ? `<span>${q.pre}</span>` : ''}<output id="entry" aria-label="Your answer">${done ? q.answer : S.entry}</output>${q.unit ? `<span>${maths(q.unit)}</span>` : ''}</div>`;
+    const done = shown().phase === 'done', entry = `<div class="entry ${done ? 'yes' : S.phase === 'retry' ? 'tried' : ''}">${q.pre ? `<span>${q.pre}</span>` : ''}<output id="entry" aria-label="Your answer">${done ? q.answer : S.entry}</output>${q.unit ? `<span>${maths(q.unit)}</span>` : ''}</div>`;
     if (done) return entry;
     const extra = [...(q.point ? ['.'] : []), ...(q.minus ? ['−'] : [])];
     return `${entry}<div class="pad" style="--g:${4 - extra.length}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-key="${n}">${n}</button>`).join('')}${extra.map((k) => `<button class="sym" data-key="${k}" aria-label="${k === '.' ? 'point' : 'minus'}">${k}</button>`).join('')}<button class="del" data-key="del" aria-label="Delete">${UI.del}</button><button class="go" data-key="go">Check</button></div>`;
   };
   const steps = (q) => `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${maths(h)}</span></li>`).join('')}</ol>${q.help && !S.hint ? P.draw(q.help) : ''}`;
   const feedback = (q) => {
+    if (looking()) {
+      const { i, wrong } = shown(), mark = S.marks[i], tried = !q.options && wrong.length ? `You put ${wrong.map((w) => maths(w)).join(', then ')}. ` : '';
+      return `<div class="fb"><span class="face ${mark === 'miss' ? 'buddyface' : ''}">${mark === 'miss' ? facePic(buddy()) : UI.tick}</span><div><strong>${{ star: 'Right first time!', ok: 'Right on your second try!' }[mark] || 'A tricky one'}</strong><p>${tried}${mark === 'miss' && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-look="${S.i}">Back to question ${S.i + 1} ${UI.next}</button></div>`;
+    }
     if (S.phase === 'done') {
       const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
       return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${!last ? 'Next question' : inDetour() ? 'Finish detour' : 'See my stars'} ${UI.next}</button></div>`;
@@ -138,43 +148,43 @@
   // The explanation from the Short Lesson for this kind of question. It opens by itself after two wrong tries, or from the button at any time.
   // Races have neither, so both riders get the same help. Opening it before the first try counts as a hint.
   const canExplain = (q) => !S.race && ShortLessons.explains(q.topic || S.topic, q.skill);
-  const explaining = (q) => canExplain(q) && (S.how ?? (S.phase === 'done' && S.marks[S.i] === 'miss'));
-  const howButton = (q) => (canExplain(q) ? `<button class="chip howto" data-how="open" aria-expanded="${!!explaining(q)}" ${S.phase === 'ask' && hintCosts() && !S.usedHint.includes(S.i) ? 'aria-label="Show me how. It takes 2 XP off"' : ''}>${QuickLaunch.book}<span>Show me how</span></button>` : '');
+  const explaining = (q) => canExplain(q) && (shown().how ?? (shown().phase === 'done' && S.marks[shown().i] === 'miss'));
+  const howButton = (q) => (canExplain(q) ? `<button class="chip howto" data-how="open" aria-expanded="${!!explaining(q)}" ${shown().phase === 'ask' && hintCosts() && !S.usedHint.includes(S.i) ? 'aria-label="Show me how. It takes 2 XP off"' : ''}>${QuickLaunch.book}<span>Show me how</span></button>` : '');
   const tapHow = (what) => {
-    const q = S.qs[S.i], topic = q.topic || S.topic; if (what === 'say') return Sound.read(ShortLessons.explainWords(topic, q.skill), S.year);
-    S.how = !explaining(q); if (S.how && S.phase === 'ask' && !S.usedHint.includes(S.i)) S.usedHint.push(S.i);
-    drawBoard(); if (S.how) { $('#how h3').focus({ preventScroll: true }); $('#how').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); } else $('.howto').focus({ preventScroll: true });
+    const q = S.qs[shown().i], topic = q.topic || S.topic; if (what === 'say') return Sound.read(ShortLessons.explainWords(topic, q.skill), S.year);
+    const open = !explaining(q); if (looking()) S.lookHow = open; else { S.how = open; if (open && S.phase === 'ask' && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); }
+    drawBoard(); if (open) { $('#how h3').focus({ preventScroll: true }); $('#how').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); } else $('.howto').focus({ preventScroll: true });
   };
   const drawBoard = () => {
     if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = $('#howbox').innerHTML = ''; return; }
     if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); $('#howbox').innerHTML = ''; Sound.ready([S.brain.puzzle.prompt], S.year); return; }
-    const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
-    $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}${howButton(q)}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
+    const s = shown(), q = S.qs[s.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
+    $('#board').innerHTML = `${looking() ? `<p class="lookback">Looking back at question ${s.i + 1}</p>` : ''}<div class="tools">${s.i ? lookButton(s.i - 1, 'Previous', true) : ''}${looking() && s.i < S.i - 1 ? lookButton(s.i + 1, 'Next') : ''}${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${s.phase === 'ask' || (s.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}${howButton(q)}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${s.hint && s.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q); $('#howbox').innerHTML = explaining(q) ? ShortLessons.explain(q.topic || S.topic, q.skill, maths) : '';
-    Sound.ready(S.qs.slice(S.i).map((x) => x.prompt), S.year);
+    Sound.ready(S.qs.slice(s.i).map((x) => x.prompt), S.year);
   };
 
   // Up to 12 questions get a stone each. Longer rounds get a bar with a star at each quarter.
   const streamers = `<svg class="party" viewBox="0 0 150 70" aria-hidden="true"><path d="${P.starD(75, 14, 13)}" fill="#FFC53D" stroke="#E9A400" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M34 18q-10 6-2 12t-4 12" stroke="#F48FB1"/><path d="M116 18q10 6 2 12t4 12" stroke="#5EC4B6"/><path d="M50 8l-6-5M22 52l-9 2M128 52l9 2" stroke="#A98BE8"/><path d="M100 8l6-5M16 34l-6-3M134 34l6-3" stroke="#FFB938"/></g></svg>`;
   const spot = (i) => (S.qs.length <= 12 ? (i / S.qs.length) * 100 : ((i + 0.5) / S.qs.length) * 100);
   const drawTrack = (from) => {
-    const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && !inPuzzle() && S.marks[S.i] !== 'miss';
+    const { i: at, phase } = shown(), n = S.qs.length, el = $('#track'), done = phase === 'done', cheer = done && !looking() && !inPuzzle() && S.marks[at] !== 'miss';
     el.classList.toggle('indetour', inDetour()); el.classList.toggle('inpuzzle', inPuzzle());
-    if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${S.i + 1} of ${n}`); $('#count').textContent = `Detour ${S.i + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, S.i, S.marks, name); return; }
-    el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${S.i + 1} of ${n}`);
+    if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${at + 1} of ${n}`); $('#count').textContent = `Detour ${at + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, at, S.marks, name); return; }
+    el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${at + 1} of ${n}`);
     // Where this question of a mix came from.
-    if (S.mix) $('#from').innerHTML = inPuzzle() ? '' : DailyMix.label(S.qs[S.i]);
-    if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${S.i + 1} of ${n}`;
+    if (S.mix) $('#from').innerHTML = inPuzzle() ? '' : DailyMix.label(S.qs[at]);
+    if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${at + 1} of ${n}`;
     el.style.setProperty('--n', n);
-    const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
+    const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : phase === 'retry' ? 'nudge' : ''}" style="left:${spot(at)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
     const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
     el.innerHTML = n <= 12
-      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
-      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
+      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === at ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
+      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === at ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
     drawGhost();
     const h = el.querySelector('.hopper');
     if (from !== undefined && !calm.matches) {
-      const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(S.i)) / 100) * w;
+      const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(at)) / 100) * w;
       h.animate([{ transform: `translate(${dx}px,0) scale(1,.86)` }, { transform: `translate(${dx * 0.5}px,-46px) scale(.94,1.1)`, offset: 0.5 }, { transform: 'translate(0,0) scale(1.08,.88)', offset: 0.86 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
     }
   };
@@ -307,8 +317,8 @@
   const $$ = (s) => detourBox.querySelector(s);
   const redraw = () => { drawTrack(); drawBoard(); $('#board h2').focus({ preventScroll: true }); scrollTo(0, 0); };
   const takeDetour = () => {
-    const { qs, i, marks, usedHint } = S; detourBox.close(); SmartDetour.startDetour(S.detour); S.detour.main = { qs, i, marks, usedHint };
-    Object.assign(S, READY, { qs: SmartDetour.questions(S.topic), i: 0, marks: [], usedHint: [], wrong: [] }); redraw(); Sound.play('hop');
+    const { qs, i, marks, usedHint, tries } = S; detourBox.close(); SmartDetour.startDetour(S.detour); S.detour.main = { qs, i, marks, usedHint, tries };
+    Object.assign(S, READY, { qs: SmartDetour.questions(S.topic), i: 0, marks: [], usedHint: [], tries: [], wrong: [] }); redraw(); Sound.play('hop');
   };
   // The clock moves on by the time spent away, so the detour never counts.
   const skipDetour = () => { detourBox.close(); S.began += SmartDetour.skipDetour(S.detour, Date.now()); $('#board h2').focus({ preventScroll: true }); };
@@ -322,7 +332,7 @@
     const slot = !inDetour() && Brain.slotAfter(S.brain, S.i, S.qs.length);
     if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
     if (S.i < S.qs.length - 1) {
-      const from = S.i++;
+      const from = S.i++; (S.tries ||= [])[from] = S.wrong;
       S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false; S.how = undefined; S.asked = Date.now();
       drawTrack(from); drawBoard(); Sound.play('hop');
       $('#board h2').focus({ preventScroll: true });
@@ -382,12 +392,13 @@
     else if (d.key) key(d.key);
     else if (d.pick) pickPuzzle(S.brain.puzzle.options[d.pick]);
     else if (d.brain) { closePuzzle(); next(); }
+    else if (d.look) lookTo(+d.look);
     else if ('next' in d) next();
     else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
     else if (d.how) tapHow(d.how);
     else if ('pit' in d) startPit();
-    else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[S.i]).prompt, S.year);
+    else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[shown().i]).prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();
     else if ('board' in d) openHub('board');
@@ -398,7 +409,7 @@
   addEventListener('keydown', (e) => {
     if (inside()) { if (!document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) inside().key(e); return; }
     if (S.view === 'play' && inPuzzle() && /^[1-4]$/.test(e.key) && !document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) return pickPuzzle(S.brain.puzzle.options[e.key - 1]);
-    if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (S.view !== 'play' || looking() || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     const q = S.qs[S.i];
     if (q.options) { const b = /^[1-6]$/.test(e.key) && $(`[data-opt="${e.key - 1}"]:not(:disabled)`); if (b) answer(q.options[e.key - 1]); return; }
     if (/^[\d.]$/.test(e.key)) key(e.key);

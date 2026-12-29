@@ -27,7 +27,7 @@
   const top = (sel = 'h1') => { scrollTo(0, 0); $(sel)?.focus({ preventScroll: true }); };
   const begin = (r) => { result = null; run = r; last = Date.now(); clearInterval(timer); if (!r.quick) timer = setInterval(tick, 500); ui.render(); top('#board h2'); Sound.play('hop'); };
   const start = (id) => { if (Accounts.stopsPlay('sats', () => start(id))) return; const qs = Q.paper(id); begin({ id, owner: who(), qs, i: 0, given: qs.map(() => null), spent: 0, clock: true, map: false }); save(); };
-  const quick = (id) => { if (Accounts.stopsPlay('sats', () => quick(id))) return; const qs = Q.quick(id); begin({ id, quick: true, owner: who(), qs, i: 0, given: qs.map(() => null), told: false, hint: false }); };
+  const quick = (id) => { if (Accounts.stopsPlay('sats', () => quick(id))) return; const qs = Q.quick(id); begin({ id, quick: true, owner: who(), qs, i: 0, at: 0, given: qs.map(() => null), told: false, hint: false }); };
   const resume = () => { const r = mine().run; if (r && !Accounts.stopsPlay('sats', resume)) begin({ ...r, owner: who(), map: false }); };
   const stop = () => { if (run) { time(); save(); } clearInterval(timer); run = null; result = null; };
 
@@ -40,7 +40,13 @@
   const right = (q, g) => Q.isRight(q, q.pair ? g || [] : asText(q, g));
   const set = (g) => { run.given[run.i] = g; save(); };
 
-  const go = (i) => { run.i = i; run.map = false; run.box = 1; run.told = run.hint = false; ui.render(); top('#board h2'); };
+  // Quick practice marks each answer at once, so going back there is only to look. run.at is the question in play, and run.kept is how it was left.
+  const go = (i) => {
+    if (run.quick && run.i === run.at) run.kept = { told: run.told, hint: run.hint };
+    run.i = i; run.map = false; run.box = 1; run.told = run.hint = false;
+    if (run.quick) { if (i < run.at) run.told = true; else if (i === run.at) Object.assign(run, run.kept); else run.at = i; }
+    ui.render(); top('#board h2');
+  };
   const next = () => {
     const q = run.qs[run.i], g = run.given[run.i];
     if (!run.quick) { if (run.i < run.qs.length - 1) return go(run.i + 1); run.map = true; ui.render(); return top(); }
@@ -89,7 +95,7 @@
     const q = run.qs[run.i], g = run.given[run.i], n = q.prompt.length, ok = run.told && right(q, g);
     const back = run.quick ? '' : `<button class="btn quiet" data-sp="back" ${run.i ? '' : 'disabled'}>Back</button>`, typed = !q.options || q.frac;
     Sound.ready(run.qs.slice(run.i).map((x) => x.prompt), 6);
-    return `<div class="stage"><section class="board" id="board"><div class="tools">${Sound.canRead ? `<button class="chip read" data-sp="say">${UI.sound} Read question</button>` : ''}${run.quick && !run.told ? `<button class="chip" data-sp="hint" aria-expanded="${run.hint}">${UI.bulb} Hint</button>` : ''}</div>
+    return `<div class="stage"><section class="board" id="board"><div class="tools">${run.quick && run.i ? `<button class="chip look" data-sp="back">${UI.back}<span>Previous</span></button>` : ''}${Sound.canRead ? `<button class="chip read" data-sp="say">${UI.sound} Read question</button>` : ''}${run.quick && !run.told ? `<button class="chip" data-sp="hint" aria-expanded="${run.hint}">${UI.bulb} Hint</button>` : ''}</div>
       <h2 tabindex="-1" class="${n > 34 ? 'long' : n > 18 ? 'mid' : ''}">${ui.maths(q.prompt)}</h2>${picture(q)}${run.hint && !run.told ? `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${ui.maths(h)}</span></li>`).join('')}</ol>` : ''}${answerBox(q, g, run.told)}<p id="satsay" class="ttsay" role="status"></p></section>
       ${run.told ? `<div class="say"><div class="fb"><span class="face ${ok ? '' : 'buddyface'}">${ok ? UI.tick : ui.face()}</span><div><strong>${ok ? 'That’s right!' : `The answer is ${ui.maths(shown(q))}`}</strong><p>${ui.maths(q.explain)}</p></div><button class="btn coral" data-sp="next">${run.i < run.qs.length - 1 ? 'Next question' : 'See my marks'} ${UI.next}</button></div></div>` : ''}</div>
       ${run.told || (typed && run.quick) ? '' : `<div class="row satsnav">${back}${typed ? '' : `<button class="btn teal" data-sp="next">${run.quick ? 'Check' : run.i < run.qs.length - 1 ? 'Next' : 'Finish'} ${UI.next}</button>`}</div>`}`;

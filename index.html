@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>MathsRide</title>
-<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A buddy for each stage, Hop the Frog, Felix the Fox or Ollie the Owl, hops along numbered stones as they answer. Soft cream and mint look with white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
+<meta name="claude:search" content="A maths practice game for children in Years 1 to 9, following England's national curriculum. A child picks a year, one of ten topics and a level: Easy, Medium or Hard. A buddy for each stage, Hop the Frog, Felix the Fox or Ollie the Owl, hops along numbered stones as they answer. A wooden game board home page in a sunny meadow, white cards, topic pictures, hints step by step, spoken questions, stars and a day streak. Also known as a times tables, fractions, algebra and geometry quiz for kids, primary and lower secondary (KS1, KS2, KS3).">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F8FCFB">
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="daily-mix.css">
 <link rel="stylesheet" href="short-lessons.css">
 <link rel="stylesheet" href="live-settings.css">
+<link rel="stylesheet" href="game-board.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="brand/tab.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -66,8 +67,8 @@
 <p><strong>Reporting a question.</strong> A child can tell us that a question looks wrong. We then store the question, the answers the child tried and the reason picked from a list. Children cannot type anything. The report is linked to the account, and goes when the account is deleted.</p>
 <p>We never ask for a child’s surname, birthday, photo, email or location.</p>
 <p><strong>Why.</strong> We use this to save progress on every device, show scores and streaks, and send the reminders you choose. All reminders are off until you turn them on. News about a finished race shows under the bell in the app, and goes to a device only if you turned notifications on there. You can switch it off for each child. There are no adverts and no tracking, and we do not sell anything about you.</p>
-<p><strong>The leaderboard.</strong> A child is on it only if the parent ticks the box. The app gives each child a made-up name, such as Speedy Otter. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. Other people who use the app never see the nickname. You can take your child off at any time.</p>
-<p><strong>Leagues and races.</strong> Each week, up to 20 children in the same school year share a league. Children who are signed in to MathsRide can see each other’s second made-up name (such as SwiftFox42), buddy, title, year and XP for the week. A child is shown in a league, and matched with other children for a race, only if you ticked the leaderboard box. Otherwise your child races only our bots, which are always marked “Bot Rival”. A child can also race a friend with a 6-letter code. The two then see each other’s made-up name, buddy, title, score and time, even if the box is not ticked. Children cannot write messages or search for anyone. After a race they can only send one of four ready-made stickers. We delete races after 90 days. The iPhone and iPad app has leagues but no races.</p>
+<p><strong>The leaderboard.</strong> A child is on it only after someone ticks the box in the settings of your account. The box starts empty. The settings do not ask for a password or PIN, so a child who uses a device where you are signed in can tick it without you. The app gives each child a made-up name, such as Speedy Otter. Anyone who opens the app can see that name, the year, buddy, XP, stars and streak. Other people who use the app never see the nickname. You can take your child off at any time.</p>
+<p><strong>Leagues and races.</strong> Each week, up to 20 children in the same school year share a league. Children who are signed in to MathsRide can see each other’s second made-up name (such as SwiftFox42), buddy, title, year and XP for the week. A child is shown in a league, and matched with other children for a race, only if the leaderboard box is ticked. Otherwise your child races only our bots, which are always marked “Bot Rival”. A child can also race a friend with a 6-letter code. The two then see each other’s made-up name, buddy, title, score and time, even if the box is not ticked. Children cannot write messages or search for anyone. After a race they can only send one of four ready-made stickers. We delete races after 90 days. The iPhone and iPad app has leagues but no races.</p>
 <p><strong>Your own rewards.</strong> If you add a reward, such as a film night, only your family sees it. You give that reward yourself, not MathsRide.</p>
 <p><strong>Who holds it.</strong> Supabase stores the data for us. Resend delivers our emails: the link that finishes your sign-up, codes for a forgotten password, your record of consent, reminders and notices about your account. If you turn on notifications, your browser’s maker (such as Google, Apple or Mozilla) delivers them, and cannot read them.</p>
 <p><strong>Who at MathsRide can see it.</strong> A few people on our team can see account details, only to help a family, fix a question or keep the leaderboard fair. Each sees only what their job needs. Every change they make, and every time they open an email address, is recorded. They can hide a child from the leaderboard, change a made-up name or correct XP.</p>
@@ -127,5 +128,6 @@
 <script src="short-lessons.js"></script>
 <script src="report-question.js"></script>
 <script src="accounts.js"></script>
+<script src="game-board.js"></script>
 <script src="app.js"></script>
 </body></html>

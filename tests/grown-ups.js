@@ -13,7 +13,7 @@ const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], compu
   const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(), faults = [], errors = [];
   const made = await fetch(`${env.API_URL}/auth/v1/admin/users`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: env.SERVICE_ROLE_KEY, authorization: `Bearer ${env.SERVICE_ROLE_KEY}` }, body: JSON.stringify({ email: EMAIL, password: PASS, email_confirm: true }) }); assert(made.ok, await made.text());
   const visit = async (size) => { const [width, height] = SIZES[size], p = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errors.push(e.message)); await p.goto(url); return p; };
-  const grown = (p) => p.locator('.hometop [data-grown]').click(), shut = (p) => p.locator('#grownclose').click();
+  const grown = (p) => p.locator('.planks [data-grown]').click(), shut = (p) => p.locator('#grownclose').click();
   // The title is on screen, nothing has scrolled, and nothing is too small or cut off.
   const check = async (p, what, size) => {
     await p.waitForTimeout(500);

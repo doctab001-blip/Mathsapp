@@ -61,10 +61,10 @@
     dress(); api.render();
   };
 
-  // ---- The way in, on the home and topic screens ----
+  // ---- The way in, on the topic screen. On the home page they are planks (game-board.js). ----
   const TABS = () => [...(api.hasBoard ? [['board', 'League', ICON.trophy]] : []), ...(api.hasRaces ? [['races', 'Races', ICON.flag]] : []), ['rewards', 'Rewards', ICON.gift]];
-  const strip = (more = []) => {
-    const all = [...(ready() ? TABS().map(([k, name, ico]) => `<button class="chip" data-hub="${k}">${ico}<span>${name}</span></button>`) : []), ...more];
+  const strip = () => {
+    const all = ready() ? TABS().map(([k, name, ico]) => `<button class="chip" data-hub="${k}">${ico}<span>${name}</span></button>`) : [];
     return all.length ? `<nav class="accbar hubbar" data-n="${all.length}" aria-label="More to do">${all.join('')}</nav>` : '';
   };
   const tabs = (now) => `<nav class="hubtabs switch" aria-label="League, races and rewards">${TABS().map(([k, name, ico]) => `<button data-hub="${k}" aria-pressed="${k === now}">${ico} ${name}</button>`).join('')}</nav>`;
@@ -259,7 +259,7 @@
       document.addEventListener('submit', (e) => { const f = e.target.closest('[data-rdform]'); if (!f) return; e.preventDefault(); run($('.btn', f), () => forms[f.dataset.rdform](f)); });
       document.addEventListener('change', (e) => { const id = e.target.dataset?.rdpref; if (id) run(null, async () => { try { await cloud().saveRider(id, { notifications_enabled: e.target.checked }); } catch (x) { e.target.checked = !e.target.checked; throw x; } }); });
     },
-    load, strip, screen, fill, result, settled, settings, seeded, ghostAt,
+    load, strip, ways: () => (ready() ? TABS().map(([k, name]) => [k, name]) : []), screen, fill, result, settled, settings, seeded, ghostAt,
     get on() { return ready(); }, get starry() { return ready() && me.equipped_confetti === 'starburst_celebration'; },
     rivalFace: (c) => (c.rival ? rider1(c.rival) : ''), rivalName: (c) => (c.rival ? nameOf(c.rival) : 'your friend'), BOT,
   };

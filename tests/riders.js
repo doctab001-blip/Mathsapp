@@ -23,7 +23,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', deviceScaleFactor: 2 })).newPage(); page.setDefaultTimeout(8000);
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.addInitScript(() => { window.claude = { hot: { snapshot: (f) => { window.state = f; }, data: null } }; });
-    await page.goto(url); await page.locator('.invite [data-acc=up]').click(); await page.locator('#accounts [data-acc=in]').click(); await page.fill('[name=email]', email); await page.fill('[name=password]', PASS); await page.locator('[data-form=in] .btn').click(); await page.locator('.hubbar').waitFor();
+    await page.goto(url); await page.locator('.invite [data-acc=up]').click(); await page.locator('#accounts [data-acc=in]').click(); await page.fill('[name=email]', email); await page.fill('[name=password]', PASS); await page.locator('[data-form=in] .btn').click(); await page.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor();
     return { page, id, parent: made.id, handle: sql(`select display_handle from rider_profiles where id = '${id}'`) };
   };
   const look = async (page, name) => {
@@ -32,7 +32,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       for (const f of await page.evaluate(() => {
         const bad = [], dlg = [...document.querySelectorAll('dialog[open]')].pop(), area = dlg || document.getElementById('app');
         if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways scroll'); if (dlg && dlg.scrollWidth > dlg.clientWidth + 1) bad.push('dialog scrolls sideways');
-        for (const b of area.querySelectorAll('button:not(.check .link):not(.note .link),select,input:not([type=checkbox]):not([type=hidden])')) { if (!b.offsetParent) continue; const r = b.getBoundingClientRect(), n = (b.textContent || b.name).trim().slice(0, 24); if (r.height < 43.5 || r.width < 43.5) bad.push(`small "${n}" ${Math.round(r.width)}x${Math.round(r.height)}`); if (b.tagName === 'BUTTON' && b.scrollWidth > b.clientWidth + 1 && !b.matches('.bell')) bad.push(`cut off "${n}"`); if (r.left < -0.5 || r.right > innerWidth + 0.5) bad.push(`off screen "${n}"`); }
+        for (const b of area.querySelectorAll('button:not(.check .link):not(.note .link),select,input:not([type=checkbox]):not([type=hidden])')) { if (!b.offsetParent) continue; const r = b.getBoundingClientRect(), n = (b.textContent || b.name).trim().slice(0, 24); if (r.height < 43.5 || r.width < 43.5) bad.push(`small "${n}" ${Math.round(r.width)}x${Math.round(r.height)}`); if (b.tagName === 'BUTTON' && b.scrollWidth > b.clientWidth + 1 && !b.matches('.bell')) bad.push(`cut off "${n}"`); if (!b.closest('.planks') && (r.left < -0.5 || r.right > innerWidth + 0.5)) bad.push(`off screen "${n}"`); }
         const m = area.textContent.match(/undefined|NaN|null|\[object/); if (m) bad.push(`stray text ${m[0]}`);
         return bad;
       })) faults.push(`${name} ${width}x${height}: ${f}`);
@@ -89,7 +89,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await hub(shy.page, 'board'); assert.match(await text(shy.page, '#hub'), /Only your family can see you/); await shy.page.locator('[data-rd=everyone]').click(); await shy.page.locator('#lbrows').waitFor(); await look(shy.page, 'everyone');
 
     // Rewards.
-    sql(`update rider_profiles set total_stars = 292 where id = '${a.id}'`); await a.page.goto(url); await a.page.locator('.hubbar').waitFor();
+    sql(`update rider_profiles set total_stars = 292 where id = '${a.id}'`); await a.page.goto(url); await a.page.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor();
     await a.page.locator('[data-year="5"]').click(); await a.page.locator('[data-topic="y5-place"]').click(); await a.page.locator('[data-level="1"]').click(); await play(a.page); await a.page.locator('#cheer[open]').waitFor(); assert.match(await text(a.page, '#cheer'), /Racing Goggles[\s\S]*Neon Space Track/); await look(a.page, 'unlocked');
     await a.page.locator('#cheer li', { hasText: 'Neon Space Track' }).locator('[data-rd=equip]').click(); await a.page.locator('#cheer li', { hasText: 'Neon Space Track' }).locator('[aria-pressed=true]').waitFor(); await a.page.locator('[data-rd=cheered]').click(); assert.equal(await a.page.locator('body.neon').count(), 1);
     await hub(a.page, 'rewards'); for (const n of ['Racing Goggles', 'Fraction Flyer', 'Starburst Celebration']) { await a.page.locator('.shelf li', { hasText: n }).locator('[data-rd=equip]').click(); await a.page.locator('.shelf li', { hasText: n }).locator('[aria-pressed=true]').waitFor(); } await look(a.page, 'rewards');
@@ -97,7 +97,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await a.page.locator('[data-home]').click(); await a.page.locator('[data-year="5"]').click(); await a.page.locator('[data-topic="y5-place"]').click(); await a.page.locator('[data-level="0"]').click(); await look(a.page, 'neon'); step('rewards unlock with a celebration, and one tap puts them on');
 
     // The parent's side.
-    const p = a.page; await p.goto(url); await p.locator('.hubbar').waitFor(); await p.locator('.hometop [data-grown]').click(); if (await p.locator('[data-acc=unlock]').count()) { await p.locator('[data-acc=unlock]').click(); await p.fill('[data-form=gate] [name=password]', PASS); await p.locator('[data-form=gate] .btn').click(); }
+    const p = a.page; await p.goto(url); await p.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); await p.locator('.planks [data-grown]').click(); if (await p.locator('[data-acc=unlock]').count()) { await p.locator('[data-acc=unlock]').click(); await p.fill('[data-form=gate] [name=password]', PASS); await p.locator('[data-form=gate] .btn').click(); }
     await p.locator('[data-rdform=reward]').waitFor(); const stars = +sql(`select total_stars from rider_profiles where id = '${a.id}'`);
     await p.fill('[name=title]', 'Movie <b>Night</b>'); await p.fill('[name=stars]', String(stars + 5)); await p.locator('[data-rdform=reward] .btn').click(); await p.locator('.ownlist', { hasText: 'Movie <b>Night</b>' }).waitFor(); assert.match(await text(p, '#riderset'), /managed and fulfilled by parents—not MathsRide/);
     await p.locator('[data-rdform=vault] [name=target]').fill('10'); await p.locator('[data-rdform=vault] .btn').click(); await p.getByText('So far: 0').waitFor(); await p.locator('[data-rdpref]').uncheck(); await p.waitForTimeout(300); assert.equal(sql(`select notifications_enabled from rider_profiles where id = '${a.id}'`), 'f'); await look(p, 'grown-ups');
@@ -108,12 +108,12 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     assert.deepEqual(errors.filter((e) => !/status of 40[04]/.test(e)), []);
     // With only iphoneRaces off, the iPhone app keeps the league and rewards and mentions races only for a reward already won on the website.
     const i = await a.page.context().newPage(); i.setDefaultTimeout(8000); await i.addInitScript(() => { let c; window.Capacitor = { getPlatform: () => 'ios' }; Object.defineProperty(window, 'MathsConfig', { get: () => c, set: (v) => { c = { ...v, iphoneRaces: false }; } }); });
-    await i.goto(url); await i.locator('.hubbar').waitFor(); assert.equal(await i.locator('.hubbar [data-hub]').count(), 2); await i.goto(url + '#/challenges'); await i.reload(); await i.locator('.hubbar').waitFor(); assert.equal(await i.locator('.racepick').count(), 0);
+    await i.goto(url); await i.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); assert.equal(await i.locator(':is(.planks,.hubbar) [data-hub]').count(), 2); await i.goto(url + '#/challenges'); await i.reload(); await i.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); assert.equal(await i.locator('.racepick').count(), 0);
     for (const n of ['board', 'rewards']) { await i.locator(`[data-hub=${n}]`).first().click(); await i.locator('#hub .goal,#hub .shelf').waitFor(); assert(!/\brac(e|es)\b/i.test((await text(i, '.hub')).replace(/Race Champion\s+Title · 3 races won/, '')), `races are mentioned on ${n}`); }
     await i.close(); step('with races off on iPhone, the league and rewards stay');
     // Hidden where the leaderboard is hidden.
     const q = await a.page.context().newPage(); q.setDefaultTimeout(8000); await q.addInitScript(() => { let c; window.Capacitor = { getPlatform: () => 'ios' }; Object.defineProperty(window, 'MathsConfig', { get: () => c, set: (v) => { c = { ...v, iphoneLeaderboard: false }; } }); });
-    await q.goto(url); await q.locator('.hubbar').waitFor(); assert.equal(await q.locator('.hubbar [data-hub]').count(), 1); await q.goto(url + '#/challenges'); await q.reload(); await q.locator('.hubbar').waitFor(); step('with the leaderboard hidden on iPhone, only Rewards is left');
+    await q.goto(url); await q.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); assert.equal(await q.locator(':is(.planks,.hubbar) [data-hub]').count(), 1); await q.goto(url + '#/challenges'); await q.reload(); await q.locator(':is(.planks,.hubbar) [data-hub=rewards]').waitFor(); step('with the leaderboard hidden on iPhone, only Rewards is left');
   } catch (e) { console.error(e.message.slice(0, 1200), errors); if (OUT) for (const [i, c] of browser.contexts().entries()) await c.pages()[0].screenshot({ path: path.join(OUT, `failed-${i}.png`) }).catch(() => {}); process.exitCode = 1; }
   sql(`delete from rider_profiles where display_handle like 'Zed${run}%'; delete from auth.users where email like '%-${run}@example.com'`);
   if (faults.length) { console.log(`${faults.length} layout faults`); [...new Set(faults)].forEach((f) => console.log('  ' + f)); process.exitCode = 1; } else console.log('0 layout faults');

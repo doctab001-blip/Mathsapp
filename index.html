@@ -28,19 +28,25 @@
 <main id="app"></main>
 <div id="confetti" aria-hidden="true"></div>
 <dialog id="grown" aria-labelledby="growntitle">
-<h2 id="growntitle">For grown-ups</h2>
+<header class="ghead"><img src="mascots/owl-face.webp" width="54" height="54" alt=""><h2 id="growntitle" tabindex="-1" autofocus>For grown-ups</h2><button class="chip" id="grownclose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></svg></button></header>
+<div class="gbody" id="grownbody">
 <div id="grownaccount" class="cloudonly"></div>
-<p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p>
-<p>A right answer first time counts towards the stars. After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. After two missed questions in a row, the buddy offers 3 easier ones, once a round. Two brain puzzles, one halfway and one at the end, are just for fun and never change the maths score. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p>
-<p>The Times Tables Trainer practises 2 to 12. Its Year 4 Check is like the check schools give in Year 4: 25 questions with 6 seconds each. Calm Practice has no clock. The trainer never changes the stars, XP or topic scores.</p>
-<p>The Starting Check suggests a year to begin with. It is not a test, and it does not change your child’s school year.</p>
-<p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p>
-<p class="nocloud">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
-<div class="row"><button class="btn teal" id="grownclose">Close</button><button class="btn quiet" id="privacyopen">Privacy policy</button><button class="btn quiet" id="wipe">Clear all progress</button></div>
+<section class="gcard ghow"><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.700c.700.600 1 1.300 1 2.300h6c0-1 .300-1.700 1-2.300A7 7 0 0 0 12 2Z" fill="#FFB938"/><path d="M9.500 19.500h5M10.500 22h3" stroke="#6B7C8F" stroke-width="2" stroke-linecap="round"/></svg>How MathsRide works</h3>
+<details><summary>Years and topics</summary><p>There are 10 topics for each year, from Year 1 to Year 9. Everything is open from the start. Topics follow England’s national curriculum, and some Hard questions go a little further.</p></details>
+<details><summary>Stars</summary><p>A right answer first time counts towards the stars. Finish a round for 1 star, get 60% right first time for 2, or 90% for 3.</p></details>
+<details><summary>When a child gets stuck</summary><p>After a miss, the game shows a hint and gives another try. After a second miss, it shows the answer and why. After two missed questions in a row, the buddy offers 3 easier ones, once a round.</p></details>
+<details><summary>Brain puzzles</summary><p>Two brain puzzles, one halfway and one at the end, are just for fun and never change the maths score.</p></details>
+<details><summary>Round lengths</summary><p>Full Mastery is the right length to practise every skill in the topic. Extended adds 5 more questions. Topics with longer rounds, from Year 6, also have Quick, which is always 10.</p></details>
+<details><summary>Times Tables Trainer</summary><p>The Times Tables Trainer practises 2 to 12. Its Year 4 Check is like the check schools give in Year 4: 25 questions with 6 seconds each. Calm Practice has no clock. The trainer never changes the stars, XP or topic scores.</p></details>
+<details><summary>Starting Check</summary><p>The Starting Check suggests a year to begin with. It is not a test, and it does not change your child’s school year.</p></details>
+</section>
+<p class="nocloud gnote">There is no sign-up. The game does not ask for a name, age or any other details. Stars and progress stay in this browser only, so clearing the browser’s data clears them too.</p>
+<div class="gfoot"><button class="link" id="privacyopen">Privacy policy</button><button class="link danger" id="wipe">Clear all progress</button></div>
 <p id="wiped" role="status"></p>
+</div>
 </dialog>
 <dialog id="privacy" aria-labelledby="privacytitle">
-<h2 id="privacytitle">Privacy policy</h2>
+<h2 id="privacytitle" tabindex="-1" autofocus>Privacy policy</h2>
 <div id="policy" class="nocloud">
 <p>Last updated 28 December 2026.</p>
 <p><strong>We do not collect any personal information.</strong> This is true for children and for adults. There is no account and no sign-up. The game never asks for a name, age, email address, photo or location.</p>

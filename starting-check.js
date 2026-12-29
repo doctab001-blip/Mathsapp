@@ -33,7 +33,7 @@
   const done = () => {
     const r = result, t = C.TRACKS[r.track];
     return `<div class="end sc">${ui.buddy(r.year, 'big')}<h1 tabindex="-1">Year ${r.recommendedYear} looks like a good start</h1><p><b>${t.name} track</b> (${t.years}), with ${ui.buddyName(r.recommendedYear)}.</p><p>${r.unsureCount ? 'Saying “I’m not sure” helped us find the right place.' : 'Great warm-up!'} You can change this any time.</p>
-      <section class="card sum"><h2>Good topics to begin with</h2><div class="starters">${r.starterSlugs.map(topic).map((x) => `<button class="card" data-sc="topic" data-id="${x.id}">${P.icon(x.id)}<span><b>${ui.maths(x.name)}</b><small>Year ${x.year}</small></span>${UI.next}</button>`).join('')}</div></section>
+      <section class="card sum"><h2>Good topics to begin with</h2><div class="starters">${r.starterSlugs.map(topic).filter((x) => !x.off).map((x) => `<button class="card" data-sc="topic" data-id="${x.id}">${P.icon(x.id)}<span><b>${ui.maths(x.name)}</b><small>Year ${x.year}</small></span>${UI.next}</button>`).join('')}</div></section>
       <section class="card sum"><h2>Or pick another year</h2>${years(r.year, 'Year to start with')}</section>
       <div class="row"><button class="btn teal" data-sc="accept">Start in Year ${r.year} ${UI.next}</button><button class="btn quiet" data-sc="again">Do it again</button></div></div>`;
   };

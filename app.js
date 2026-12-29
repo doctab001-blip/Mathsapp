@@ -62,16 +62,16 @@
   const headline = 'Pick your year and learn with your buddy!';
   const home = () => {
     const all = YEARS.reduce((n, y) => n + Progress.yearStars(y), 0);
-    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${Accounts.strip(QuickLaunch.pills())}
+    return `<div class="top hometop"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1><div class="r">${streak()}<span class="chip gold" role="img" aria-label="${plural(all, 'star')} in total">${P.star()}<span>${all}<span class="wide"> ${all === 1 ? 'Star' : 'Stars'}</span></span></span>${muteIcon()}<button class="chip" data-grown aria-label="For Grown-Ups"><span><span class="wide">For </span>Grown-Ups</span>${UI.key}</button>${QuickLaunch.startingCheck()}${Accounts.chips()}</div></div>${LiveSettings.banner(Accounts.kidYear)}${Accounts.strip(QuickLaunch.pills())}
     <div class="wrap">${QuickLaunch.strip()}<svg class="headline" viewBox="0 0 780 92" role="img" aria-label="${headline}"><path id="curve" d="M50 80Q390 14 730 80" fill="none"/><text text-anchor="middle"><textPath href="#curve" startOffset="50%">${headline}</textPath></text><g fill="#FFC861">${spark(16, 58, 14)}${spark(40, 34, 9)}${spark(764, 58, 14)}${spark(740, 34, 9)}</g></svg>
     <nav class="bands" aria-label="School years">${STAGES.map((m, i) => `<section class="band" style="${m.look}" aria-labelledby="band${i}"><img class="scene" src="${m.scene}" width="1000" height="470" alt="${m.name}"><div class="panel"><h2 id="band${i}"><span>Years ${i * 3 + 1}–${i * 3 + 3} •</span> <span>${m.stageLabel} ${m.ico}</span></h2><div class="years">${YEARS.slice(i * 3, i * 3 + 3).map(yearCard).join('')}</div><div class="foot-bar">${m.foot('l')}${m.foot('r')}<p>Buddy: ${m.name} ${facePic(m)}</p></div></div></section>`).join('')}</nav></div>`;
   };
 
   const SMALL = /^(and|to|the|of|by|with|in|two|x|y|n)$/;
   const capitals = (s) => s.split(' ').map((w, i) => (i && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
-  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${Accounts.strip()}${S.year >= 2 && S.year <= 6 ? Trainer.banner() : ''}
-    <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>10 topics, all open. Pick any one!</p></div></div>
-    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
+  const topics = () => { const m = buddy(); return `<div class="top yeartop"><div class="l"><button class="chip blue" data-home aria-label="Back to years">${UI.back}<span>Years</span></button></div>${brand}<div class="r">${muteIcon()}${Accounts.chips()}</div></div><div class="pills">${pills(yearOf())}</div>${LiveSettings.banner(S.year)}${Accounts.strip()}${S.year >= 2 && S.year <= 6 ? Trainer.banner() : ''}
+    <div class="wrap yearwrap" style="${m.look}"><div class="title"><img class="peek" src="${m.peek}" width="${m.peekW}" height="300" alt="${m.name}"><div><h1 tabindex="-1">Year <span class="big">${S.year}</span></h1><span class="stagename">${m.stageLabel} ${m.ico}</span><p>${plural(yearOf().topics.filter((t) => !t.off).length, 'topic')}, all open. Pick any one!</p></div></div>
+    <nav class="topics" aria-label="Topics">${yearOf().topics.map((t, i) => { if (t.off) return ''; const s = Progress.stars(t.id); return `<button class="card" style="--t:${PANEL[i][1]};--b:${PANEL[i][0]}" data-topic="${t.id}"><span class="pic1">${P.icon(t.id)}</span><b>${maths(capitals(t.name))}</b><small>${maths(t.sub)}</small><span class="badges">${LEVEL.map(([n, , ico], l) => `<span role="img" aria-label="${n}: ${s[l]} of 3 stars">${ico}<span>${n}</span>${s.some(Boolean) ? `<em>${threeStars(s[l])}</em>` : ''}</span>`).join('')}</span></button>`; }).join('')}</nav></div>`; };
 
   const picker = () => {
     const t = topicOf(), s = Progress.stars(t.id), length = lengthOf(t);
@@ -90,7 +90,7 @@
       <div class="r" id="pills"></div></div>
       <div class="track" id="track" role="img" ${S.pit ? `style="max-width:${S.qs.length * 150}px"` : ''}></div>
       <div class="stage"><section class="board" id="board"></section><div class="say" id="say" role="status"></div><div id="howbox"></div></div>
-      <div class="foot"><span id="mute">${muteButton()}</span></div>`;
+      <div class="foot"><span id="mute">${muteButton()}</span>${ReportQuestion.button()}</div>`;
   };
 
   const pitEnd = () => {
@@ -111,18 +111,34 @@
 
   // ---- The question, its answers and the feedback ----
   const TALL = ['plane', 'coords', 'array', 'dots', 'units', 'tree', 'cum', 'circ', 'trip', 'graph', 'bars'];
+  // Looking back: S.look is the number of an earlier question while the child looks at it again, and S.tries keeps the wrong tries of each one.
+  // The first try already made the score, and the question in play waits as it was.
+  // A missed question can be answered again: S.redo holds the new tries, and S.fixed says which ones came right. A fixed one gets the mark of a second try, so stars, XP and the Pit Stop stay the same.
+  const looking = () => S.look !== undefined;
+  const shown = () => (S.redo ? { i: S.look, phase: S.redo.wrong.length ? 'retry' : 'ask', wrong: S.redo.wrong, usedHint: S.usedHint, hint: false, how: S.lookHow, entry: S.redo.entry } : looking() ? { i: S.look, phase: 'done', wrong: S.tries?.[S.look] || [], usedHint: S.usedHint, hint: false, how: S.lookHow, entry: '' } : S);
+  const lookTo = (i) => { S.look = i < S.i ? i : undefined; S.lookHow = S.redo = undefined; redraw(); };
+  const startRedo = () => { S.redo = { wrong: [], entry: '' }; S.lookHow = undefined; redraw(); };
+  const lookButton = (i, text, pic) => `<button class="chip look" data-look="${i}">${pic ? UI.back : ''}<span>${text}</span>${pic ? '' : UI.next}</button>`;
   const optionButtons = (q) => {
-    const done = S.phase === 'done', words = !q.pictures && q.options.some((o) => /[a-z]{3}/.test(o)), long = q.options.some((o) => o.length > 13 || o.split(' ').some((w) => w.length > 9));
-    return `<div class="opts ${q.pictures ? 'pics' : ''} ${words || long ? 'words' : ''} ${long && !q.pictures ? 'one' : ''}">${q.options.map((o, i) => { const yes = done && o === q.answer, no = S.wrong.includes(o); return `<button data-opt="${i}" ${done || no ? 'disabled' : ''} class="${yes ? 'yes' : no ? 'no' : ''}"><span class="n">${yes ? UI.tick : no ? UI.cross : i + 1}</span>${q.pictures ? P.option(o) : `<span>${maths(o)}</span>`}${yes && S.marks[S.i] !== 'miss' ? `<span class="ribbon">Correct! ${P.star()}</span><svg class="sparkle" viewBox="0 0 44 30" aria-hidden="true"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM34 14q.7 6 7 7-6.300 1-7 7-.7-6-7-7 6.300-1 7-7Z" fill="currentColor"/></svg>` : ''}</button>`; }).join('')}</div>`;
+    const s = shown(), done = s.phase === 'done', words = !q.pictures && q.options.some((o) => /[a-z]{3}/.test(o)), long = q.options.some((o) => o.length > 13 || o.split(' ').some((w) => w.length > 9));
+    return `<div class="opts ${q.pictures ? 'pics' : ''} ${words || long ? 'words' : ''} ${long && !q.pictures ? 'one' : ''}">${q.options.map((o, i) => { const yes = done && o === q.answer, no = s.wrong.includes(o); return `<button data-opt="${i}" ${done || no ? 'disabled' : ''} class="${yes ? 'yes' : no ? 'no' : ''}"><span class="n">${yes ? UI.tick : no ? UI.cross : i + 1}</span>${q.pictures ? P.option(o) : `<span>${maths(o)}</span>`}${yes && S.marks[s.i] !== 'miss' ? `<span class="ribbon">Correct! ${P.star()}</span><svg class="sparkle" viewBox="0 0 44 30" aria-hidden="true"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM34 14q.7 6 7 7-6.300 1-7 7-.7-6-7-7 6.300-1 7-7Z" fill="currentColor"/></svg>` : ''}</button>`; }).join('')}</div>`;
   };
   const typing = (q) => {
-    const done = S.phase === 'done', entry = `<div class="entry ${done ? 'yes' : S.phase === 'retry' ? 'tried' : ''}">${q.pre ? `<span>${q.pre}</span>` : ''}<output id="entry" aria-label="Your answer">${done ? q.answer : S.entry}</output>${q.unit ? `<span>${maths(q.unit)}</span>` : ''}</div>`;
+    const s = shown(), done = s.phase === 'done', entry = `<div class="entry ${done ? 'yes' : s.phase === 'retry' ? 'tried' : ''}">${q.pre ? `<span>${q.pre}</span>` : ''}<output id="entry" aria-label="Your answer">${done ? q.answer : s.entry}</output>${q.unit ? `<span>${maths(q.unit)}</span>` : ''}</div>`;
     if (done) return entry;
     const extra = [...(q.point ? ['.'] : []), ...(q.minus ? ['−'] : [])];
     return `${entry}<div class="pad" style="--g:${4 - extra.length}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-key="${n}">${n}</button>`).join('')}${extra.map((k) => `<button class="sym" data-key="${k}" aria-label="${k === '.' ? 'point' : 'minus'}">${k}</button>`).join('')}<button class="del" data-key="del" aria-label="Delete">${UI.del}</button><button class="go" data-key="go">Check</button></div>`;
   };
   const steps = (q) => `<ol class="steps">${[].concat(q.hint).map((h) => `<li><span>${maths(h)}</span></li>`).join('')}</ol>${q.help && !S.hint ? P.draw(q.help) : ''}`;
   const feedback = (q) => {
+    if (S.redo) {
+      const again = S.redo.wrong.length, back = `<button class="btn quiet" data-look="${S.i}">Back to question ${S.i + 1}</button>`;
+      return `<div class="fb redo"><span class="face buddyface">${facePic(buddy())}</span><div><strong>${again ? 'Not quite. One more go!' : 'Change your answer'}</strong>${again ? steps(q) : '<p>Fix it for practice. Your score stays the same.</p>'}</div>${back}</div>`;
+    }
+    if (looking()) {
+      const { i, wrong } = shown(), mark = S.marks[i], tried = !q.options && wrong.length ? `You put ${wrong.map((w) => maths(w)).join(', then ')}. ` : '';
+      return `<div class="fb"><span class="face ${mark === 'miss' ? 'buddyface' : ''}">${mark === 'miss' ? facePic(buddy()) : UI.tick}</span><div><strong>${{ star: 'Right first time!', ok: S.fixed?.includes(i) ? 'You fixed it!' : 'Right on your second try!' }[mark] || 'A tricky one'}</strong><p>${tried}${mark === 'miss' && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><div class="lookgo">${mark === 'miss' ? '<button class="btn teal" data-redo>Change my answer</button>' : ''}<button class="btn coral" data-look="${S.i}">Back to question ${S.i + 1} ${UI.next}</button></div></div>`;
+    }
     if (S.phase === 'done') {
       const miss = S.marks[S.i] === 'miss', last = S.i === S.qs.length - 1;
       return `<div class="fb"><span class="face ${miss ? 'buddyface' : ''}">${miss ? facePic(buddy()) : UI.tick}</span><div><strong>${miss ? 'Let’s look at it together' : `${PRAISE[S.i % PRAISE.length]} ${P.party}`}</strong><p>${miss && q.options && !q.pictures ? `The answer is ${maths(q.answer)}. ` : ''}${maths(q.explain)}</p></div><button class="btn coral" data-next>${!last ? 'Next question' : inDetour() ? 'Finish detour' : 'See my stars'} ${UI.next}</button></div>`;
@@ -138,43 +154,43 @@
   // The explanation from the Short Lesson for this kind of question. It opens by itself after two wrong tries, or from the button at any time.
   // Races have neither, so both riders get the same help. Opening it before the first try counts as a hint.
   const canExplain = (q) => !S.race && ShortLessons.explains(q.topic || S.topic, q.skill);
-  const explaining = (q) => canExplain(q) && (S.how ?? (S.phase === 'done' && S.marks[S.i] === 'miss'));
-  const howButton = (q) => (canExplain(q) ? `<button class="chip howto" data-how="open" aria-expanded="${!!explaining(q)}" ${S.phase === 'ask' && hintCosts() && !S.usedHint.includes(S.i) ? 'aria-label="Show me how. It takes 2 XP off"' : ''}>${QuickLaunch.book}<span>Show me how</span></button>` : '');
+  const explaining = (q) => canExplain(q) && (shown().how ?? (shown().phase === 'done' && S.marks[shown().i] === 'miss'));
+  const howButton = (q) => (canExplain(q) ? `<button class="chip howto" data-how="open" aria-expanded="${!!explaining(q)}" ${!looking() && S.phase === 'ask' && hintCosts() && !S.usedHint.includes(S.i) ? 'aria-label="Show me how. It takes 2 XP off"' : ''}>${QuickLaunch.book}<span>Show me how</span></button>` : '');
   const tapHow = (what) => {
-    const q = S.qs[S.i], topic = q.topic || S.topic; if (what === 'say') return Sound.read(ShortLessons.explainWords(topic, q.skill), S.year);
-    S.how = !explaining(q); if (S.how && S.phase === 'ask' && !S.usedHint.includes(S.i)) S.usedHint.push(S.i);
-    drawBoard(); if (S.how) { $('#how h3').focus({ preventScroll: true }); $('#how').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); } else $('.howto').focus({ preventScroll: true });
+    const q = S.qs[shown().i], topic = q.topic || S.topic; if (what === 'say') return Sound.read(ShortLessons.explainWords(topic, q.skill), S.year);
+    const open = !explaining(q); if (looking()) S.lookHow = open; else { S.how = open; if (open && S.phase === 'ask' && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); }
+    drawBoard(); if (open) { $('#how h3').focus({ preventScroll: true }); $('#how').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); } else $('.howto').focus({ preventScroll: true });
   };
   const drawBoard = () => {
     if (S.detour?.state === 'detour_complete') { $('#board').innerHTML = SmartDetour.complete(buddy(), Accounts.earning, S.detour.main.i + 1); $('#say').innerHTML = $('#howbox').innerHTML = ''; return; }
     if (inPuzzle()) { $('#board').innerHTML = Brain.card(S.brain, Accounts.puzzleStarsLeft); $('#say').innerHTML = Brain.aha(S.brain); $('#howbox').innerHTML = ''; Sound.ready([S.brain.puzzle.prompt], S.year); return; }
-    const q = S.qs[S.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
-    $('#board').innerHTML = `<div class="tools">${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i)) ? HintBulb.button(S.hint, hintCosts()) : ''}${howButton(q)}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${S.hint && S.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
+    const s = shown(), q = S.qs[s.i], sum = q.prompt.endsWith('= ?'), n = q.prompt.replace(/\^\{|\}/g, '').length, size = n > 34 ? 'long' : n > 18 ? 'mid' : '';
+    $('#board').innerHTML = `${looking() ? `<p class="lookback">${S.redo ? 'Changing' : 'Looking back at'} question ${s.i + 1}</p>` : ''}<div class="tools">${s.i ? lookButton(s.i - 1, 'Previous', true) : ''}${looking() && s.i < S.i - 1 ? lookButton(s.i + 1, 'Next') : ''}${Sound.canRead ? `<button class="chip read" data-say>${UI.sound} Read question</button>` : ''}${!looking() && (S.phase === 'ask' || (S.phase === 'retry' && S.usedHint.includes(S.i))) ? HintBulb.button(S.hint, hintCosts()) : ''}${howButton(q)}</div><h2 tabindex="-1" class="${size}">${maths(sum && n < 18 ? q.prompt.replace(/ /g, '\u00a0') : q.prompt)}</h2>${q.visual ? `<div class="vis ${TALL.includes(q.visual.t) ? 'tall' : ''}">${P.draw(q.visual)}</div>` : ''}${s.hint && s.phase !== 'done' ? HintBulb.drawer(q, q.topic || S.topic, maths, hintCosts()) : ''}${q.options ? optionButtons(q) : typing(q)}`;
     $('#say').innerHTML = feedback(q); $('#howbox').innerHTML = explaining(q) ? ShortLessons.explain(q.topic || S.topic, q.skill, maths) : '';
-    Sound.ready(S.qs.slice(S.i).map((x) => x.prompt), S.year);
+    Sound.ready(S.qs.slice(s.i).map((x) => x.prompt), S.year);
   };
 
   // Up to 12 questions get a stone each. Longer rounds get a bar with a star at each quarter.
   const streamers = `<svg class="party" viewBox="0 0 150 70" aria-hidden="true"><path d="${P.starD(75, 14, 13)}" fill="#FFC53D" stroke="#E9A400" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M34 18q-10 6-2 12t-4 12" stroke="#F48FB1"/><path d="M116 18q10 6 2 12t4 12" stroke="#5EC4B6"/><path d="M50 8l-6-5M22 52l-9 2M128 52l9 2" stroke="#A98BE8"/><path d="M100 8l6-5M16 34l-6-3M134 34l6-3" stroke="#FFB938"/></g></svg>`;
   const spot = (i) => (S.qs.length <= 12 ? (i / S.qs.length) * 100 : ((i + 0.5) / S.qs.length) * 100);
   const drawTrack = (from) => {
-    const n = S.qs.length, el = $('#track'), done = S.phase === 'done', cheer = done && !inPuzzle() && S.marks[S.i] !== 'miss';
+    const { i: at, phase } = shown(), n = S.qs.length, el = $('#track'), done = phase === 'done', cheer = done && !looking() && !inPuzzle() && S.marks[at] !== 'miss';
     el.classList.toggle('indetour', inDetour()); el.classList.toggle('inpuzzle', inPuzzle());
-    if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${S.i + 1} of ${n}`); $('#count').textContent = `Detour ${S.i + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, S.i, S.marks, name); return; }
-    el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${S.i + 1} of ${n}`);
+    if (inDetour()) { const name = maths(SmartDetour.topicFor(S.topic).name); el.setAttribute('aria-label', `Detour: ${name}. Question ${at + 1} of ${n}`); $('#count').textContent = `Detour ${at + 1} of ${n}`; el.innerHTML = SmartDetour.banner(S.detour, at, S.marks, name); return; }
+    el.setAttribute('aria-label', inPuzzle() ? 'Logic Break' : `Question ${at + 1} of ${n}`);
     // Where this question of a mix came from.
-    if (S.mix) $('#from').innerHTML = inPuzzle() ? '' : DailyMix.label(S.qs[S.i]);
-    if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${S.i + 1} of ${n}`;
+    if (S.mix) $('#from').innerHTML = inPuzzle() ? '' : DailyMix.label(S.qs[at]);
+    if (inPuzzle()) $('#count').innerHTML = Brain.breakBadge(); else $('#count').textContent = `${S.brain ? 'Maths Q' : 'Question '}${at + 1} of ${n}`;
     el.style.setProperty('--n', n);
-    const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : S.phase === 'retry' ? 'nudge' : ''}" style="left:${spot(S.i)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
+    const m = buddy(), hopper = `<div class="hopper ${cheer ? 'glad' : phase === 'retry' ? 'nudge' : ''}" style="left:${spot(at)}%">${cheer ? streamers : ''}<img src="${m.hop}" width="${m.hopW}" height="220" alt="" decoding="sync"></div>`;
     const mark = (m) => (m ? `<span class="mark ${m}">${m === 'miss' ? UI.cross : UI.tick}</span>` : '');
     el.innerHTML = n <= 12
-      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === S.i ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
-      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === S.i ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
+      ? `<div class="stones">${S.qs.map((_, i) => `<span class="stone1 ${i === at ? 'now1' : ''}">${stone(i, i + 1)}${mark(S.marks[i])}</span>`).join('')}</div>${hopper}`
+      : `<div class="mile"><div class="segs">${S.qs.map((_, i) => `<i class="${S.marks[i] === 'star' ? 'star1' : S.marks[i] || (i === at ? 'now1' : '')}"></i>`).join('')}</div>${hopper}</div><div class="checks">${[25, 50, 75, 100].map((p) => `<span style="left:${p === 100 ? 98 : p}%">${P.star((S.marks.length / n) * 100 >= p)}${p}%</span>`).join('')}</div>`;
     drawGhost();
     const h = el.querySelector('.hopper');
     if (from !== undefined && !calm.matches) {
-      const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(S.i)) / 100) * w;
+      const w = h.parentElement.clientWidth, dx = ((spot(from) - spot(at)) / 100) * w;
       h.animate([{ transform: `translate(${dx}px,0) scale(1,.86)` }, { transform: `translate(${dx * 0.5}px,-46px) scale(.94,1.1)`, offset: 0.5 }, { transform: 'translate(0,0) scale(1.08,.88)', offset: 0.86 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
     }
   };
@@ -212,13 +228,13 @@
     if (S.view === 'trainer') Trainer.fill(); else if (S.view === 'sats') SatsPrep.fill(); else if (RIDER[S.view]) Riders.fill(S.view);
     if (focus) { scrollTo(0, 0); $(S.view === 'play' ? '#board h2' : 'h1').focus({ preventScroll: true }); }
   };
-  const go = (view, more = {}) => { Trainer.stop(); StartingCheck.stop(); SatsPrep.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
+  const go = (view, more = {}) => { if (['picker', 'lesson', 'play'].includes(view) && !more.race && !more.pit && !more.mix && LiveSettings.isOff(more.topic || S.topic)) view = 'topics'; Trainer.stop(); StartingCheck.stop(); SatsPrep.stop(); ParentProgress.stop(); S = { v: 2, view, year: S.year, topic: S.topic, level: S.level, ...more }; show(true); route(); };
   // These have their own addresses, so the back button and links work.
   const RIDER = { board: '#/leaderboard', races: '#/challenges', rewards: '#/rewards' }, HUB = { ...RIDER, trainer: '#/trainer', check: '#/starting-check', sats: '#/sats', mix: '#/daily-mix' }, hubAt = (hash) => Object.keys(HUB).find((v) => HUB[v] === hash && (!RIDER[v] || (Accounts.on && (v === 'rewards' || (v === 'races' ? Accounts.hasRaces : Accounts.hasBoard)))));
   const openHub = (v) => { go(v, { year: v === 'sats' ? 6 : S.year || Accounts.boardYear() }); if (v === 'trainer') Trainer.load(); };
   const address = () => (S.view === 'lesson' ? ShortLessons.address(S.topic) : HUB[S.view] || '');
   // Every screen is a step in the browser's history, so Back goes to the screen before and never straight out of the app. Each step keeps what it needs to open its screen again.
-  // A round can't be opened again, so the next screen takes its step. The parents' progress page works the same way, because it asks for the PIN first.
+  // A round can't be opened again, so the next screen takes its step. The parents' progress page works the same way.
   const ONCE = ['play', 'progress'];
   const step = () => { const { view, year, topic } = S; return ['play', 'end'].includes(view) ? { view: 'play' } : view === 'topics' ? { view, year } : ['picker', 'lesson'].includes(view) ? { view, year, topic } : { view }; };
   const sameStep = (a, b) => !!a && a.view === b.view && a.year === b.year && a.topic === b.topic;
@@ -253,7 +269,8 @@
     if (!risky()) return leave('', '', then);
     route(); leave('Stop this round?', yes, () => { leaving = true; history.back(); });
   };
-  const openGrown = () => { Accounts.settings(); grown.showModal(); };
+  // The title takes the focus. Without that the browser picks the first button it finds, which can be far down the page.
+  const openGrown = () => { Accounts.settings(); for (const d of grown.querySelectorAll('details')) d.open = false; grown.showModal(); document.getElementById('grownbody').scrollTop = 0; document.getElementById('growntitle').focus({ preventScroll: true }); };
   const openLesson = (id) => go('lesson', { year: YEARS.find((y) => y.topics.some((t) => t.id === id)).year, topic: id, lesson: ShortLessons.fresh(id) });
   const start = (level) => { if (Accounts.stopsPlay(level)) return; S.level = level; go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], detour: SmartDetour.fresh(S.topic), brain: Accounts.puzzlesOn ? Brain.fresh() : null, began: Date.now(), qs: makeRound(topicOf(), level, { length: lengthOf(topicOf()) }) }); };
   // A Pit Stop is a short round of the exact questions that were missed. It may mix topics.
@@ -269,10 +286,23 @@
     S.year = y.year; S.topic = race.topic_slug;
     go('play', { level, i: 0, marks: [], phase: 'ask', wrong: [], entry: '', hint: false, usedHint: [], race, began: Date.now(), qs: makeRound(topicOf(), level, { length: 'quick', rand: Riders.seeded(race.question_seed) }) });
   };
+  // The question on the screen, also while looking back.
+  const report = () => { const s = shown(), q = S.qs[s.i], topic = q.topic || S.topic; ReportQuestion.open({ q, topic, level: q.level ?? (inDetour() ? 0 : S.level), year: YEARS.find((y) => y.topics.some((t) => t.id === topic)).year, tries: s.wrong }); };
   const near = (el) => el?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 
   // ---- Playing ----
+  // A new answer to a missed question. Two wrong tries leave it missed, as in the round.
+  const change = (given) => {
+    const i = S.look, q = S.qs[i], { wrong } = S.redo, right = isRight(q, given); if (!/[^.−]/.test(given)) return;
+    if (!right) wrong.push(given);
+    if (right) { S.marks[i] = 'ok'; (S.fixed ||= []).push(i); S.redo = undefined; }
+    else if (wrong.length > 1 || q.options?.length === 2) { S.tries[i] = wrong; S.redo = undefined; }
+    else S.redo.entry = '';
+    drawTrack(); drawBoard(); Sound.play(right ? 'right' : 'miss'); if (right) confetti(26, $('.opts .yes') || $('.entry'));
+    (S.redo ? $('#board h2') : $('.fb .coral')).focus({ preventScroll: true }); near($('#say').firstElementChild);
+  };
   const answer = (given) => {
+    if (S.redo) return change(given);
     const q = S.qs[S.i];
     if (S.phase === 'done' || !/[^.−]/.test(given)) return;
     const right = isRight(q, given), first = S.phase === 'ask';
@@ -294,12 +324,12 @@
     if ($('#how')) $('#say').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); else near($('#say').firstElementChild);
   };
   const key = (k) => {
-    const q = S.qs[S.i];
-    if (k === 'go') return answer(S.entry);
-    if (k === 'del') S.entry = S.entry.slice(0, -1);
-    else if (k === '−') { if (!q.minus) return; S.entry = S.entry.startsWith('−') ? S.entry.slice(1) : '−' + S.entry; }
-    else if (S.entry.length < 9 && !(k === '.' && (!q.point || S.entry.includes('.')))) S.entry += k;
-    document.getElementById('entry').textContent = S.entry;
+    const q = S.qs[shown().i], at = S.redo || S;
+    if (k === 'go') return answer(at.entry);
+    if (k === 'del') at.entry = at.entry.slice(0, -1);
+    else if (k === '−') { if (!q.minus) return; at.entry = at.entry.startsWith('−') ? at.entry.slice(1) : '−' + at.entry; }
+    else if (at.entry.length < 9 && !(k === '.' && (!q.point || at.entry.includes('.')))) at.entry += k;
+    document.getElementById('entry').textContent = at.entry;
   };
   // The Smart Detour (smart-detour.js). Its 3 questions take the place of the round's, which waits in S.detour.main. Races and Pit Stops have none.
   const detourBox = document.getElementById('detour'), READY = { phase: 'ask', wrong: [], entry: '', hint: false, how: undefined };
@@ -307,8 +337,8 @@
   const $$ = (s) => detourBox.querySelector(s);
   const redraw = () => { drawTrack(); drawBoard(); $('#board h2').focus({ preventScroll: true }); scrollTo(0, 0); };
   const takeDetour = () => {
-    const { qs, i, marks, usedHint } = S; detourBox.close(); SmartDetour.startDetour(S.detour); S.detour.main = { qs, i, marks, usedHint };
-    Object.assign(S, READY, { qs: SmartDetour.questions(S.topic), i: 0, marks: [], usedHint: [], wrong: [] }); redraw(); Sound.play('hop');
+    const { qs, i, marks, usedHint, tries, fixed } = S; detourBox.close(); SmartDetour.startDetour(S.detour); S.detour.main = { qs, i, marks, usedHint, tries, fixed };
+    Object.assign(S, READY, { qs: SmartDetour.questions(S.topic), i: 0, marks: [], usedHint: [], tries: [], fixed: [], wrong: [] }); redraw(); Sound.play('hop');
   };
   // The clock moves on by the time spent away, so the detour never counts.
   const skipDetour = () => { detourBox.close(); S.began += SmartDetour.skipDetour(S.detour, Date.now()); $('#board h2').focus({ preventScroll: true }); };
@@ -322,7 +352,7 @@
     const slot = !inDetour() && Brain.slotAfter(S.brain, S.i, S.qs.length);
     if (slot) { Brain.open(S.brain, slot, S.year, Date.now()); redraw(); Sound.play('hop'); return; }
     if (S.i < S.qs.length - 1) {
-      const from = S.i++;
+      const from = S.i++; (S.tries ||= [])[from] = S.wrong;
       S.phase = 'ask'; S.wrong = []; S.entry = ''; S.hint = false; S.how = undefined; S.asked = Date.now();
       drawTrack(from); drawBoard(); Sound.play('hop');
       $('#board h2').focus({ preventScroll: true });
@@ -378,16 +408,19 @@
     else if (d.length) { Progress.length = d.length; show(); $(`[data-length="${d.length}"]`).focus(); }
     else if (d.level) start(+d.level);
     else if (d.swap) { if (+d.swap !== S.level) leave(`Start a new ${LEVEL[d.swap][0]} round?`, `Start ${LEVEL[d.swap][0]}`, () => start(+d.swap)); }
-    else if (d.opt) answer(S.qs[S.i].options[d.opt]);
+    else if (d.opt) answer(S.qs[shown().i].options[d.opt]);
     else if (d.key) key(d.key);
     else if (d.pick) pickPuzzle(S.brain.puzzle.options[d.pick]);
     else if (d.brain) { closePuzzle(); next(); }
+    else if (d.look) lookTo(+d.look);
+    else if ('redo' in d) startRedo();
     else if ('next' in d) next();
     else if (d.detour === 'back') endDetour();
     else if ('hint' in d) { S.hint = !S.hint; if (S.hint && !S.usedHint.includes(S.i)) S.usedHint.push(S.i); drawBoard(); near($('#hint')); $('[data-hint]').focus({ preventScroll: true }); }
     else if (d.how) tapHow(d.how);
+    else if ('report' in d) report();
     else if ('pit' in d) startPit();
-    else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[S.i]).prompt, S.year);
+    else if ('say' in d) Sound.read((S.brain?.puzzle || S.qs[shown().i]).prompt, S.year);
     else if ('mute' in d) { Progress.muted = !Progress.muted; b.outerHTML = d.mute ? muteIcon() : muteButton(); $('[data-mute]').focus(); Sound.play('hop'); }
     else if ('grown' in d) openGrown();
     else if ('board' in d) openHub('board');
@@ -398,8 +431,8 @@
   addEventListener('keydown', (e) => {
     if (inside()) { if (!document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) inside().key(e); return; }
     if (S.view === 'play' && inPuzzle() && /^[1-4]$/.test(e.key) && !document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey) return pickPuzzle(S.brain.puzzle.options[e.key - 1]);
-    if (S.view !== 'play' || S.phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-    const q = S.qs[S.i];
+    if (S.view !== 'play' || shown().phase === 'done' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const q = S.qs[shown().i];
     if (q.options) { const b = /^[1-6]$/.test(e.key) && $(`[data-opt="${e.key - 1}"]:not(:disabled)`); if (b) answer(q.options[e.key - 1]); return; }
     if (/^[\d.]$/.test(e.key)) key(e.key);
     else if (e.key === '-') key('−');

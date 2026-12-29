@@ -1,4 +1,4 @@
-// The parent progress page inside For Grown-Ups. accounts.js asks for the PIN or password first, then app.js shows it (#/parent-progress).
+// The parent progress page inside For Grown-Ups. accounts.js checks that a parent is signed in, then app.js shows it (#/parent-progress).
 // It covers the last 30 days. Topic percentages come from finished rounds only, so brain puzzles, Pit Stops and the trainer never change them.
 (function (root) {
   const DAYS = 30, ENOUGH = 10, TOPIC_ENOUGH = 5, WEAK = ['needs_work', 'slow'];

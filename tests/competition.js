@@ -164,6 +164,8 @@ const finish = (c, id, { level = 'medium', right = 10, total = 10, race = null, 
     const stars = (await rider(a, sam)).total_stars; psql('-1', '-f', path.join(root, 'supabase/migrations/005_mathsride_competition_master.sql')); assert.equal((await rider(a, sam)).total_stars, stars);
     sql(`delete from public.rider_profiles where id = '${sam}'`); psql('-1', '-f', path.join(root, 'supabase/migrations/005_mathsride_competition_master.sql')); assert.equal((await rider(a, sam)).year_level, 4);
     psql('-1', '-f', path.join(root, 'supabase/migrations/006_one_xp_and_race_news.sql')); assert.equal(sql("select count(*) from pg_proc where proname = 'claim_due_notifications'"), '2');
+    // 005 and 006 put back their own versions of functions that 015 changes later.
+    psql('-1', '-f', path.join(root, 'supabase/migrations/015_admin_system.sql'));
     psql('-f', path.join(root, 'supabase/verify/competition_master.sql'));
   });
   for (const id of made) await admin.auth.admin.deleteUser(id);

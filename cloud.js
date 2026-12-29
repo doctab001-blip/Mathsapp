@@ -40,6 +40,12 @@
 
       // The off switch for the brain puzzles (supabase/switches). It needs no sign-in and sends nothing about the child.
       puzzlesOn: async () => ok(await db.rpc('puzzles_on')),
+      // What an admin changed (live-settings.js, migration 015). It needs no sign-in either.
+      async liveSettings() {
+        const [set, topics, news] = await Promise.all([db.rpc('live_settings'), db.from('curriculum_overrides').select('topic_id,is_enabled,easy_count,medium_count,hard_count').order('topic_id'), db.from('announcements').select('id,title,body,audience,starts_at,ends_at').order('starts_at', { ascending: false }).limit(20)]);
+        return { board: ok(set).leaderboard_enabled, freezes: set.data.streak_freeze_cap, topics: ok(topics), news: ok(news) };
+      },
+      reportQuestion: async (row) => { ok(await db.from('question_reports').insert(row)); },
       progress: async (id) => ok(await db.from('learner_progress').select('topic_id,difficulty,stars,best_percent').eq('learner_id', id)),
       // Gives back true once the stars are in.
       importGuest: async (id, g) => ok(await db.rpc('import_progress', { p_learner_id: id, p_stars: g.stars, p_best: g.best, p_streak: g.days, p_last: g.last || null })),

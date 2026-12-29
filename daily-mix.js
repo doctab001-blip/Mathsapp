@@ -6,7 +6,7 @@
   // The tables each year has met, following the national curriculum. Year 1 has none yet, so it gets a number bond.
   const TABLES = { 2: [2, 5, 10], 3: [2, 3, 4, 5, 8, 10] }, ALL = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], tablesFor = (year) => (year < 2 ? [] : TABLES[year] || ALL);
   const shuffle = (list, rand) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const topicsOf = (year) => Maths.YEARS.find((y) => y.year === year).topics, findTopic = (id) => Maths.YEARS.flatMap((y) => y.topics).find((t) => t.id === id);
+  const topicsOf = (year) => Maths.YEARS.find((y) => y.year === year).topics.filter((t) => !t.off), findTopic = (id) => Maths.YEARS.flatMap((y) => y.topics).find((t) => t.id === id);
 
   // 3 Pit Stop questions at most, then 1 or 2 facts, and topics for the rest.
   const share = (year, due) => { const pit = Math.min(due, MAX_PIT), facts = year < 2 || pit === MAX_PIT ? 1 : 2; return { pit, facts, topics: TOTAL - pit - facts }; };
@@ -51,7 +51,7 @@
     const n = share(year, pit.length), list = pit.slice(0, n.pit).map((q) => ({ ...q, from: 'pit' })), seen = new Set(), used = {}, key = (q) => q.prompt + JSON.stringify(q.visual || '');
     list.forEach((q) => seen.add(key(q)));
     const add = (q) => { if (seen.has(key(q))) return false; seen.add(key(q)); list.push(q); return true; };
-    if (year < 2) for (let i = 0; i < 20 && !add({ ...make(topicsOf(1).find((t) => t.id === 'y1-add'), 0, 'Number bonds', rand), from: 'fact' }); i++);
+    if (year < 2) for (let i = 0; i < 20 && !add({ ...make(findTopic('y1-add'), 0, 'Number bonds', rand), from: 'fact' }); i++);
     else for (const [a, b] of factPairs(year, weak, n.facts, rand)) add({ ...fact(a, b), topic: 'y4-tables', level: 0, from: 'fact', pair: [a, b] });
     // Each topic gives 2 questions at most, so a mix stays a mix. A second time round fills any gaps.
     const order = wanted(year, progress, rand);

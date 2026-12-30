@@ -8,17 +8,19 @@
   const sound = () => plank(Progress.muted ? 'sound-off.webp' : 'sound.webp', 'Volume', `data-mute="plank" aria-label="Mute sound" aria-pressed="${Progress.muted}"`);
 
   const planks = (days, stars) => {
-    const hub = Object.fromEntries(Riders.ways()), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const me = Accounts.planks(), hub = Object.fromEntries(Riders.ways()), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     return `<nav class="planks" aria-label="More to do">${[
-      plank('flame.webp', `${many(days, 'day')} streak`, Accounts.on ? `data-acc="streak" aria-label="${many(days, 'day')} in a row. Open the calendar"` : `role="img" aria-label="${many(days, 'day')} in a row"`, 'hot'),
+      me.kid ? `<button class="plank who" data-acc="who" aria-label="${me.kid.name} is playing. Change child">${me.kid.face}<span>${me.kid.name}</span></button>` : me.addKid && plank('add-child.svg', 'Add a child', 'data-acc="addFirst"', 'who'),
+      plank('flame.webp', `${days}-day streak`, Accounts.on ? `data-acc="streak" aria-label="${many(days, 'day')} in a row. Open the calendar"` : `role="img" aria-label="${many(days, 'day')} in a row"`, 'hot'),
       plank('star.webp', many(stars, 'star'), `role="img" aria-label="${many(stars, 'star')} in total"`, 'stony'),
       ...Object.keys(HUB).filter((k) => hub[k]).map((k) => plank(HUB[k], hub[k], `data-hub="${k}"`)),
+      me.board && plank('cup.webp', 'Leaderboard', 'data-board'),
       window.Trainer && plank('times.webp', 'Times Tables &amp; MTC', 'data-go="#/trainer"', 'long'),
       window.SatsPrep && plank('pencil.webp', '<i>SATs</i> Prep (Y6)', 'data-go="#/sats" aria-label="SATs Prep, Year 6"'),
       window.DailyMix && plank('clock.svg', 'Daily 10-Min Mix', 'data-go="#/daily-mix"', 'long'),
       window.StartingCheck && plank('compass.svg', 'Starting Check', 'data-go="#/starting-check"'),
       sound(),
-      plank('people.webp', 'For Grown-Ups', 'data-grown'),
+      plank('people.webp', 'Parent Centre', 'data-grown'),
     ].filter(Boolean).join('')}</nav>`;
   };
 
@@ -26,8 +28,8 @@
   const part = (id, name, [w, h], alt) => `<img src="board/${id}-${name}.webp" width="${w}" height="${h}" alt="${alt}">`;
   const stage = (m, i, cards) => `<section class="band ${m.id}" aria-labelledby="band${i}"><div class="beam">${part(m.id, 'top', TOP[m.id], m.name)}<h2 id="band${i}">Years ${i * 3 + 1}–${i * 3 + 3} • ${m.stageLabel}</h2></div><div class="years">${cards}</div>${part(m.id, 'low', LOW[m.id], '')}</section>`;
   const home = ({ days, stars, stages, card }) => {
-    const me = Accounts.chips();
-    return `<div class="game"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1>${me ? `<div class="me">${me}</div>` : ''}${planks(days, stars)}
+    const corner = Accounts.corner();
+    return `<div class="game"><h1 class="logo" tabindex="-1"><img src="brand/mathsride.webp" width="960" height="299" alt="MathsRide"></h1>${corner ? `<div class="me">${corner}</div>` : ''}${planks(days, stars)}
     <div class="field"><img class="sign" src="board/sign.webp" width="1050" height="276" alt="Pick your year and learn with your buddy!">${LiveSettings.banner(Accounts.kidYear)}${Accounts.banners()}
     <nav class="bands" aria-label="School years">${stages.map((m, i) => stage(m, i, [1, 2, 3].map((n) => card(i * 3 + n)).join(''))).join('')}</nav></div></div>`;
   };

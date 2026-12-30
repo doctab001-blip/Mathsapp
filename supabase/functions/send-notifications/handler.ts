@@ -54,18 +54,18 @@ type Mail = { subject: string; text: string; html: string };
 type AccountMail = { id: string; kind: 'consent' | 'closing'; email: string; closes_on: string | null };
 
 function letter(n: Notice): Mail {
-  const off = `You can change or stop these emails in the app, under For Grown-Ups: ${site()}/#/grown-ups`;
+  const off = `You can change or stop these emails in the app, under Parent Centre: ${site()}/#/grown-ups`;
   const parts = n.digest?.map((c) => ({ head: `${c.name}, Year ${c.year}`, lines: summary(c) })) ?? [{ head: '', lines: [n.body] }];
   return {
     subject: n.title,
     text: [...parts.map((p) => [p.head, ...p.lines].filter(Boolean).join('\n')), site(), off].join('\n\n'),
-    html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(n.title)}</h1>${parts.map((p) => `${p.head ? `<h2 style="font-size:18px">${safe(p.head)}</h2>` : ''}${p.lines.map((l) => `<p style="margin:4px 0">${safe(l)}</p>`).join('')}`).join('')}<p><a href="${safe(site())}" style="display:inline-block;margin:16px 0;padding:12px 22px;border-radius:12px;background:#0B7A75;color:#fff;text-decoration:none">Open MathsRide</a></p><p style="font-size:13px;color:#5A6E8A">You can change or stop these emails in the app, under <a href="${safe(site())}/#/grown-ups">For Grown-Ups</a>.</p></div>`,
+    html: `<div style="font:16px/1.5 sans-serif;color:#1D3461;max-width:520px"><h1 style="font-size:22px">${safe(n.title)}</h1>${parts.map((p) => `${p.head ? `<h2 style="font-size:18px">${safe(p.head)}</h2>` : ''}${p.lines.map((l) => `<p style="margin:4px 0">${safe(l)}</p>`).join('')}`).join('')}<p><a href="${safe(site())}" style="display:inline-block;margin:16px 0;padding:12px 22px;border-radius:12px;background:#0B7A75;color:#fff;text-decoration:none">Open MathsRide</a></p><p style="font-size:13px;color:#5A6E8A">You can change or stop these emails in the app, under <a href="${safe(site())}/#/grown-ups">Parent Centre</a>.</p></div>`,
   };
 }
 
 // A record of the parent's consent, and the warning before an unused account is deleted.
 function accountLetter(m: AccountMail): Mail {
-  const remove = `Open the app, go to For Grown-Ups and choose Delete account. Or write to ${support} from this email address and we will do it for you.`;
+  const remove = `Open the app, go to the Parent Centre and choose Delete account. Or write to ${support} from this email address and we will do it for you.`;
   const day = m.closes_on && new Date(m.closes_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const [subject, lines] = m.kind === 'consent'
     ? ['You agreed to a MathsRide account', [

@@ -1,4 +1,4 @@
-// Opens For Grown-Ups in every state against a real local Supabase and checks that it always starts at the top, and that nothing is cut off.
+// Opens the Parent Centre in every state against a real local Supabase and checks that it always starts at the top, and that nothing is cut off.
 // Needs Playwright and "npx supabase start". Run: node tests/grown-ups.js [folder for pictures]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), OUT = process.argv[2], bin = process.env.SUPABASE_BIN;
@@ -48,5 +48,5 @@ const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], compu
     await Promise.all(Object.keys(SIZES).map(one));
     accounts = false; const g = await visit('phone'); await grown(g); await check(g, 'no-accounts', 'phone'); await g.locator('#wipe').click(); await g.locator('#wipe', { hasText: 'Yes, clear everything' }).click(); await g.getByText('All progress is cleared.').waitFor();
   } finally { await browser.close(); server.close(); }
-  console.log(faults.length ? faults.join('\n') : 'ok: For Grown-Ups starts at the top in every state and size'); assert.deepEqual(errors, []); process.exitCode = faults.length ? 1 : 0;
+  console.log(faults.length ? faults.join('\n') : 'ok: the Parent Centre starts at the top in every state and size'); assert.deepEqual(errors, []); process.exitCode = faults.length ? 1 : 0;
 })().catch((e) => { console.error(e); process.exit(1); });

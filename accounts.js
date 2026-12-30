@@ -36,7 +36,7 @@
     if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code is wrong or too old. Check the newest email, or ask for another.';
     if (/signups not allowed|user not found/i.test(m)) return 'We could not find an account with that email.';
     if (/different from the old/i.test(m)) return 'That is already your password. Please choose a new one.';
-    if (/reauthenticat/i.test(m)) return 'Please sign out, sign in again, and then change it.';
+    if (/reauthenticat/i.test(m)) return 'Please log out, log in again, and then change it.';
     if (/password/i.test(m)) return 'Please choose a longer password, at least 8 characters.';
     if (/rate limit|security purposes|too many/i.test(m)) return 'Too many tries. Please wait a minute, then try again.';
     if (/display_name/.test(m)) return 'Please use one short first name or nickname, with no spaces, links or long numbers.';
@@ -73,11 +73,11 @@
   const resume = () => { const level = wanted; wanted = null; if (level !== null) hooks.play(level); };
   const signIn = (mode = 'up') => {
     const up = mode === 'up';
-    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? 'For a parent or guardian. It is free and takes one minute.' : 'Sign in with the parent’s email.'}</p>
+    open(up ? 'Create a parent account' : 'Welcome back', `<p>${up ? 'For a parent or guardian. It is free and takes one minute.' : 'Log in with the parent’s email.'}</p>
       <form data-form="${mode}"><label>Your email<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label>
       <label>${up ? 'Choose a password' : 'Password'}<input name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" ${up ? 'minlength="8"' : ''} required>${up ? '<small>At least 8 characters.</small>' : ''}</label>
       ${up ? '<label class="check"><input name="adult" type="checkbox" required><span>I am the child’s parent or guardian, and I agree to the <button type="button" class="link" data-acc="privacy">privacy policy</button>.</span></label>' : ''}
-      <button class="btn teal">${up ? 'Create account' : 'Sign in'}</button></form>
+      <button class="btn teal">${up ? 'Create account' : 'Log in'}</button></form>
       <div class="row small">${up ? '<button class="link" data-acc="in">I already have an account</button>' : '<button class="link" data-acc="forgot">Forgot password?</button><button class="link" data-acc="up">Create an account</button>'}</div>`);
   };
 
@@ -179,7 +179,7 @@
     if (!kid) return invite();
     const g = last?.got;
     // The round was played before the parent signed in.
-    if (!last) return '<p class="xp wait">You are signed in. Your next round earns XP!</p>';
+    if (!last) return '<p class="xp wait">You are logged in. Your next round earns XP!</p>';
     if (!g) return '<p class="xp wait">Adding your XP…</p>';
     if (g === 'later') return '<p class="xp wait">You are offline. We will add your XP when you are back online.</p>';
     return `<p class="xp"><b>+${g.xp} XP</b>${g.bonus ? `<span>includes ${g.bonus} for your streak</span>` : ''}${g.more && !g.xp && !g.resting ? '<span>You have all of today’s Easy XP. Try Medium for more!</span>' : ''}${g.more?.hint_xp ? `<span>${g.more.hint_xp} XP less for using hints</span>` : ''}${g.more?.detour_xp ? `<span>includes ${g.more.detour_xp} for your detour</span>` : ''}${g.resting ? '<span>Great effort! Time for a rest. XP starts again in a while.</span>' : ''}</p>
@@ -213,6 +213,14 @@
     if (!user) return cup;
     const n = unread();
     return `${kid ? `<button class="chip who" data-acc="who" aria-label="${esc(kid.display_name)} is playing. Change child">${face(kid.mascot_id)}<span>${esc(kid.display_name)}</span></button>` : '<button class="chip" data-acc="addFirst">Add a child</button>'}${cup}<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${ICON.bell}${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button>`;
+  };
+  // The same for the home page: planks for the side, and the buttons in the top right corner. The log in button waits until we know that nobody is signed in.
+  const planks = () => ({ kid: user && kid && { name: esc(kid.display_name), face: face(kid.mascot_id) }, addKid: !!user && !kid && !!account, board: on && hasBoard() && !Riders.on });
+  const corner = () => {
+    if (!on) return '';
+    if (!user) return read(CACHE) ? '' : '<button class="chip door" data-acc="in"><img src="icons/3d/login.svg" width="96" height="96" alt=""><span>Log in</span></button>';
+    const n = unread();
+    return `<button class="chip bell" data-acc="bell" aria-label="${n ? many(n, 'new notice') : 'Notices'}">${n ? `<em>${Math.min(n, 9)}</em>` : ''}</button><button class="chip door" data-acc="leave"><img src="icons/3d/logout.svg" width="96" height="96" alt=""><span>Log out</span></button>`;
   };
   const strip = () => (on && !user ? `<div class="accbar">${invite()}</div>` : '') + Riders.strip() + (user ? PitStop.banner() : '');
   // On the home page, League, Races and Rewards are planks at the side.
@@ -282,16 +290,16 @@
   const pushOff = async () => { const s = await pushNow().catch(() => null); if (s) { await cloud.removePush(s.endpoint).catch(() => {}); await s.unsubscribe(); } };
 
   const hour = (h) => `${String(h).padStart(2, '0')}:00`;
-  // The part of "For grown-ups" that belongs to the account.
+  // The part of the Parent Centre that belongs to the account.
   const pic = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, SIGN = {
     kids: pic('<circle cx="7.500" cy="8" r="3.700" fill="#4A90E2"/><circle cx="17" cy="9" r="3.200" fill="#F26B5B"/><path d="M1 20c0-9 13-9 13 0Z" fill="#4A90E2"/><path d="M12.500 20c.500-7.500 10.500-7.500 10.500 0Z" fill="#F26B5B"/>'),
     me: pic('<circle cx="12" cy="7.500" r="4.500" fill="#2FA79C"/><path d="M3 21.500c0-11 18-11 18 0Z" fill="#2FA79C"/>') };
   const card = (sign, title, body) => `<section class="gcard"><h3>${sign}${title}</h3>${body}</section>`;
   const settings = async () => {
     const el = $('#grownaccount'); if (!on || !el) return;
-    if (pending()) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>Nearly done. Tap the link we sent to ${esc(pending().email)}.</p><div class="row"><button class="btn teal" data-acc="pending">Show me</button><button class="btn quiet" data-acc="in">Sign in</button></div>`); return; }
-    if (!user) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>An account saves progress on every device. It also adds ${hasBoard() ? 'a leaderboard and ' : ''}reminders. ${signUpFirst ? 'You need one to play.' : 'The game works without one.'}</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Sign in</button></div>`); return; }
-    if (!account) { el.innerHTML = card(SIGN.me, 'Your account', '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Sign out</button></div>'); return; }
+    if (pending()) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>Nearly done. Tap the link we sent to ${esc(pending().email)}.</p><div class="row"><button class="btn teal" data-acc="pending">Show me</button><button class="btn quiet" data-acc="in">Log in</button></div>`); return; }
+    if (!user) { el.innerHTML = card(SIGN.me, 'Parent account', `<p>An account saves progress on every device. It also adds ${hasBoard() ? 'a leaderboard and ' : ''}reminders. ${signUpFirst ? 'You need one to play.' : 'The game works without one.'}</p><div class="row"><button class="btn teal" data-acc="up">Create an account</button><button class="btn quiet" data-acc="in">Log in</button></div>`); return; }
+    if (!account) { el.innerHTML = card(SIGN.me, 'Your account', '<p>We could not load your settings. Please check the internet.</p><div class="row"><button class="btn quiet" data-acc="signout">Log out</button></div>'); return; }
     const p = account.notification_prefs, tick = (k, name, more) => `<label class="check"><input type="checkbox" data-pref="${k}" ${p[k] ? 'checked' : ''}><span><b>${name}</b> <small>${more}</small></span></label>`, times = (k, now) => `<select data-pref="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${k === 'preferred_hour' ? h : hour(h)}" ${(k === 'preferred_hour' ? h === p[k] : hour(h) === now) ? 'selected' : ''}>${hour(h)}</option>`).join('')}</select>`;
     const at = p.preferred_hour, s = parseInt(p.quiet_hours_start, 10), e = parseInt(p.quiet_hours_end, 10), hush = s === e ? false : s < e ? at >= s && at < e : at >= s || at < e, sub = await pushNow().catch(() => null);
     const rewards = $('#riderset', el);
@@ -301,7 +309,7 @@
       <div class="times"><label>Remind at${times('preferred_hour')}</label><label>Quiet from${times('quiet_hours_start', p.quiet_hours_start)}</label><label>Quiet until${times('quiet_hours_end', p.quiet_hours_end)}</label></div>${hush ? '<p class="warn">The daily reminder is inside quiet time, so it will not be sent. Please pick another hour.</p>' : ''}
       <label>Time zone<select data-zone>${zones(account.timezone)}</select></label>
       ${canPush() ? `<button class="btn quiet" data-acc="${sub ? 'pushoff' : 'pushon'}">${sub ? 'Turn off notifications on this device' : 'Turn on notifications on this device'}</button>` : ''}<p id="pushnote">${sub ? 'Reminders come to this device.' : canPush() ? 'Until you turn this on, reminders come by email.' : onPhone && config.vapidPublicKey ? 'Reminders come by email. To get them on this device, first add the game to your Home Screen from the Share menu.' : 'Reminders come by email.'}</p>`)}
-      <div id="riderset"></div>${card(SIGN.me, 'Your account', `<p>Signed in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="setpin">${myPin() ? 'Change PIN' : 'Set a PIN'}</button><button class="btn quiet" data-acc="signout">Sign out</button></div><button class="link danger" data-acc="goodbye">Delete account</button>`)}`;
+      <div id="riderset"></div>${card(SIGN.me, 'Your account', `<p>Logged in as ${esc(user.email)}.</p><div class="row"><button class="btn quiet" data-acc="password">Change password</button><button class="btn quiet" data-acc="setpin">${myPin() ? 'Change PIN' : 'Set a PIN'}</button><button class="btn quiet" data-acc="signout">Log out</button></div><button class="link danger" data-acc="goodbye">Delete account</button>`)}`;
     // Keep the rewards on screen until the new ones are here, so the page does not jump.
     if (rewards) $('#riderset', el).replaceWith(rewards);
     await Riders.settings($('#riderset', el));
@@ -340,6 +348,8 @@
     bell: showNotices, streak: showCalendar, calweek: () => { month = false; calendar(); }, calmonth: () => { month = true; calendar(); },
     lbyear: () => tab({ all: false }), lball: () => tab({ all: true }), lbweek: () => tab({ week: true }), lbever: () => tab({ week: false }), lbagain: () => loadBoard(),
     pushon: async () => { await pushOn(); if (await pushNow()) settings(); }, pushoff: async () => { await pushOff(); settings(); },
+    // A child can press this one, so it asks first.
+    leave: () => open('Log out?', `<p>Stars and progress stay safe in your account. ${signUpFirst ? 'You need the parent’s email and password to play again.' : 'You need the parent’s email and password to log in again.'}</p><div class="row"><button class="btn teal" data-acc="close">Stay logged in</button><button class="btn quiet" data-acc="signout">Log out</button></div>`),
     signout: async () => { await pushOff(); await cloud.signOut(); grown().close(); }, goodbye: () => { grown().close(); goodbye(); },
   };
   const tab = (change) => { Object.assign(board, change); const key = document.activeElement?.dataset?.acc; hooks.render(); $(`[data-acc="${key}"]`)?.focus(); };
@@ -355,7 +365,7 @@
     async password(f) {
       // The server may want a fresh sign-in, which the PIN does not give.
       try { await cloud.savePassword(f.password.value); } catch (e) { if (!/reauthenticat/i.test(e.message)) throw e; afterGate = newPassword; gatePass(); return; }
-      open('Password changed', '<p>Use the new password next time you sign in. Your other devices are signed out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>');
+      open('Password changed', '<p>Use the new password next time you log in. Your other devices are logged out.</p><div class="row"><button class="btn teal" data-acc="close">Done</button></div>');
     },
     async up(f) { email = f.email.value.trim(); const now = await cloud.signUp(email, f.password.value, zoneHere()); if (!now) { wait(email, f.password.value); showPending(true); } },
     async in(f) { email = f.email.value.trim(); try { await cloud.signIn(email, f.password.value); } catch (e) { if (!/not confirmed/i.test(e.message)) throw e; wait(email, f.password.value); showPending(); } },
@@ -425,7 +435,7 @@
   };
 
   window.Accounts = {
-    on, start, strip, banners, chips, finished, settings, stopsPlay, drawResult, openProgress,
+    on, start, strip, banners, chips, planks, corner, finished, settings, stopsPlay, drawResult, openProgress,
     // Goes on the finish screen.
     result: () => (on ? `<div id="result" role="status">${resultText()}</div>` : ''),
     boardYear, get hasBoard() { return hasBoard(); }, hasRaces, get kidYear() { return kid?.year_group || 0; }, get canReport() { return !!kid && !!cloud?.reportQuestion; }, report: (row) => cloud.reportQuestion({ ...row, learner_id: kid.id }), get signedIn() { return !!user; },

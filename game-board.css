@@ -28,10 +28,12 @@ body:has(.game) .land{display:block}body:has(.game) .scenery{display:none}
 button.plank:active,.me button.chip:active{transform:translateY(2px);box-shadow:0 1px 0 #5E3413,0 2px 3px #3b241357}
 @media(hover:hover){button.plank:hover::before,.me button.chip:hover::before,.game .card:hover{filter:brightness(1.07)}}
 .plank:focus-visible,.me .chip:focus-visible,.game .card:focus-visible{outline:4px solid #1D5FB4;outline-offset:-1px;box-shadow:0 0 0 3px #fff}
-.me .chip{padding:3px 13px 4px}.me .who{padding-left:6px}.me .who>span:last-child{overflow:hidden;text-overflow:ellipsis;max-width:7em}
-.me .who img{width:36px;height:36px;border-radius:50%;background:#EAF6F1;box-shadow:0 0 0 3px #A9B0B5,0 0 0 4.500px #59626A}
-.me .bell{justify-content:center;padding:3px 10px;min-width:46px}.me .bell .ico{display:none}.me .bell::after{content:'';width:28px;height:28px;background:url(icons/3d/bell.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #3b241380)}
-.me .bell::before{border-image:var(--wood) 30 100 fill/15px 23px}.me [data-board] .ico{display:none}.me [data-board]::after{content:'';order:-1;width:28px;height:28px;background:url(icons/3d/cup.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #3b241380)}
+/* The child who is playing */
+.plank.who img{width:36px;height:36px;margin:-2px -4px;border-radius:50%;background:#EAF6F1;box-shadow:0 0 0 2px #A9B0B5,0 0 0 3.500px #59626A}.plank.who[data-acc=addFirst] img{width:32px;height:32px;margin:-2px;background:none;box-shadow:none}
+.plank.who>span{overflow:hidden;text-overflow:ellipsis;max-width:9em;padding:3px 2px;margin:-3px 0}
+/* The bell and the log in or log out button, in the top right corner */
+.me{gap:8px;justify-self:end}.me .chip{padding:3px 13px 4px 10px;min-width:46px}.me .door img{width:30px;height:30px;filter:drop-shadow(0 2px 2px #3b241380)}
+.me .bell{justify-content:center;padding:3px 10px}.me .bell::after{content:'';width:28px;height:28px;background:url(icons/3d/bell.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #3b241380)}
 .me .bell em{font-style:normal;text-shadow:none}
 
 /* The three stages: a top, a middle that stretches, and a foot */
@@ -55,25 +57,25 @@ button.plank:active,.me button.chip:active{transform:translateY(2px);box-shadow:
 .game .doodle{right:4.500cqw;top:3.200cqw;width:17cqw}
 @media(min-width:680px){.game .bands{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(min-width:680px) and (max-width:900px){.band .years{padding:0 9.500%}.game .doodle{display:none}.game .card{gap:0 3.500cqw}.beam h2{left:12%;right:12%;font-size:12.500px;line-height:1;white-space:normal;text-wrap:balance}.land .far{display:none}}
-@media(max-width:679px){.land .far{display:none}.game .field>.sign{width:min(400px,100%)}.band{max-width:430px}.me .who>span:last-child{max-width:5em}}
-@media(max-width:350px){.game .doodle{display:none}.me{gap:6px}}
+@media(max-width:679px){.land .far{display:none}.game .field>.sign{width:min(400px,100%)}.band{max-width:430px}}
+@media(max-width:479px){.me .door{padding:3px 8px}.me .door span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:350px){.game .doodle{display:none}.me{gap:6px}.game .logo img{height:54px}}
 @media(min-width:1024px){
-.game{grid-template-columns:206px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:'logo field' 'planks field' 'me field' '. field';align-items:start;gap:0 26px}
+.game{position:relative;grid-template-columns:206px minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:'logo field' 'planks field' '. field';align-items:start;gap:0 26px}
 .game .logo{grid-area:logo;width:206px;margin:0 0 8px}.game .field{grid-area:field;max-width:1270px;justify-self:center;width:100%}
 .game .logo img{height:81px;max-width:none}
-.game .field>.sign{width:min(480px,44vw);margin-top:-14px}
-.planks,.me{position:relative;margin:0;padding:0 0 7px;mask:none;-webkit-mask:none;overflow:visible}
-.planks{grid-area:planks;flex-direction:column;gap:7px}
-.me{grid-area:me;gap:7px}
+.game .field>.sign{width:min(480px,42vw,58vw - 200px);margin-top:-14px}
+.planks{grid-area:planks;position:relative;flex-direction:column;gap:7px;margin:0;padding:0 0 14px;mask:none;-webkit-mask:none;overflow:visible}
+.me{position:absolute;right:0;top:0;z-index:2}
+/* The child's own plank comes last here, and first in the row on phones */
+.plank.who{order:1}
 /* The posts the planks hang on */
-.planks::before,.me::before{content:'';position:absolute;z-index:-2;inset:0 15px;background:url(board/post.webp) center/100% 100%;border-radius:5px 5px 0 0}.planks::before{top:-6px}
-.me::before{bottom:-12px;border-radius:0 0 5px 5px;box-shadow:0 8px 8px #3b241340}
+.planks::before{content:'';position:absolute;z-index:-2;inset:-6px 15px 0;background:url(board/post.webp) center/100% 100%;border-radius:5px;box-shadow:0 8px 8px #3b241340}
 .plank{width:100%;min-height:44px;padding-right:8px;box-shadow:0 2px 0 #5E3413,0 4px 5px #3b241366}.plank.long{font-size:14px;letter-spacing:-.01em}
 /* Ropes between one plank and the next */
-.plank+.plank>span::before{content:'';position:absolute;z-index:-1;left:22px;right:22px;top:-10px;height:14px;background:url(board/rope.webp) left/8px 14px no-repeat,url(board/rope.webp) right/8px 14px no-repeat}
-.me .chip{min-height:46px}.me .who{flex:1;min-width:0}.me .who>span:last-child{max-width:none}.me>.chip:not(.bell,.who){flex:1;padding:3px 9px}
+.plank+.plank>span::before,.plank.who::after{content:'';position:absolute;z-index:-1;left:22px;right:22px;top:-10px;height:14px;background:url(board/rope.webp) left/8px 14px no-repeat,url(board/rope.webp) right/8px 14px no-repeat}
 }
-@media(min-width:1024px) and (max-height:770px){.game .logo{margin-bottom:4px}.planks{gap:5px;padding-bottom:5px}.game .field>.sign{width:400px}.game .field{gap:4px}}
+@media(min-width:1024px) and (max-height:770px){.game .logo{margin-bottom:4px}.planks{gap:5px;padding-bottom:9px}.game .field>.sign{width:400px}.game .field{gap:4px}}
 @media(min-width:1024px) and (min-height:860px) and (max-width:1599px){.game .years .card{min-height:27cqw}}
 @media(min-width:1600px) and (min-height:850px){.game{grid-template-columns:215px minmax(0,1fr)}.game .logo{width:215px}.game .logo img{height:91px}}
 /* A phone on its side */

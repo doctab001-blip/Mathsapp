@@ -162,8 +162,9 @@
   const fractionSum = (r, a, b, op, c, d, more = {}) => {
     const m = lcm(b, d), x = (a * m) / b, y = (c * m) / d, t = op === '+' ? x + y : x - y, ans = t > m ? mixed(t, m) : more.plain ? `${t}/${m}` : simple(t, m), f = (n, q) => (n > q ? mixed(n, q) : simple(n, q));
     const wrong = [op === '+' ? f(a + c, b + d) : f(Math.abs(a - c) || 1, b), f(t + 1, m), t > 1 ? f(t - 1, m) : f(t + 2, m), f(t, m + 1), f(t + 2, m)];
-    const { plain, ...rest } = more;
-    return tap(r, `${a}/${b} ${op} ${c}/${d} = ?`, ans, wrong, { keep: true, hint: b === d ? `The bottoms match, so just ${op === '+' ? 'add' : 'take away'} the tops.` : [`Make both bottom numbers ${m}.`, `${x}/${m} ${op} ${y}/${m}`],
+    // From Year 7, `exam` puts the exam words next to the simple ones.
+    const { plain, exam, ...rest } = more;
+    return tap(r, `${a}/${b} ${op} ${c}/${d} = ?`, ans, wrong, { keep: true, hint: b === d ? `The bottoms match, so just ${op === '+' ? 'add' : 'take away'} the tops.` : [exam ? `Make both denominators (bottom numbers) ${m}.` : `Make both bottom numbers ${m}.`, `${x}/${m} ${op} ${y}/${m}`],
       explain: `${b === d ? '' : `${x}/${m} ${op} ${y}/${m} = ${t}/${m}. `}${b === d ? `${a} ${op} ${c} = ${t}, so it is ${t}/${m}${ans === `${t}/${m}` ? '' : `, which is ${ans}`}.` : ans === `${t}/${m}` ? '' : `That is ${ans}.`}`.trim(), ...rest });
   };
 

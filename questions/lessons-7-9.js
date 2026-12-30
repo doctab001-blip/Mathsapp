@@ -24,18 +24,18 @@
         'Order numbers': ['Which list goes from smallest to biggest?', lines('−4, 6, −11, 0'), ['−11 is the furthest below 0, so it is the smallest.', 'Then −4, then 0, then 6.', 'The order is −11, −4, 0, 6']] }],
     ] },
     'y7-fdp': { title: 'Fractions, decimals and percentages', parts: [
-      ['Fractions to decimals and percentages', 'Make the bottom 100. The top is then the percentage. Divide by 100 to get the decimal.', lines('3/20 = 15/100', '15/100 = 0.15 = 15%'), 'Percent means out of 100.', {
-        'Fractions to decimals': ['Write 7/20 as a decimal', null, ['20 × 5 = 100, so times the top by 5 as well.', '7/20 = 35/100', '35 hundredths is 0.35.']],
-        'Fractions to percentages': ['Write 9/25 as a percentage', null, ['25 × 4 = 100, so times the top by 4 as well.', '9/25 = 36/100', '36 out of 100 is 36%']] }],
+      ['Fractions to decimals and percentages', 'Make the denominator (bottom) 100. The numerator (top) is then the percentage. Divide by 100 to get the decimal.', lines('3/20 = 15/100', '15/100 = 0.15 = 15%'), 'Percent means out of 100.', {
+        'Fractions to decimals': ['Write 7/20 as a decimal', null, ['20 × 5 = 100, so times the numerator by 5 as well.', '7/20 = 35/100', '35 hundredths is 0.35.']],
+        'Fractions to percentages': ['Write 9/25 as a percentage', null, ['25 × 4 = 100, so times the numerator by 4 as well.', '9/25 = 36/100', '36 out of 100 is 36%']] }],
       ['Decimals, percentages and fractions', 'Decimal to percentage: times 100. Percentage to decimal: divide by 100. Percentage to fraction: put it over 100.', lines('0.6 is 60%', '60% is 60/100'), 'Then make the fraction simpler.', {
         'Decimals and percentages': ['Write 0.8 as a percentage', null, ['Times by 100.', '0.8 × 100 = 80. Take care, it is not 8.', 'So it is 80%']],
         'Percentages to fractions': ['Write 35% as a fraction in its simplest form', null, ['35% is 35/100.', '5 goes into both. 35 ÷ 5 = 7 and 100 ÷ 5 = 20', 'The answer is 7/20']] }],
       ['Compare and order', 'Change them all to the same kind first. Decimals are easiest to compare.', lines('3/5 is 0.6', '55% is 0.55'), 'Same kind first, then compare.', {
         'Put in order': ['Which is the biggest?', lines('2/5', '0.38', '45%'), ['Change them all to decimals.', '2/5 is 0.40. Next is 0.38. 45% is 0.45.', 'The biggest is 45%']],
         'Find one in between': ['Which is between 0.3 and 0.4?', lines('1/4', '7/20', '45%'), ['1/4 is 0.25. That is too small.', '45% is 0.45. That is too big.', '7/20 is 0.35, so the one in between is 7/20']] }],
-      ['Decimals to fractions', 'Write the decimal over 100. Then divide the top and bottom by the same number until you cannot go on.', lines('0.45 = 45/100', '45/100 = 9/20'), 'Two digits after the point means hundredths.', {
+      ['Decimals to fractions', 'Write the decimal over 100. Then divide the numerator (top) and denominator (bottom) by the same number until you cannot go on.', lines('0.45 = 45/100', '45/100 = 9/20'), 'Two digits after the point means hundredths.', {
         'Decimals to fractions': ['Write 0.36 as a fraction in its simplest form', null, ['0.36 is 36/100.', '4 goes into both. 36 ÷ 4 = 9 and 100 ÷ 4 = 25', 'The answer is 9/25']] }],
-      ['Fractions and percentages of amounts', 'For a fraction, divide by the bottom and times by the top. For a percentage, change it to a decimal and multiply.', lines('3/5 of 40', '40 ÷ 5 × 3 = 24'), '“Of” means multiply.', {
+      ['Fractions and percentages of amounts', 'For a fraction, divide by the denominator (bottom) and times by the numerator (top). For a percentage, change it to a decimal and multiply.', lines('3/5 of 40', '40 ÷ 5 × 3 = 24'), '“Of” means multiply.', {
         'Fraction of an amount': ['What is 5/8 of 72?', null, ['Find 1/8 first. 72 ÷ 8 = 9', 'Then times by 5.', '9 × 5 = 45']],
         'Percentage of an amount': ['What is 35% of 80?', null, ['10% of 80 is 8, so 30% is 24.', '5% is half of 10%, so it is 4.', '24 + 4 = 28']],
         'One number as a percentage': ['What percentage of 60 is 21?', null, ['Write it as a fraction. 21/60', 'Divide, then times by 100.', '21 ÷ 60 = 0.35, so it is 35%']] }],
@@ -84,7 +84,7 @@
         'Special sequences': ['These are triangular numbers. What comes next? 3, 6, 10, 15, ?', null, ['Look at the jumps. They are 3, 4 and 5.', 'Each jump is 1 more, so the next jump is 6.', '15 + 6 = 21']] }],
     ] },
     'y7-ratio': { title: 'Ratio and proportion', parts: [
-      ['Simplify and compare', 'Divide every part of a ratio by the same number. To write a part as a fraction, put it over the total.', { t: 'fraction', n: 3, d: 5, shape: 'bar' }, 'The bottom of the fraction is all the parts added up.', {
+      ['Simplify and compare', 'Divide every part of a ratio by the same number. To write a part as a fraction, put it over the total.', { t: 'fraction', n: 3, d: 5, shape: 'bar' }, 'The denominator (bottom) is all the parts added up.', {
         'Simplest form': ['Write 12 : 20 in its simplest form', null, ['What goes into both? The biggest is 4.', '12 ÷ 4 = 3 and 20 ÷ 4 = 5', 'The answer is 3 : 5']],
         'Ratios and fractions': ['Cats and dogs are in the ratio 3 : 4. What fraction are cats?', { t: 'fraction', n: 3, d: 7, shape: 'bar' }, ['Add the parts. 3 + 4 = 7', '3 of the 7 parts are cats.', 'The fraction is 3/7']] }],
       ['Share in a ratio', 'Add the parts. Divide the total by that to find one part. Then multiply for each share.', { t: 'fraction', n: 2, d: 5, shape: 'bar' }, 'Add, divide, multiply.', {
@@ -137,7 +137,7 @@
     'y7-prob': { title: 'Probability', parts: [
       ['Words for chance', '0 is impossible and 1 is certain. 0.5 is an even chance. Less than 0.5 is unlikely. More than 0.5 is likely.', { t: 'nline', low: 0, high: 1, parts: 2, at: 1 }, 'Compare it with a half.', {
         'Words for chance': ['An event has a probability of 1/5. How likely is it?', null, ['1/5 is 0.2.', 'It is less than 0.5, but more than 0.', 'So it is unlikely']] }],
-      ['Work out a probability', 'Probability = how many you want, over how many there are altogether.', { t: 'bag', parts: ['red', 'red', 'blue', 'green'] }, 'The bottom is the total. The top is the ones you want.', {
+      ['Work out a probability', 'Probability = how many you want, over how many there are altogether.', { t: 'bag', parts: ['red', 'red', 'blue', 'green'] }, 'The denominator (bottom) is the total. The numerator (top) is the ones you want.', {
         'Spinners and bags': ['What is the probability the spinner lands on red?', { t: 'spinner', parts: ['red', 'blue', 'red', 'green', 'red', 'blue'] }, ['There are 6 equal parts altogether.', '3 of them are red. That is 3/6.', 'In its simplest form it is 1/2']],
         'Rolling a dice': ['You roll a fair dice. What is the probability of a number less than 3?', null, ['A dice has 6 numbers: 1, 2, 3, 4, 5, 6.', 'Less than 3 means 1 or 2. That is 2 of the 6.', '2/6 in its simplest form is 1/3']] }],
       ['Something not happening', 'All the probabilities add up to 1. So the chance of not happening is 1 take away the chance of happening.', lines('rain: 0.3', 'no rain: 0.7'), 'They always add up to 1.', {
@@ -195,12 +195,12 @@
         'Fractional powers': ['What is the value of 49^{1/2}?', null, ['A power of 1/2 means the square root.', 'What times itself makes 49?', '7 × 7 = 49, so the answer is 7.']] }],
     ] },
     'y8-frac': { title: 'Calculate with fractions and decimals', parts: [
-      ['Add and subtract fractions', 'Make the bottoms the same. Then add or take away the tops.', lines('1/2 + 1/3', '3/6 + 2/6 = 5/6'), 'Change the top when you change the bottom.', {
+      ['Add and subtract fractions', 'Make the denominators (bottoms) the same. Then add or take away the numerators (tops).', lines('1/2 + 1/3', '3/6 + 2/6 = 5/6'), 'Change the numerator when you change the denominator.', {
         'Add and subtract': ['3/4 − 1/6 = ?', null, ['4 and 6 both go into 12.', '3/4 = 9/12 and 1/6 = 2/12', '9 − 2 = 7, so it is 7/12']] }],
-      ['Multiply and divide fractions', 'To multiply: top × top, bottom × bottom. To divide: turn the second fraction upside down, then multiply.', lines('2/3 ÷ 4/5', '2/3 × 5/4 = 10/12'), 'Keep the first, flip the second, multiply.', {
-        'Multiply fractions': ['2/3 × 5/8 = ?', null, ['Tops: 2 × 5 = 10', 'Bottoms: 3 × 8 = 24', '10/24 in its simplest form is 5/12']],
+      ['Multiply and divide fractions', 'To multiply: numerators (tops) together, denominators (bottoms) together. To divide: turn the second fraction upside down first.', lines('2/3 ÷ 4/5', '2/3 × 5/4 = 10/12'), 'Keep the first, flip the second, multiply.', {
+        'Multiply fractions': ['2/3 × 5/8 = ?', null, ['Numerators: 2 × 5 = 10', 'Denominators: 3 × 8 = 24', '10/24 in its simplest form is 5/12']],
         'Divide fractions': ['2/5 ÷ 3/4 = ?', null, ['Keep 2/5. Turn 3/4 upside down to get 4/3.', 'Now multiply. 2 × 4 = 8 and 5 × 3 = 15', 'The answer is 8/15']],
-        'Mixed numbers': ['1 1/2 × 2 2/3 = ?', null, ['Change them to top-heavy fractions: 3/2 and 8/3.', '3 × 8 = 24 and 2 × 3 = 6', '24/6 is 4, so the answer is 4.']],
+        'Mixed numbers': ['1 1/2 × 2 2/3 = ?', null, ['Change them to improper (top-heavy) fractions: 3/2 and 8/3.', '3 × 8 = 24 and 2 × 3 = 6', '24/6 is 4, so the answer is 4.']],
         'Two operations': ['1/2 + 2/3 × 3/4 = ?', null, ['Times comes before add.', '2/3 × 3/4 = 6/12. That is a half.', '1/2 + 1/2 = 1']] }],
       ['Fraction stories', 'Work out one step at a time. “Of what is left” means use the new amount.', null, 'Write down what is left after each step.', {
         'Fraction stories': ['A tank holds 60 litres. 1/3 is used. Then 1/4 of what is left is used. How many litres are left now?', null, ['1/3 of 60 is 20. So 60 − 20 = 40 are left.', '1/4 of 40 is 10.', '40 − 10 = 30 litres.']] }],
@@ -319,9 +319,9 @@
       ['Add and subtract roots', 'You can only add roots that match, like letters in algebra: 2√3 + 4√3 = 6√3.', lines('2√3 + 4√3 = 6√3'), 'Simplify first. Then they may match.', {
         'Add and subtract roots': ['Simplify 8√3 − 3√3', null, ['Both are √3, so they match.', '8 − 3 = 5', 'The answer is 5√3']],
         'Simplify, then add': ['Simplify √8 + √18', null, ['√8 is √4 × √2, which is 2√2.', '√18 is √9 × √2, which is 3√2.', '2 + 3 = 5, so it is 5√2']] }],
-      ['Brackets and fractions with roots', 'A root times itself loses the root: √5 × √5 = 5. Use this to clear a root from the bottom.', lines('6/√3', '6√3/3', '2√3'), 'Times the top and the bottom by the root.', {
+      ['Brackets and fractions with roots', 'A root times itself loses the root: √5 × √5 = 5. Clearing a root from the bottom is called rationalising the denominator.', lines('6/√3', '6√3/3', '2√3'), 'Times the top and the bottom by the root.', {
         'Brackets with roots': ['Work out (5 + √3)(5 − √3)', box(['5', '√3'], ['5', '−√3'], ['25', '5√3'], ['−5√3', '−3']), ['The four terms are 25, 5√3, −5√3 and −3.', 'The middle two cancel out.', '25 − 3 = 22']],
-        'Clear a root from the bottom': ['Write 12/√6 without a root on the bottom', null, ['Times the top and the bottom by √6.', 'The bottom becomes 6. The top becomes 12√6.', '12 ÷ 6 = 2, so it is 2√6']] }],
+        'Clear a root from the bottom': ['Rationalise the denominator of 12/√6', null, ['Times the top and the bottom by √6.', 'The bottom becomes 6. The top becomes 12√6.', '12 ÷ 6 = 2, so it is 2√6']] }],
       ['Standard form', 'A number from 1 up to 10, times a power of 10. To multiply, times the numbers and add the powers.', lines('4,000 = 4 × 10³', '0.004 = 4 × 10^{−3}'), 'If the number is 10 or more, move it and add 1 to the power.', {
         'Write in standard form': ['Write 0.00052 in standard form', null, ['Make a number that is at least 1 and less than 10. That is 5.2.', 'It is smaller than 1, so the power is negative.', 'The digits move 4 places, so it is 5.2 × 10^{−4}']],
         'Multiply and divide in standard form': ['Work out (4 × 10^{5}) × (5 × 10³)', null, ['Times the numbers. 4 × 5 = 20', 'Add the powers. 5 + 3 = 8. For ÷ you take them away.', '20 is too big, so make it 2 and add 1 to the power.', 'The answer is 2 × 10^{9}']],
@@ -365,8 +365,8 @@
         'Read a number line': ['Which inequality does the number line show?', { t: 'ineq', at: -2, sign: '≥' }, ['The circle is at −2. It is filled, so −2 is in.', 'The arrow goes right, to bigger numbers.', 'So it is x ≥ −2']],
         'Solve inequalities': ['Solve 5x − 4 > 21', null, ['Add 4 to both sides. 5x > 25', 'Divide by 5. It is positive, so the sign stays.', 'x > 5']],
         'Inequalities with negatives': ['Solve 14 − 3x < 2', null, ['Take away 14. −3x < −12', 'Divide by −3 and turn the sign round.', 'x > 4']] }],
-      ['Count whole numbers', 'List the whole numbers that fit. ≤ includes the end number. < leaves it out.', lines('−2 < x ≤ 3', '−1, 0, 1, 2, 3'), 'Do not forget 0.', {
-        'Count whole numbers': ['How many whole numbers fit −3 ≤ x < 4?', null, ['−3 is in. 4 is out.', 'The list is −3, −2, −1, 0, 1, 2, 3.', 'That is 7 numbers.']] }],
+      ['Count integers', 'Integers are whole numbers, with negatives and 0. List the ones that fit. ≤ includes the end number. < leaves it out.', lines('−2 < x ≤ 3', '−1, 0, 1, 2, 3'), 'Do not forget 0.', {
+        'Count whole numbers': ['How many integers fit −3 ≤ x < 4?', null, ['−3 is in. 4 is out.', 'The list is −3, −2, −1, 0, 1, 2, 3.', 'That is 7 numbers.']] }],
       ['Error intervals', 'A rounded number could have been a little smaller or bigger. Go half a unit each way. The top end is not included.', lines('6.3 to 1 decimal place', '6.25 ≤ x < 6.35'), '≤ at the bottom. < at the top.', {
         'Error intervals': ['A length is 4.7 m, rounded to 1 decimal place. What is the error interval?', null, ['Half of 0.1 is 0.05.', '4.7 − 0.05 = 4.65 and 4.7 + 0.05 = 4.75', 'The interval is 4.65 ≤ x < 4.75']] }],
     ] },
@@ -376,9 +376,9 @@
         'Where it crosses the y-axis': ['Where does y = x² + 3x − 4 cross the y-axis?', null, ['On the y-axis, x is 0.', 'So x² and 3x are both 0.', 'Only the end number is left. It is −4.']] }],
       ['Shapes of graphs', 'No power: a straight line. x²: a U shape. −x²: an upside-down U. A number over x: two separate curves.', curve(1, 0, -4), 'Look for x², or x on the bottom.', {
         'Shapes of graphs': ['What shape is the graph of y = 5 − x²?', null, ['There is an x², so it is a U shape of some kind.', 'There is a minus sign in front of the x².', 'So it is an upside-down U']] }],
-      ['Read a curve', 'The curve crosses the x-axis where y is 0. The lowest point is at the bottom of the U.', curve(1, -2, -3, true), 'Crossing at 3 means a bracket of (x − 3).', {
+      ['Read a curve', 'The curve crosses the x-axis where y is 0. The lowest point, at the bottom of the U, is called the turning point.', curve(1, -2, -3, true), 'Crossing at 3 means a bracket of (x − 3).', {
         'Where it crosses the x-axis': ['Where does this graph cross the x-axis?', curve(1, -2, -3, true), ['The x-axis goes across. Find where the curve cuts it.', 'It cuts it on the left at −1 and on the right at 3.', 'So x = −1 or x = 3']],
-        'Lowest point': ['What is the lowest point of this curve?', curve(1, -4, 5), ['Find the bottom of the U.', 'Go along: it is at 2. Go up: it is at 1.', 'The lowest point is (2, 1)']],
+        'Lowest point': ['What is the turning point of this curve?', curve(1, -4, 5), ['Find the bottom of the U.', 'Go along: it is at 2. Go up: it is at 1.', 'The turning point is (2, 1)']],
         'Match curve and equation': ['What is the equation of this curve?', curve(1, 1, -2, true), ['It crosses the x-axis at −2 and 1.', 'Change the signs to get the brackets: x + 2 and x − 1.', 'The equation is y = (x + 2)(x − 1)']] }],
       ['Journey graphs', 'Time goes along and distance goes up. A flat part is a stop. Steeper means faster. Speed = distance ÷ time.', trip([0, 0], [2, 100], [3, 100], [5, 160]), 'Flat means stopped.', {
         'Read a journey': ['For how many hours did it stop?', trip([0, 0], [2, 90], [5, 90], [7, 150]), ['Look for the flat part of the line.', 'It starts at 2 hours and ends at 5 hours.', '5 − 2 = 3 hours.']],
@@ -408,25 +408,25 @@
       ['sin, cos and tan', 'sin = opposite ÷ hypotenuse. cos = adjacent ÷ hypotenuse. tan = opposite ÷ adjacent.', lines('SOH', 'CAH', 'TOA'), 'Say it: SOH CAH TOA.', {
         'Write sin, cos and tan': ['What is tan θ?', right(8, 15, 17, [8, 15], 'θ'), ['TOA: tan = opposite ÷ adjacent.', 'The opposite is 8. The adjacent is 15.', 'So tan θ is 8/15']],
         'Choose sin, cos or tan': ['Which do you use to find x?', right('x', 20, '', [tan(40), 1], '40°'), ['Name the two sides in the question.', 'x is the opposite. 20 is the adjacent.', 'Opposite and adjacent is TOA, so use tan']] }],
-      ['Find a side or an angle', 'Write the rule. Put in the numbers. To find the top of the fraction, multiply. To find the bottom, divide.', right('x', '', 10, [tan(30), 1], '30°'), 'Choose, write, swap in, solve.', {
+      ['Find a side or an angle', 'Write the rule. Put in the numbers. To find the numerator (top), multiply. To find the denominator (bottom), divide.', right('x', '', 10, [tan(30), 1], '30°'), 'Choose, write, swap in, solve.', {
         'Find a side': ['Use sin 40° = 0.64. How long is side x?', right('x', '', 25, [tan(40), 1], '40°'), ['x is the opposite and 25 is the hypotenuse, so use sin.', 'sin 40° is x ÷ 25.', '25 × 0.64 = 16 cm.']],
         'Exact values': ['What is the exact value of tan 45°?', two(['', '0°', '30°', '45°', '60°', '90°'], ['sin', '0', '1/2', '√2/2', '√3/2', '1'], ['cos', '1', '√3/2', '√2/2', '1/2', '0'], ['tan', '0', '√3/3', '1', '√3', '']), ['Think of a right-angled triangle with a 45° angle.', 'Its two short sides are equal, so opposite ÷ adjacent is 1.', 'tan 45° is 1.']],
         'Find an angle': ['What is angle x?', right(8, '', 16, [tan(30), 1], 'x'), ['8 is the opposite and 16 is the hypotenuse, so use sin.', 'sin x is 8/16, which is 1/2.', 'sin 30° is 1/2, so x is 30°.']] }],
     ] },
     'y9-polygons': { title: 'Polygons and circles', parts: [
-      ['Inside angles', 'A polygon splits into triangles: 2 fewer than its sides. Each triangle is 180°.', { t: 'ngon', n: 5 }, '(sides − 2) × 180°', {
-        'Inside angles add up to': ['What do the inside angles of an octagon add up to?', { t: 'ngon', n: 8 }, ['An octagon has 8 sides.', '8 − 2 = 6 triangles.', '6 × 180 = 1,080°.']],
-        'Missing inside angle': ['A pentagon has inside angles of 110°, 95°, 120°, 130° and x. What is x?', null, ['A pentagon adds up to 3 × 180 = 540', '110 + 95 + 120 + 130 = 455', '540 − 455 = 85°.']] }],
-      ['Outside angles', 'The outside angles of any polygon add up to 360°. An inside angle and its outside angle make a straight line, 180°.', { t: 'ngon', n: 6 }, 'Go through the outside angle. It is easier.', {
-        'Outside angles': ['What is one outside angle of a regular octagon?', { t: 'ngon', n: 8 }, ['The outside angles add up to 360°.', 'There are 8, all equal.', '360 ÷ 8 = 45°.']],
-        'One inside angle': ['What is one inside angle of a regular polygon with 12 sides?', null, ['One outside angle: 360 ÷ 12 = 30', 'Inside and outside make 180°.', '180 − 30 = 150°.']],
-        'How many sides': ['A regular polygon has inside angles of 160°. How many sides does it have?', null, ['Find the outside angle. 180 − 160 = 20', 'The outside angles add up to 360°.', '360 ÷ 20 = 18 sides.']] }],
-      ['Angles in circles', 'The angle at the centre is twice the angle at the edge. In a half circle, the angle at the edge is 90°.', circ('edge', 100), 'Look for the diameter, or the centre.', {
+      ['Interior angles', 'Interior angles are the ones inside. A polygon splits into triangles: 2 fewer than its sides. Each triangle is 180°.', { t: 'ngon', n: 5 }, '(sides − 2) × 180°', {
+        'Inside angles add up to': ['What do the interior angles of an octagon add up to?', { t: 'ngon', n: 8 }, ['An octagon has 8 sides.', '8 − 2 = 6 triangles.', '6 × 180 = 1,080°.']],
+        'Missing inside angle': ['A pentagon has interior angles of 110°, 95°, 120°, 130° and x. What is x?', null, ['A pentagon adds up to 3 × 180 = 540', '110 + 95 + 120 + 130 = 455', '540 − 455 = 85°.']] }],
+      ['Exterior angles', 'Exterior angles are outside. They add up to 360°. An interior angle and its exterior angle make a straight line, 180°.', { t: 'ngon', n: 6 }, 'Go through the exterior angle. It is easier.', {
+        'Outside angles': ['What is one exterior angle of a regular octagon?', { t: 'ngon', n: 8 }, ['The exterior angles add up to 360°.', 'There are 8, all equal.', '360 ÷ 8 = 45°.']],
+        'One inside angle': ['What is one interior angle of a regular polygon with 12 sides?', null, ['One exterior angle: 360 ÷ 12 = 30', 'Interior and exterior make 180°.', '180 − 30 = 150°.']],
+        'How many sides': ['A regular polygon has interior angles of 160°. How many sides does it have?', null, ['Find the exterior angle. 180 − 160 = 20', 'The exterior angles add up to 360°.', '360 ÷ 20 = 18 sides.']] }],
+      ['Angles in circles', 'The angle at the centre is twice the angle at the circumference (edge). In a semicircle (half circle), it is 90° at the edge.', circ('edge', 100), 'Look for the diameter, or the centre.', {
         'Angle in a half circle': ['What is angle x?', circ('semi', 55), ['The long side is a diameter, so the angle at the edge is 90°.', 'The angles in the triangle add up to 180°.', '180 − 90 − 55 = 35°.']],
         'Centre and edge angles': ['What is angle x?', circ('edge', 130), ['Both angles stand on the same two points.', 'The one at the edge is half the one at the centre.', '130 ÷ 2 = 65°.']],
         'Angles from the same points': ['What is angle x?', circ('same', 40), ['Both angles are at the edge.', 'They stand on the same two points.', 'So they are equal, and x is 40°.']] }],
-      ['Corners and tangents', 'If all four corners are on a circle, opposite angles add up to 180°. A tangent meets the radius at 90°.', circ('cyclic', 80), 'A tangent just touches the circle.', {
-        'Corners on a circle': ['What is angle x?', circ('cyclic', 75), ['All four corners are on the circle.', 'x is opposite 75°, so they add up to 180°.', '180 − 75 = 105°.']],
+      ['Vertices and tangents', 'If all four vertices (corners) are on a circle, opposite angles add up to 180°. A tangent meets the radius at 90°.', circ('cyclic', 80), 'A tangent just touches the circle.', {
+        'Corners on a circle': ['What is angle x?', circ('cyclic', 75), ['All four vertices are on the circle.', 'x is opposite 75°, so they add up to 180°.', '180 − 75 = 105°.']],
         'Tangents': ['What is angle x?', circ('tangent', 50), ['The tangent meets the radius at 90°.', 'Now it is a triangle with 90° and 50°.', '180 − 90 − 50 = 40°.']] }],
     ] },
     'y9-solids': { title: 'Spheres, cones and pyramids', parts: [
@@ -446,10 +446,10 @@
         'Density': ['A block has a mass of 270 g and a volume of 60 cm³. What is its density?', null, ['Density is mass ÷ volume.', 'So divide 270 by 60.', '270 ÷ 60 = 4.5 g/cm³.']] }],
     ] },
     'y9-stats': { title: 'Statistics and probability', parts: [
-      ['Grouped tables', 'The modal class is the group with the most people. The median group holds the middle person. For the mean, use the middle of each group.', two(['Minutes', 'People'], ['0 to 10', '4'], ['10 to 20', '9'], ['20 to 30', '7']), 'Middle of 10 to 20 is 15.', {
-        'Modal class': ['Which is the modal class?', two(['Minutes', 'People'], ['0 to 10', 5], ['10 to 20', 11], ['20 to 30', 8], ['30 to 40', 6]), ['Find the group with the most people.', '11 is the biggest number.', 'The modal class is 10 to 20']],
-        'Median group': ['Which group holds the median?', two(['Minutes', 'People'], ['0 to 20', 4], ['20 to 40', 7], ['40 to 60', 9], ['60 to 80', 5]), ['There are 4 + 7 + 9 + 5 = 25 people. The middle one is number 13.', 'Count up: 4, then 4 + 7 = 11, then 11 + 9 = 20', 'Number 13 is in the group 40 to 60']],
-        'Mean from groups': ['Use the middle of each group. What is the estimated mean?', two(['Minutes', 'People'], ['0 to 20', 3], ['20 to 40', 4], ['40 to 60', 3]), ['The middles are 10, 30 and 50.', '10 × 3 = 30, 30 × 4 = 120 and 50 × 3 = 150. The total is 300.', 'There are 10 people. 300 ÷ 10 = 30']] }],
+      ['Grouped tables', 'The modal class is the group with the most people. The median group holds the middle person. For the mean, use the middle of each group.', two(['Minutes, x', 'People'], ['0 < x ≤ 10', '4'], ['10 < x ≤ 20', '9'], ['20 < x ≤ 30', '7']), '10 < x ≤ 20 means more than 10, and up to 20. Its middle is 15.', {
+        'Modal class': ['Which is the modal class?', two(['Minutes, x', 'People'], ['0 < x ≤ 10', 5], ['10 < x ≤ 20', 11], ['20 < x ≤ 30', 8], ['30 < x ≤ 40', 6]), ['Find the group with the most people.', '11 is the biggest number.', 'The modal class is 10 < x ≤ 20']],
+        'Median group': ['Which group holds the median?', two(['Minutes, x', 'People'], ['0 < x ≤ 20', 4], ['20 < x ≤ 40', 7], ['40 < x ≤ 60', 9], ['60 < x ≤ 80', 5]), ['There are 4 + 7 + 9 + 5 = 25 people. The middle one is number 13.', 'Count up: 4, then 4 + 7 = 11, then 11 + 9 = 20', 'Number 13 is in the group 40 < x ≤ 60']],
+        'Mean from groups': ['Use the middle of each group. What is the estimated mean?', two(['Minutes, x', 'People'], ['0 < x ≤ 20', 3], ['20 < x ≤ 40', 4], ['40 < x ≤ 60', 3]), ['The middles are 10, 30 and 50.', '10 × 3 = 30, 30 × 4 = 120 and 50 × 3 = 150. The total is 300.', 'There are 10 people. 300 ÷ 10 = 30']] }],
       ['Cumulative graphs', 'The curve counts up everyone so far. For the median, go to half of the people. For the quartiles, go to 1/4 and 3/4.', CUM, 'Go across from the people. Then go down to the marks.', {
         'Read a cumulative graph': ['40 people took a test. How many got more than 40 marks?', CUM, ['Go up from 40 marks to the curve. Then go across. It is at 30.', 'So 30 people got up to 40 marks.', '40 − 30 = 10 people got more.']],
         'Median from a curve': ['40 people took a test. What is the median mark?', CUM, ['Half of 40 is 20 people.', 'Go across from 20 to the curve. Then go down.', 'The median is 30 marks.']],
@@ -457,7 +457,7 @@
       ['Venn diagrams', 'The middle part is for both. Outside the circles is neither. “Art” means the whole Art circle, with the middle part.', { t: 'venn', v: [6, 4, 7, 3], names: ['Art', 'Music'] }, 'Add every number to find the total.', {
         'Venn diagrams': ['One person is picked. What is the probability they like Art?', { t: 'venn', v: [9, 4, 5, 7], names: ['Art', 'Music'] }, ['Add them all. 9 + 4 + 5 + 7 = 25 people.', 'The Art circle has 9 + 4 = 13 people.', 'The probability is 13/25']],
         'Fill a Venn diagram': ['There are 30 people. 18 like tea, 15 like milk and 4 like neither. How many like both?', null, ['30 − 4 = 26 people like at least one.', '18 + 15 = 33. That counts the “both” people twice.', '33 − 26 = 7 like both.']] }],
-      ['Tree diagrams', 'Multiply along the branches. Add the ways. If the ball is not put back, the second bottom number is 1 smaller.', tree(['3/5', '2/5'], ['2/4', '2/4'], ['3/4', '1/4'], ['red', 'blue']), 'Was it put back? Check first.', {
+      ['Tree diagrams', 'Multiply along the branches. Add the ways. If the ball is not put back, the second denominator is 1 smaller.', tree(['3/5', '2/5'], ['2/4', '2/4'], ['3/4', '1/4'], ['red', 'blue']), 'Was it put back? Check first.', {
         'Tree diagrams': ['A bag has 3 red and 2 blue balls. One is taken, put back, and another is taken. What is the probability of two reds?', tree(['3/5', '2/5'], ['3/5', '2/5'], ['3/5', '2/5'], ['red', 'blue']), ['It is put back, so both times it is 3/5 for red.', 'Multiply. 3 × 3 = 9 and 5 × 5 = 25', 'The answer is 9/25']],
         'Not putting it back': ['A bag has 4 red and 3 blue balls. One is taken and kept, and another is taken. What is the probability of two reds?', tree(['4/7', '3/7'], ['3/6', '3/6'], ['4/6', '2/6'], ['red', 'blue']), ['First red: 4/7.', 'Now 3 reds are left out of 6 balls: 3/6.', '4 × 3 = 12 and 7 × 6 = 42', '12/42 in its simplest form is 2/7']] }],
       ['At least one', 'At least one is the opposite of none. Find the chance of none. Take it away from 1.', lines('at least one = 1 − none'), '1 − none.', {

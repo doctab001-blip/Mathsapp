@@ -35,7 +35,7 @@ for (const { year, topics } of M.YEARS) {
           seen.add(key);
           if (/NaN|undefined|Infinity|null|\+ −|− −|\b1x\b|e[+-]\d|\d\.\d{7}/.test(all)) say('broken text');
           if (!q.hint || !q.hint.length || !q.explain) say('no hint or explanation');
-          if (/[^.?!]$/.test(q.prompt) && / /.test(q.prompt) && !/^(Tap|Round|Write|Simplify|Expand|Factorise|Work out|Increase|Decrease|Make|Solve|How|Which sign)|[=?]/.test(q.prompt)) say('prompt has no ending');
+          if (/[^.?!]$/.test(q.prompt) && / /.test(q.prompt) && !/^(Tap|Round|Write|Rationalise|Simplify|Expand|Factorise|Work out|Increase|Decrease|Make|Solve|How|Which sign)|[=?]/.test(q.prompt)) say('prompt has no ending');
           let rule, hit;
           for (rule of RULES) if ((hit = rule[0].exec(q.prompt)) && (!rule[2] || (q.visual && rule[2].split(' ').includes(q.visual.t)))) break; else hit = null;
           if (!hit) { say('no solver'); continue; }

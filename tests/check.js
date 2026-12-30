@@ -45,6 +45,7 @@ for (const { year, topics } of M.YEARS) {
           if (q.options) {
             if (!q.options.includes(q.answer)) say('answer is not a choice');
             if (new Set(q.options).size !== q.options.length) say('same choice twice');
+            if (new Set(q.options.map((o) => (/^\([^()]+\)\([^()]+\)$/.test(o) ? o.split(/(?=\()/).sort().join('') : o))).size !== q.options.length) say('same brackets twice, in another order');
             if (q.options.filter((o) => agrees(answer, o)).length !== 1) say('two right choices');
             const v = q.options.map((o) => { if (/, /.test(o)) return NaN; try { return evaluate(plain(o)); } catch { return NaN; } });
             if (v.some((a, i) => v.some((b, j) => i < j && near(a, b)))) say('two equal choices');

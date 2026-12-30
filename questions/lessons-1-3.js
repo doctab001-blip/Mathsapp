@@ -244,7 +244,7 @@
         'Read a scale': ['How heavy is it?', { t: 'dial', max: 1000, v: 450 }, ['The numbers go up in 100s.', 'The small mark between two numbers is 50.', 'The hand is half way from 400 to 500, so it is 450 g.']] }],
       ['Compare and work out', 'When the units are the same, compare the numbers. More means add. Less means take away.', null, 'Check the units match first.', {
         'Compare measures': ['Which sign goes in the gap? 65 g ? 38 g', null, ['Both are in g, so compare the numbers.', '65 has more tens, so it is bigger.', 'The wide end faces 65, so the sign is >']],
-        'Measuring stories': ['A blue ribbon is 46 cm. A red ribbon is 18 cm less. What is the red one?', jump(46, [-10, -8], true), ['Less means take away.', '46 − 10 = 36', '36 − 8 = 28, so the red ribbon is 28 cm.']] }],
+        'Measuring stories': ['A blue ribbon is 46 cm. A red ribbon is 18 cm less. How long is the red one?', jump(46, [-10, -8], true), ['Less means take away.', '46 − 10 = 36', '36 − 8 = 28, so the red ribbon is 28 cm.']] }],
     ] },
     'y2-data': { title: 'Tallies, pictograms and tables', parts: [
       ['Read a tally or a pictogram', 'In a tally, a bundle is 5. In a pictogram, each circle stands for one thing, unless the key says more.', chart('tally', 'Pets', PETS, [7, 4, 5, 9], 1, 9), 'Count tally bundles in 5s.', {

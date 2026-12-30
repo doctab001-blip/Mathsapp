@@ -62,10 +62,16 @@
   // ---- Makers used by several years ----
   const apply = (a, op, b) => ({ '+': a + b, '−': a - b, '×': a * b, '÷': a / b })[op];
   const undo = { '+': '−', '−': '+', '×': '÷', '÷': '×' };
+  // How to add or take away b one part at a time: "46 + 30 = 76. Then 76 + 5 = 81." Nothing for short sums, or for ones with more than 4 parts.
+  const inSteps = (a, op, b) => {
+    const parts = [...String(b)].map((d, i, all) => d * 10 ** (all.length - 1 - i)).filter(Boolean);
+    if (!'+−'.includes(op) || b % 1 || a % 1 || a < 10 || parts.length < 2 || parts.length > 4) return '';
+    let now = a; return `${parts.map((p) => `${comma(now)} ${op} ${comma(p)} = ${comma(now = apply(now, op, p))}`).join('. Then ')}.`;
+  };
   // a op b = c, with the gap at the end, in the middle or at the start.
   const sum = (a, op, b, gap = 'end', more = {}) => {
     const c = apply(a, op, b), [A, B, C] = [a, b, c].map(comma), full = `${A} ${op} ${B} = ${C}`;
-    if (gap === 'end') return num(`${A} ${op} ${B} = ?`, c, { explain: full, ...more });
+    if (gap === 'end') return num(`${A} ${op} ${B} = ?`, c, { explain: inSteps(a, op, b) || full, ...more });
     if (gap === 'start') return num(`? ${op} ${B} = ${C}`, a, { hint: [`Work backwards from ${C}.`, `${C} ${undo[op]} ${B}`], explain: `${C} ${undo[op]} ${B} = ${A}`, ...more });
     const back = op === '+' ? `${C} − ${A}` : op === '×' ? `${C} ÷ ${A}` : `${A} ${op} ${C}`;
     return num(`${A} ${op} ? = ${C}`, b, { hint: [`Think: ${A} ${op} something makes ${C}.`, `Try ${back}.`], explain: full, ...more });
@@ -94,7 +100,12 @@
   };
   const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   const roman = (n) => ROMAN.reduce((s, [v, c]) => { while (n >= v) { s += c; n -= v; } return s; }, '');
-  const romanQ = (r, n) => num(`What number is ${roman(n)}?`, n, { hint: ['I is 1, V is 5, X is 10, L is 50, C is 100, D is 500 and M is 1,000.', 'A smaller letter in front means take away. IX is 9.'], explain: `${roman(n)} is ${comma(n)}.` });
+  // "XL is 40 and IX is 9. Together that is 49."
+  const romanWhy = (n) => {
+    const s = String(n), parts = [...s].map((d, i) => d * 10 ** (s.length - 1 - i)).filter(Boolean).map((p) => `${roman(p)} is ${comma(p)}`);
+    return parts.length === 1 ? `${parts[0]}.` : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}. Together that is ${comma(n)}.`;
+  };
+  const romanQ = (r, n) => num(`What number is ${roman(n)}?`, n, { hint: ['I is 1, V is 5, X is 10, L is 50, C is 100, D is 500 and M is 1,000.', 'A smaller letter in front means take away. IX is 9.'], explain: romanWhy(n) });
   const roundTo = (n, to, more = {}) => {
     const low = Math.floor(n / to + 1e-9) * to, high = low + to, half = Math.abs(n - low - to / 2) < 1e-9, ans = n - low >= to / 2 - 1e-9 ? high : low;
     const name = { 1: 'whole number', 0.1: 'tenth' }[to] || comma(to);
@@ -164,10 +175,11 @@
     if (m === 45) return `quarter to ${next}`;
     return m < 30 ? `${m} past ${h}` : `${60 - m} to ${next}`;
   };
+  const clockWhy = (h, m) => `The long hand points to ${m / 5 || 12}. The short hand ${m ? `is between ${h} and ${(h % 12) + 1}` : `points to ${h}`}. So it is ${timeWords(h, m)}.`;
   const clock = (r, minutes, more = {}) => {
     const h = r.int(1, 12), m = r.pick(minutes), next = (h % 12) + 1, prev = ((h + 10) % 12) + 1, ans = timeWords(h, m);
     return tap(r, 'What time is it?', ans, [timeWords(next, m), timeWords(prev, m), timeWords(h, (60 - m) % 60), timeWords(h, (m + 30) % 60)], { visual: { t: 'clock', h, m },
-      hint: ['The short red hand shows the hour.', 'The long blue hand shows the minutes.'], explain: `It is ${ans}.`, ...more });
+      hint: ['The short red hand shows the hour.', 'The long blue hand shows the minutes.'], explain: clockWhy(h, m), ...more });
   };
   // Minutes since midnight as 09:05
   const digital = (t) => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
@@ -185,7 +197,7 @@
     if (ask === 'read') return num(`How many for ${a.label}?`, a.v, { ...base, hint: look, explain: `${a.label} shows ${a.v}.`, wrong: [a.v + step, a.v - step, b.v] });
     if (ask === 'more') return num(`How many more for ${a.label} than ${b.label}?`, a.v - b.v, { ...base, hint: [look, `Find ${a.label} and ${b.label}. Take away.`], explain: `${a.v} − ${b.v} = ${a.v - b.v}` });
     if (ask === 'total') return num(`How many for ${a.label} and ${b.label} altogether?`, a.v + b.v, { ...base, hint: [look, `Find ${a.label} and ${b.label}. Add.`], explain: `${a.v} + ${b.v} = ${a.v + b.v}` });
-    if (ask === 'all') return num('How many altogether?', vals.reduce((p, q) => p + q), { ...base, hint: [look, 'Add all four.'], explain: `${vals.join(' + ')} = ${vals.reduce((p, q) => p + q)}`, wrong: [vals.reduce((p, q) => p + q) - vals[3]] });
+    if (ask === 'all') return num('How many altogether?', vals.reduce((p, q) => p + q), { ...base, hint: [look, 'Add all four.'], explain: `${vals.join(' + ')} = ${comma(vals.reduce((p, q) => p + q))}`, wrong: [vals.reduce((p, q) => p + q) - vals[3]] });
     const big = r.flip(), row = rows.find((x) => x.v === (big ? Math.max(...vals) : Math.min(...vals)));
     return tap(r, `Which has the ${big ? 'most' : 'fewest'}?`, row.label, names, { ...base, hint: `Look for the ${big ? 'biggest' : 'smallest'} amount.`, explain: `${row.label} has the ${big ? 'most' : 'fewest'}, with ${row.v}.` });
   };
@@ -271,6 +283,9 @@
   // In Years 1 and 2 children mostly tap. 0 means they type.
   const TAPS = { 1: [3, 4, 4], 2: [4, 4, 0] };
 
+  // "1 tens" is written "1 ten".
+  const oneOf = (text) => (typeof text === 'string' ? text.replace(/(?<![\d.,/])\b1 (hundred|ten|one|tenth|hundredth|thousandth|row|jump|part|place)s\b/g, '1 $1') : text);
+
   // One round of different questions. It takes turns through the level's sub-skills, so none is left out.
   // choose is for the Short Lessons: every question gets this many choices, whatever the year.
   const makeRound = (topic, level, { length = 'full', rand = Math.random, choose = 0 } = {}) => {
@@ -278,6 +293,7 @@
     for (let tries = 0, stuck = 0; round.length < total && tries < 20000; tries++, stuck++) {
       const [skill, make] = skills[(round.length + Math.floor(stuck / 300)) % skills.length], q = make(r);
       if (!q) continue;
+      for (const k of ['prompt', 'hint', 'explain']) q[k] = Array.isArray(q[k]) ? q[k].map(oneOf) : oneOf(q[k]);
       const key = q.prompt + (q.key || JSON.stringify(q.visual || ''));
       if (seen.has(key)) continue;
       seen.add(key);
@@ -303,5 +319,5 @@
   const addYear = (year, ages, topics) => YEARS.push({ year, ages, topics: topics.map((t) => ({ questionCount: { easy: 10, medium: 10, hard: 10 }, ...t, year })) });
 
   root.Maths = { YEARS, LEVELS, LENGTHS, countFor, makeRound, isRight, starsFor, addYear, value,
-    make: { gcd, lcm, tidy, comma, simple, mixed, plural, money, choices, tap, num, sum, sequence, compare, biggest, arrange, estimate, roman, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, timeWords, clock, digital, chart, graph, timetable, count3D, net, protractor, rect, ell, anglesQ, angleKind, at, plot, pow, terms, lin, quad, neg, nonzero, THINGS, WHO } };
+    make: { gcd, lcm, tidy, comma, simple, mixed, plural, money, choices, tap, num, sum, sequence, compare, biggest, arrange, estimate, roman, romanQ, roundTo, digitWorth, story, twoStep, table, fractionOf, blue, equal, fractionSum, timeWords, clock, clockWhy, digital, chart, graph, timetable, count3D, net, protractor, rect, ell, anglesQ, angleKind, at, plot, pow, terms, lin, quad, neg, nonzero, THINGS, WHO } };
 })(typeof window !== 'undefined' ? window : globalThis);

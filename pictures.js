@@ -116,7 +116,7 @@
       return svg(x + 4, 98, s, 'Blocks. Big squares are hundreds, long sticks are tens, small cubes are ones.');
     },
     plates({ g, n }) { const c = n > 5 ? 5 : Math.min(n, 5), w = c * 22 + 34, h = Math.ceil(n / 5) * 22 + 30, per = Math.min(g, Math.floor(420 / w) || 1); return svg(per * (w + 10) + 4, Math.ceil(g / per) * (h + 10) + 4, rep(g, (i) => G(4 + (i % per) * (w + 10), 4 + Math.floor(i / per) * (h + 10), `<rect width="${w}" height="${h}" rx="20" fill="#FFF6E0" stroke="${AMBER}" stroke-width="3"/>${rep(n, (k) => C(28 + (k % 5) * 22, 26 + Math.floor(k / 5) * 22, 8.5, RED))}`)), `${g} plates with ${n} on each`); },
-    share({ n, by }) { const cols = by, rows = n / by, k = 34; return svg(cols * k + 10, rows * k + 10, rep(rows, (i) => R(3, 5 + i * k, cols * k + 4, k - 4, SOFT, LINE, 12, 2)) + rep(n, (i) => C(5 + k / 2 + (i % cols) * k, 3 + k / 2 + Math.floor(i / cols) * k, 10, RED)), `${n} dots in rows of ${by}`); },
+    share({ n, by }) { const cols = by, rows = Math.ceil(n / by), k = 34; return svg(cols * k + 10, rows * k + 10, rep(rows, (i) => R(3, 5 + i * k, cols * k + 4, k - 4, SOFT, LINE, 12, 2)) + rep(n, (i) => C(5 + k / 2 + (i % cols) * k, 3 + k / 2 + Math.floor(i / cols) * k, 10, RED)), `${n} dots in rows of ${by}`); },
     array({ rows, cols }) {
       const k = Math.min(34, 330 / cols), x0 = 78, W = cols * k, H = rows * k, stars = k > 26;
       return svg(x0 + W + 8, H + 48, rep(rows * cols, (i) => { const x = x0 + k / 2 + (i % cols) * k, y = 4 + k / 2 + Math.floor(i / cols) * k; return stars ? thing('star', x, y, k / 44) : C(x, y, k * 0.36, Math.floor(i / cols) % 2 ? AMBER : BLUE); })

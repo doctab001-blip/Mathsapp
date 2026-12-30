@@ -71,7 +71,7 @@ function accountLetter(m: AccountMail): Mail {
     ? ['You agreed to a MathsRide account', [
         'Thank you for making a MathsRide account. You told us you are the child’s parent or guardian and agreed to our privacy policy. This email is your record of that.',
         'We store your email address, a scrambled password, your time zone, your reminder settings and messages, when you agreed, and when the account was last used. If you turn on notifications, we also store an address for that browser. For each child we store a first name or nickname, a made-up name for the leaderboard, school year, scores, stars, skills practised and days played.',
-        'We use this to save progress, show scores and streaks, and send the reminders you choose. A child is on the leaderboard only if you turn that on, and other people see only the made-up name.',
+        'We use this to save progress, show scores and streaks, and send the reminders you choose. A child is on the leaderboard only after someone ticks the box in the settings of your account, and other people see only the made-up name.',
         `You can change your mind at any time. Deleting the account ends your consent and removes everything about you and your children. ${remove}`,
         `Our privacy policy: ${site()}/#/privacy`,
         `If you did not make this account, please write to ${support} and we will delete it.`,

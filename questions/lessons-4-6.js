@@ -72,7 +72,7 @@
         'Compare divisions': ['Which sign goes in the gap? 0 ÷ 6 ? 6 ÷ 1', null, ['Work out both sides. 0 ÷ 6 = 0 and 6 ÷ 1 = 6', '0 is smaller than 6.', 'The point faces the smaller side, so the sign is <']] }],
       ['Short division', 'Divide one digit at a time from the left. If some is left over, carry it to the next digit.', bus(96, 4), 'Carry what is left to the next digit.', {
         'Short division': ['174 ÷ 6 = ?', bus(174, 6), ['How many 6s in 17? 2, because 2 × 6 = 12. That leaves 5.', 'Carry the 5. The next number is 54.', 'How many 6s in 54? 9', 'The answer is 29.']] }],
-      ['Remainders', 'A remainder is what is left when things do not share exactly. It is always smaller than the number you divide by.', { t: 'plates', g: 3, n: 5 }, 'Read the story. Do the left overs count?', {
+      ['Remainders', 'A remainder is what is left when things do not share exactly. It is always smaller than the number you divide by.', { t: 'share', n: 17, by: 5 }, 'Read the story. Do the left overs count?', {
         'Remainders': ['What is the remainder when 47 is divided by 6?', null, ['Find the biggest 6s number that fits. 7 × 6 = 42', 'Take it away. 47 − 42 = 5', 'The remainder is 5.']],
         'Remainder stories': ['30 children go by car. Each car holds 4. How many cars are needed?', null, ['30 ÷ 4 is 7, with 2 left over.', 'For full boxes you would leave the 2 out. But here every child needs a seat.', '7 + 1 = 8, so 8 cars are needed.']] }],
       ['Units of time', 'To go to a smaller unit, multiply. To go to a bigger unit, divide.', lines('1 week = 7 days', '1 day = 24 hours', '1 year = 12 months', '1 hour = 60 minutes'), 'Smaller unit: more of them. Bigger unit: fewer of them.', {
@@ -226,7 +226,7 @@
       ['Add and subtract', 'Make the bottoms the same first. Then add or subtract the tops. Make the answer simpler if you can.', { t: 'same', n: 1, d: 2, k: 3 }, 'Never add the bottoms.', {
         'Add and subtract': ['1/2 + 1/6 = ?', { t: 'same', n: 1, d: 2, k: 3 }, ['Make both bottoms 6. 1/2 = 3/6', '3/6 + 1/6 = 4/6', 'Divide the top and the bottom by 2.', '4/6 is 2/3']],
         'Add and subtract past 1': ['2/3 + 5/6 = ?', null, ['Make both bottoms 6. 2/3 = 4/6', '4/6 + 5/6 = 9/6', '9/6 is 1 whole and 3/6. 3/6 is the same as 1/2.', 'The answer is 1 1/2']] }],
-      ['Multiply by a whole number', 'Multiply the top. The bottom stays the same. For a mixed number, multiply the whole part and the fraction part.', { t: 'pies', n: 6, d: 4 }, '3 lots of 2/5 is 6/5.', {
+      ['Multiply by a whole number', 'Multiply the top. The bottom stays the same. For a mixed number, multiply the whole part and the fraction part.', { t: 'pies', n: 6, d: 5 }, '3 lots of 2/5 is 6/5.', {
         'Multiply by a whole number': ['2/7 × 3 = ?', null, ['3 lots of 2 sevenths.', '2 × 3 = 6', 'The answer is 6/7']],
         'Multiply mixed numbers': ['2 1/3 × 4 = ?', null, ['Whole part: 2 × 4 = 8', 'Fraction part: 1/3 × 4 = 4/3. That is 1 1/3.', '8 and 1 1/3 make 9 1/3']] }],
       ['Fraction of a number', 'Divide by the bottom to find one part. Then multiply by the top.', { t: 'share', n: 24, by: 6 }, 'Divide by the bottom. Times by the top.', {

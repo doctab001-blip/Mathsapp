@@ -175,8 +175,8 @@
         'Lowest common multiple': ['What is the lowest common multiple of 8 and 14?', null, ['Count in the bigger number: 14, 28, 42, 56.', 'Stop when 8 goes in. 8 × 7 = 56', 'The LCM is 56.']],
         'LCM stories': ['One bell rings every 12 minutes and another every 18 minutes. They ring together now. In how many minutes will they next ring together?', null, ['They ring together at a multiple of both. We want the first one, so find the LCM.', 'Count in 18s: 18, 36. Does 12 go into 36? Yes.', '12 × 3 = 36, so it is 36 minutes.']] }],
       ['Standard form', 'Standard form is a number from 1 up to 10, times a power of 10. Big numbers have a positive power.', lines('5,000 = 5 × 1,000', '5,000 = 5 × 10³'), 'Count how many places the digits move.', {
-        'Write in standard form': ['Write 47,000 in standard form', null, ['Make a number from 1 up to 10. That is 4.7.', 'From 4.7 to 47,000 the digits move 4 places.', 'So it is 4.7 × 10^{4}']],
-        'Small numbers in standard form': ['Write 0.0035 in standard form', null, ['Make a number from 1 up to 10. That is 3.5.', '0.0035 is smaller than 1, so the power is negative.', 'The digits move 3 places, so it is 3.5 × 10^{−3}']],
+        'Write in standard form': ['Write 47,000 in standard form', null, ['Make a number that is at least 1 and less than 10. That is 4.7.', 'From 4.7 to 47,000 the digits move 4 places.', 'So it is 4.7 × 10^{4}']],
+        'Small numbers in standard form': ['Write 0.0035 in standard form', null, ['Make a number that is at least 1 and less than 10. That is 3.5.', '0.0035 is smaller than 1, so the power is negative.', 'The digits move 3 places, so it is 3.5 × 10^{−3}']],
         'Read standard form': ['Write 6.2 × 10³ as an ordinary number', null, ['10³ is 1,000.', 'A positive power makes it bigger. A negative power makes it smaller.', '6.2 × 1,000 = 6,200']] }],
     ] },
     'y8-indices': { title: 'Index laws', parts: [
@@ -279,7 +279,7 @@
     'y8-solids': { title: 'Circles, prisms and cylinders', parts: [
       ['Volume of a prism', 'A prism has the same shape all the way through. Volume = area of the end × length. A cuboid is a prism.', { t: 'prism', b: 6, h: 4, l: 10 }, 'Area of the end first.', {
         'Volume of a cuboid': ['What is the volume?', { t: 'cuboid', w: 6, h: 4, d: 5 }, ['Length × width × height.', '6 × 5 = 30', '30 × 4 = 120 cm³.']],
-        'Volume of a prism': ['A prism has a cross-section of 18 cm² and is 9 cm long. What is its volume?', null, ['The cross-section is the end.', 'Volume = area of the end × length. For the length, divide instead.', '18 × 9 = 162 cm³.']],
+        'Volume of a prism': ['A prism has a cross-section of 18 cm² and is 9 cm long. What is its volume?', null, ['The cross-section is the end.', 'Volume = area of the end × length. To find the length, divide the volume by the area.', '18 × 9 = 162 cm³.']],
         'Triangular prisms': ['What is the volume?', { t: 'prism', b: 6, h: 5, l: 12 }, ['The end is a triangle. 6 × 5 ÷ 2 = 15', 'Times by the length.', '15 × 12 = 180 cm³.']] }],
       ['Volume of a cylinder', 'The end is a circle, with area π × r × r. Volume = πr² × height. “In terms of π” means leave π in the answer.', { t: 'cyl', r: 4, h: 7 }, 'Square the radius first.', {
         'Volume of a cylinder': ['What is the volume, in terms of π?', { t: 'cyl', r: 4, h: 6 }, ['r² is 4 × 4 = 16', 'Times by the height. 16 × 6 = 96', 'The volume is 96π cm³.']],
@@ -323,7 +323,7 @@
         'Brackets with roots': ['Work out (5 + √3)(5 − √3)', box(['5', '√3'], ['5', '−√3'], ['25', '5√3'], ['−5√3', '−3']), ['The four terms are 25, 5√3, −5√3 and −3.', 'The middle two cancel out.', '25 − 3 = 22']],
         'Clear a root from the bottom': ['Write 12/√6 without a root on the bottom', null, ['Times the top and the bottom by √6.', 'The bottom becomes 6. The top becomes 12√6.', '12 ÷ 6 = 2, so it is 2√6']] }],
       ['Standard form', 'A number from 1 up to 10, times a power of 10. To multiply, times the numbers and add the powers.', lines('4,000 = 4 × 10³', '0.004 = 4 × 10^{−3}'), 'If the number is 10 or more, move it and add 1 to the power.', {
-        'Write in standard form': ['Write 0.00052 in standard form', null, ['Make a number from 1 up to 10. That is 5.2.', 'It is smaller than 1, so the power is negative.', 'The digits move 4 places, so it is 5.2 × 10^{−4}']],
+        'Write in standard form': ['Write 0.00052 in standard form', null, ['Make a number that is at least 1 and less than 10. That is 5.2.', 'It is smaller than 1, so the power is negative.', 'The digits move 4 places, so it is 5.2 × 10^{−4}']],
         'Multiply and divide in standard form': ['Work out (4 × 10^{5}) × (5 × 10³)', null, ['Times the numbers. 4 × 5 = 20', 'Add the powers. 5 + 3 = 8. For ÷ you take them away.', '20 is too big, so make it 2 and add 1 to the power.', 'The answer is 2 × 10^{9}']],
         'Add in standard form': ['Work out 3 × 10^{4} + 6 × 10³', null, ['Make the powers match. 6 × 10³ is 0.6 × 10^{4}.', '3 + 0.6 = 3.6', 'The answer is 3.6 × 10^{4}']] }],
     ] },

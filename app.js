@@ -41,7 +41,7 @@
   // ---- Screens ----
   const pills = (year) => `<span class="chip gold" role="img" aria-label="${Progress.yearStars(year)} of 90 stars in Year ${year.year}">${P.star()}<span>${Progress.yearStars(year)} / 90<span class="wide"> Stars</span></span></span>${streak()}`;
   const streak = () => { const d = Progress.streak(); const face = `${UI.flame}<span>${d}<span class="wide"> ${d === 1 ? 'Day' : 'Days'}</span></span>`; return Accounts.on ? `<button class="chip warm" data-acc="streak" aria-label="${plural(d, 'day')} in a row. Open the calendar">${face}</button>` : `<span class="chip warm" role="img" aria-label="${plural(d, 'day')} in a row">${face}</span>`; };
-  const avatar = () => `<button class="avatar" data-grown aria-label="For grown-ups">${facePic(buddy())}</button>`;
+  const avatar = () => `<button class="avatar" data-grown aria-label="Parent Centre">${facePic(buddy())}</button>`;
   const muteButton = () => `<button class="chip" data-mute aria-pressed="${Progress.muted}"><span>${Progress.muted ? 'Sound is off' : 'Mute sound'}</span>${Progress.muted ? UI.mute : UI.sound}</button>`;
   const muteIcon = () => `<button class="chip" data-mute="icon" aria-label="Mute sound" aria-pressed="${Progress.muted}">${Progress.muted ? UI.mute : UI.sound}</button>`;
   const brand = '<img class="brand" src="brand/mathsride.webp" width="960" height="299" alt="MathsRide">';

@@ -1,4 +1,4 @@
-// The parent progress page inside For Grown-Ups. accounts.js checks that a parent is signed in, then app.js shows it (#/parent-progress).
+// The parent progress page inside the Parent Centre. accounts.js checks that a parent is signed in, then app.js shows it (#/parent-progress).
 // It covers the last 30 days. Topic percentages come from finished rounds only, so brain puzzles, Pit Stops and the trainer never change them.
 (function (root) {
   const DAYS = 30, ENOUGH = 10, TOPIC_ENOUGH = 5, WEAK = ['needs_work', 'slow'];
@@ -49,7 +49,7 @@
       <section class="card sum"><h2>Starting Check</h2><p>${p ? `On ${day(p.completed_at)}, it suggested starting in Year ${p.recommended_year}.${p.accepted_year ? ` Year ${p.accepted_year} was chosen.` : ''}` : 'Not done yet. It takes 8 to 12 short questions and suggests a good year to start with.'}</p>${api.kid()?.id === who ? '<div class="row"><button class="btn quiet" data-pp="check">Open the Starting Check</button></div>' : ''}</section>`;
   };
   const screen = () => {
-    const kids = api?.kids() || [], k = kids.find((x) => x.id === who); if (!k) return '<div class="wrap pp"><h1 tabindex="-1">Progress</h1><p>Add a child in For grown-ups first.</p></div>';
+    const kids = api?.kids() || [], k = kids.find((x) => x.id === who); if (!k) return '<div class="wrap pp"><h1 tabindex="-1">Progress</h1><p>Add a child in the Parent Centre first.</p></div>';
     return `<div class="wrap pp"><h1 tabindex="-1">${esc(k.display_name)}’s progress</h1><p>Year ${k.year_group} · the last ${DAYS} days</p>${kids.length > 1 ? `<div class="switch" role="group" aria-label="Which child">${kids.map((x) => `<button data-pp="kid" data-id="${x.id}" aria-pressed="${x.id === who}">${esc(x.display_name)}</button>`).join('')}</div>` : ''}${body(k)}</div>`;
   };
   root.ParentProgress = { open, screen, ui: (x) => { ui = x; }, attach: (a) => { api = a; }, stop: () => { turn++; who = null; data = null; },

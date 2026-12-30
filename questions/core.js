@@ -46,11 +46,13 @@
     return t !== '' && !isNaN(t) ? Number(t) : String(s);
   };
   const same = (a, b) => a === b || Math.abs(a - b) < 1e-9;
+  // (x + 9)(x + 10) and (x + 10)(x + 9) are one answer.
+  const oneOrder = (s) => (/^\([^()]+\)\([^()]+\)$/.test(s) ? s.split(/(?=\()/).sort().join('') : s);
   const choices = (r, answer, wrong, count = 4) => {
     const out = [String(answer)];
     for (const w of wrong.map(String)) {
       if (out.length === count) break;
-      if (!out.some((o) => same(value(o), value(w)))) out.push(w);
+      if (!out.some((o) => same(value(oneOrder(o)), value(oneOrder(w))))) out.push(w);
     }
     return r.shuffle(out);
   };

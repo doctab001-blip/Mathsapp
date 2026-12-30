@@ -106,7 +106,7 @@
   };
 
   // ---- Area with units, and L shapes split in two ----
-  const UNITS = ['m', 'cm', 'ft', 'in'], LONG = { m: 'metres', cm: 'centimetres', ft: 'feet', in: 'inches' };
+  const UNITS = ['m', 'cm'], LONG = { m: 'metres', cm: 'centimetres' };
   const areaUnits = (r) => { const w = r.int(3, 9), h = r.int(2, 6), u = r.pick(UNITS); return num('What is the area of this rectangle?', w * h, { visual: { t: 'units', w, h, unit: u }, unit: `sq ${u}`, hint: [`Each square is 1 ${u} by 1 ${u}. That is 1 sq ${u}.`, `Count the squares, or work out ${w} × ${h}.`], explain: `${w} × ${h} = ${w * h}, so the area is ${w * h} sq ${u}.` }); };
   const unitCheck = (r) => {
     const w = r.int(3, 9), h = r.int(2, 6), u = r.pick(UNITS), a = w * h, p = 2 * (w + h), visual = { t: 'units', w, h, unit: u }, x = r.pick(WHO);
@@ -117,8 +117,8 @@
     return tap(r, `${x} says the area is ${said}. What did ${x} get wrong?`, ['the unit', 'the number', 'nothing'][kind], ['the unit', 'the number', 'nothing'], { visual, hint, explain: `${explain} ${[`${x} wrote ${LONG[u]}, not square ${LONG[u]}.`, `${x} added the sides instead.`, `${x} is right.`][kind]}` });
   };
   const sideFromArea = (words) => (r) => {
-    const w = r.int(words ? 6 : 3, 12), h = r.int(3, words ? 12 : 9), u = r.pick(words ? ['m', 'ft', 'cm', 'in'] : UNITS), a = w * h, more = { unit: u, hint: [`${h} times what makes ${a}?`, `Try ${a} ÷ ${h}.`], explain: `${a} ÷ ${h} = ${w}, so the side is ${w} ${u}.` };
-    if (words && r.flip()) { const long = w >= h; return num(`${{ m: 'A garden', ft: 'A rug', cm: 'A card', in: 'A photo' }[u]} has an area of ${a} sq ${u}. It is ${h} ${u} ${long ? 'wide' : 'long'}. What is its ${long ? 'length' : 'width'}?`, w, more); }
+    const w = r.int(words ? 6 : 3, 12), h = r.int(3, words ? 12 : 9), u = r.pick(UNITS), a = w * h, more = { unit: u, hint: [`${h} times what makes ${a}?`, `Try ${a} ÷ ${h}.`], explain: `${a} ÷ ${h} = ${w}, so the side is ${w} ${u}.` };
+    if (words && r.flip()) { const long = w >= h; return num(`${r.pick({ m: ['A garden', 'A room'], cm: ['A card', 'A photo'] }[u])} has an area of ${a} sq ${u}. It is ${h} ${u} ${long ? 'wide' : 'long'}. What is its ${long ? 'length' : 'width'}?`, w, more); }
     return num(`The area is ${a} sq ${u}. How long is the missing side?`, w, { visual: { t: 'side', area: a, known: h, unit: u }, ...more });
   };
   const splitL = (shown) => (r) => {
